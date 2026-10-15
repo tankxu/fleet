@@ -56,4 +56,17 @@ import Testing
         #expect(event?.a == DiagnosticAppEventKind.connectionMethodPreferenceChanged.rawValue)
         #expect(event?.c == 1)
     }
+
+    @Test func fleetPinsTailscaleWhenAutomaticIsDisallowed() {
+        let defaults = makeDefaults()
+        #expect(MobileConnectionMethodStore(defaults: defaults, allowsAutomatic: false).method == .tailscale)
+
+        // An older build's stored `automatic` is not honored.
+        defaults.set(MobileConnectionMethod.automatic.rawValue, forKey: MobileConnectionMethodStore.methodKey)
+        let store = MobileConnectionMethodStore(defaults: defaults, allowsAutomatic: false)
+        #expect(store.method == .tailscale)
+
+        store.method = .automatic
+        #expect(store.method == .tailscale)
+    }
 }
