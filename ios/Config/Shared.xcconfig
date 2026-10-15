@@ -7,8 +7,8 @@
 // Project Identity
 // ==========================================
 PRODUCT_NAME = cmux
-PRODUCT_DISPLAY_NAME = cmux
-PRODUCT_BUNDLE_IDENTIFIER = dev.cmux.ios
+PRODUCT_DISPLAY_NAME = Fleet
+PRODUCT_BUNDLE_IDENTIFIER = com.tankxu.fleet.ios.dev
 // User-visible versions (CFBundleShortVersionString). Keep beta and production
 // independent: TestFlight can stay on the already-approved beta version while
 // the first production App Store upload starts from its own release version.
@@ -49,19 +49,23 @@ CMUX_PRESENCE_BASE_URL =
 // MobileAuthComposition.authEnvironmentInfoPlistKey.
 CMUX_IOS_AUTH_ENV =
 
-// Tagged reloads bake the matching macOS tag's isolated web origin here.
-// Empty normal builds retain AuthConfig's channel default.
-CMUX_API_BASE_URL =
+// Fleet talks to no cmux server. Every cmux API consumer (push token
+// registration, analytics, client-config flags, account endpoints) is pointed
+// at a reserved .invalid origin (RFC 6761: guaranteed never to resolve), so a
+// code path that is not explicitly disabled still cannot reach cmux.com.
+// The `/$()/` keeps xcconfig from reading `//` as a comment.
+CMUX_API_BASE_URL = https:/$()/fleet-disabled.invalid
 
 // Iroh trust-broker origin, independent of the general app API. Tagged dev
 // reloads bake shared staging here so parallel Mac/iOS lanes can discover one
 // another without moving their local feature APIs. Empty release builds fall
 // back to AuthConfig's production API origin.
-CMUX_IROH_BROKER_BASE_URL =
+CMUX_IROH_BROKER_BASE_URL = https:/$()/fleet-disabled.invalid
 
 // Crash reporting stays enabled for development and TestFlight. The official
 // App Store lane overrides this to NO until its consent lifecycle is proven.
-CMUX_CRASH_REPORTING_ENABLED = YES
+// Fleet ships no crash reporter: cmux's Sentry DSN is cmux's project.
+CMUX_CRASH_REPORTING_ENABLED = NO
 
 // ==========================================
 // Platform Configuration
@@ -88,8 +92,8 @@ INFOPLIST_KEY_NSCameraUsageDescription = Scan cmux pairing QR codes from your Ma
 // ==========================================
 // Entitlements
 // ==========================================
-// AI agents can modify Config/cmux.entitlements to add capabilities
-CODE_SIGN_ENTITLEMENTS = Config/cmux.entitlements
+// Fleet needs no special capabilities (no accounts, no push yet).
+CODE_SIGN_ENTITLEMENTS = Config/fleet.entitlements
 
 // ==========================================
 // Pairing URL scheme (channel-specific)

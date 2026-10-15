@@ -8,3 +8,7 @@ SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) CMUX_DEV_AUTH
 
 // Dev pairing scheme (explicit; same as the Shared.xcconfig default).
 CMUX_IOS_URL_SCHEME = fleet-ios-dev
+
+// Per-developer signing (DEVELOPMENT_TEAM, PRODUCT_BUNDLE_IDENTIFIER), kept
+// out of git. Copy Fleet.local.xcconfig.example to Fleet.local.xcconfig.
+#include? "Fleet.local.xcconfig"

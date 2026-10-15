@@ -4,18 +4,20 @@
 
 #include "Shared.xcconfig"
 
-PRODUCT_BUNDLE_IDENTIFIER = dev.cmux.app.beta
-DEVELOPMENT_TEAM = 7WLXT3NR37
+// Fleet for iPhone. The team comes from Fleet.local.xcconfig (below); the
+// bundle id can be overridden there too. Debug builds use the `.dev` suffix
+// from Shared.xcconfig so both can be installed side by side.
+PRODUCT_BUNDLE_IDENTIFIER = com.tankxu.fleet.ios
+PRODUCT_DISPLAY_NAME = Fleet
 
-// Distinguish the TestFlight beta on-device from a future App Store "cmux"
-// (overrides PRODUCT_DISPLAY_NAME = cmux from Shared.xcconfig). Debug stays "cmux".
-PRODUCT_DISPLAY_NAME = cmux BETA
+// No push and no Sign in with Apple: see Config/fleet.entitlements.
+CODE_SIGN_ENTITLEMENTS = Config/fleet.entitlements
 
-// TestFlight/App Store builds use production APNs. Debug keeps
-// Config/cmux.entitlements from Shared.xcconfig.
-CODE_SIGN_ENTITLEMENTS = Config/cmux-release.entitlements
-
-// Release (TestFlight beta + App Store) pairing scheme. Dev builds register
-// cmux-ios-dev instead, so the Camera app routes each channel's QR to the
-// matching build. Keep in sync with CmxPairingURLScheme.release.
+// Release pairing scheme. Dev builds register fleet-ios-dev instead, so the
+// Camera app routes each channel's QR to the matching build. Keep in sync with
+// CmxPairingURLScheme.release.
 CMUX_IOS_URL_SCHEME = fleet-ios
+
+// Per-developer signing (DEVELOPMENT_TEAM, PRODUCT_BUNDLE_IDENTIFIER), kept
+// out of git. Copy Fleet.local.xcconfig.example to Fleet.local.xcconfig.
+#include? "Fleet.local.xcconfig"
