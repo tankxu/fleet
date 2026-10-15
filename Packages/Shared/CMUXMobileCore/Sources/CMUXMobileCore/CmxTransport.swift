@@ -294,6 +294,11 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
     /// secret that must reach enrollment and nothing else, so it is never
     /// encoded, persisted with a paired Mac, or echoed over RPC.
     public let pairingEnrollment: CmxPairingEnrollmentOffer?
+    /// Non-Tailscale addresses (LAN, WireGuard) a v4 pairing QR advertises
+    /// for third-party clients, as `l=<host>:<port>` items. Fleet for iPhone
+    /// dials only ``routes``; these are hints for devices that cannot run
+    /// Tailscale. Like ``pairingEnrollment`` they are never encoded.
+    public let localNetworkEndpoints: [CmxManualPairingEntry]
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -346,7 +351,8 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
         routes: [CmxAttachRoute],
         expiresAt: Date? = nil,
         authToken: String? = nil,
-        pairingEnrollment: CmxPairingEnrollmentOffer? = nil
+        pairingEnrollment: CmxPairingEnrollmentOffer? = nil,
+        localNetworkEndpoints: [CmxManualPairingEntry] = []
     ) throws {
         self.version = version
         self.workspaceID = workspaceID
@@ -362,6 +368,7 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
         self.expiresAt = expiresAt
         self.authToken = authToken
         self.pairingEnrollment = pairingEnrollment
+        self.localNetworkEndpoints = localNetworkEndpoints
         try validate()
     }
 
@@ -378,7 +385,10 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
                 throw CmxAttachTicketError.emptyAuthToken
             }
         }
-        guard !routes.isEmpty else {
+        // A pairing offer may advertise only local-network endpoints (a Mac
+        // without Tailscale pairing a LAN device); every other ticket needs
+        // a dialable route.
+        guard !routes.isEmpty || (pairingEnrollment != nil && !localNetworkEndpoints.isEmpty) else {
             throw CmxAttachTicketError.noRoutes
         }
         for route in routes {

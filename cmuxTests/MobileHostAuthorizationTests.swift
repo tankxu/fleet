@@ -82,45 +82,128 @@ struct MobileHostAuthorizationTests {
         let result = await MobileHostService.shared.debugAuthorizationError(for: request)
         #expect(result == nil)
     }
-    #if DEBUG
-    @Test func testDebugStackAuthTokenPolicyRequiresConfiguredToken() {
-        #expect(MobileHostDevStackAuthPolicy.normalizedToken("   ") == nil)
-        #expect(!MobileHostDevStackAuthPolicy.authorize(
-            providedToken: "cmux-dev-token",
-            acceptedToken: nil
-        ))
-        #expect(!MobileHostDevStackAuthPolicy.authorize(
-            providedToken: "cmux-dev-token",
-            acceptedToken: "other-token"
-        ))
-        #expect(MobileHostDevStackAuthPolicy.authorize(
-            providedToken: " cmux-dev-token ",
-            acceptedToken: "cmux-dev-token"
-        ))
+    /// Enrolls a device through the real pairing service, exactly as a phone
+    /// would after scanning the QR, and returns its credential.
+    private func enrollTestDevice() async throws -> CmxDevicePairingCredential {
+        let offer = await MobileHostDevicePairingService.shared.mintOffer()
+        let client = CmxPairingEnrollmentClient(offer: offer, clientName: "Test device")
+        let response = try await MobileHostDevicePairingService.shared.enroll(
+            client.request,
+            macDeviceID: "test-mac"
+        )
+        return try client.complete(with: response)
     }
-    @Test func testDebugConfiguredStackAuthTokenAuthorizesBroadWorkspaceList() async {
-        let service = MobileHostService.shared
-        service.debugConfigureAcceptedStackAuthTokenForTesting("cmux-dev-token")
-        defer {
-            service.debugConfigureAcceptedStackAuthTokenForTesting(nil)
-        }
+
+    private func pairedAuth(
+        _ credential: CmxDevicePairingCredential,
+        method: String,
+        attachToken: String? = nil
+    ) -> MobileHostRPCAuth {
+        MobileHostRPCAuth(
+            attachToken: attachToken,
+            stackAccessToken: nil,
+            devicePairing: credential.signedAuth(method: method)
+        )
+    }
+
+    @Test func testPairedDeviceAuthorizesBroadWorkspaceList() async throws {
+        let credential = try await enrollTestDevice()
         let request = MobileHostRPCRequest(
             id: "workspace-list",
             method: "workspace.list",
             params: [:],
-            auth: MobileHostRPCAuth(
-                attachToken: nil,
-                stackAccessToken: "cmux-dev-token"
-            )
+            auth: pairedAuth(credential, method: "workspace.list")
         )
-        let result = await service.debugAuthorizationError(for: request)
-        #expect(result == nil)
+        #expect(await MobileHostService.shared.debugAuthorizationError(for: request) == nil)
     }
+
+    @Test func testStackTokenNoLongerAuthorizes() async {
+        // Fleet must not accept cmux's Stack bearer under any circumstances.
+        let request = MobileHostRPCRequest(
+            id: "workspace-list",
+            method: "workspace.list",
+            params: [:],
+            auth: MobileHostRPCAuth(attachToken: nil, stackAccessToken: "cmux-dev-token")
+        )
+        guard case let .failure(error) = await MobileHostService.shared.debugAuthorizationError(for: request) else {
+            return #expect(Bool(false), "a Stack token must not authorize")
+        }
+        #expect(error.code == "unauthorized")
+    }
+
+    @Test func testSignatureForAnotherMethodIsRejected() async throws {
+        let credential = try await enrollTestDevice()
+        let request = MobileHostRPCRequest(
+            id: "terminal-input",
+            method: "terminal.input",
+            params: [:],
+            auth: pairedAuth(credential, method: "workspace.list")
+        )
+        guard case let .failure(error) = await MobileHostService.shared.debugAuthorizationError(for: request) else {
+            return #expect(Bool(false), "a signature over another method must not authorize")
+        }
+        #expect(error.code == "unauthorized")
+    }
+
+    @Test func testRevokedDeviceGetsPairingRevoked() async throws {
+        let credential = try await enrollTestDevice()
+        #expect(await MobileHostDevicePairingService.shared.revoke(pairingID: credential.pairingID))
+        let request = MobileHostRPCRequest(
+            id: "workspace-list",
+            method: "workspace.list",
+            params: [:],
+            auth: pairedAuth(credential, method: "workspace.list")
+        )
+        guard case let .failure(error) = await MobileHostService.shared.debugAuthorizationError(for: request) else {
+            return #expect(Bool(false), "a revoked pairing must not authorize")
+        }
+        #expect(error.code == "pairing_revoked")
+    }
+
+    @Test func testEnrollIsExemptAndOfferIsSingleUse() async throws {
+        let offer = await MobileHostDevicePairingService.shared.mintOffer()
+        let request = MobileHostRPCRequest(
+            id: "enroll",
+            method: CmxDevicePairingCrypto.enrollMethod,
+            params: CmxPairingEnrollmentClient(offer: offer, clientName: "A").request.wireObject,
+            auth: nil
+        )
+        #expect(await MobileHostService.shared.debugAuthorizationError(for: request) == nil)
+
+        guard case .ok = await MobileHostService.enrollResult(for: request) else {
+            return #expect(Bool(false), "first enrollment with a live offer must succeed")
+        }
+        let second = MobileHostRPCRequest(
+            id: "enroll-2",
+            method: CmxDevicePairingCrypto.enrollMethod,
+            params: CmxPairingEnrollmentClient(offer: offer, clientName: "B").request.wireObject,
+            auth: nil
+        )
+        guard case let .failure(error) = await MobileHostService.enrollResult(for: second) else {
+            return #expect(Bool(false), "an offer must enroll exactly one device")
+        }
+        #expect(error.code == "pairing_code_invalid")
+    }
+
+    @Test func testForgedEnrollmentDoesNotBurnTheOffer() async throws {
+        let offer = await MobileHostDevicePairingService.shared.mintOffer()
+        let forgedOffer = try CmxPairingEnrollmentOffer(
+            codeID: offer.codeID,
+            key: CmxDevicePairingCrypto().randomBytes(count: 32)
+        )
+        let forged = CmxPairingEnrollmentClient(offer: forgedOffer, clientName: "Attacker")
+        await #expect(throws: MobileHostDevicePairingError.invalidProof) {
+            try await MobileHostDevicePairingService.shared.enroll(forged.request, macDeviceID: "test-mac")
+        }
+        let genuine = CmxPairingEnrollmentClient(offer: offer, clientName: "Phone")
+        _ = try await MobileHostDevicePairingService.shared.enroll(genuine.request, macDeviceID: "test-mac")
+    }
+
     @Test func testLiveAuthorizationRejectsWorkspaceScopedAttachTokenForMacScopedMutations() async throws {
         let service = MobileHostService.shared
-        service.debugConfigureAcceptedStackAuthTokenForTesting("cmux-dev-token")
+        let credential = try await enrollTestDevice()
         service.debugSetListenerStateForTesting(generation: UUID(), usesEphemeralFallback: false, port: 61234)
-        defer { service.debugConfigureAcceptedStackAuthTokenForTesting(nil); service.debugSetListenerStateForTesting(generation: UUID(), usesEphemeralFallback: false, port: nil) }
+        defer { service.debugSetListenerStateForTesting(generation: UUID(), usesEphemeralFallback: false, port: nil) }
         let payload = try await service.createAttachTicket(workspaceID: "workspace-main", terminalID: nil, ttl: 3600)
         let ticketPayload = try #require(payload["ticket"] as? [String: Any])
         let attachToken = try #require(ticketPayload["auth_token"] as? String)
@@ -136,7 +219,7 @@ struct MobileHostAuthorizationTests {
                 id: method,
                 method: method,
                 params: params,
-                auth: MobileHostRPCAuth(attachToken: attachToken, stackAccessToken: "cmux-dev-token")
+                auth: pairedAuth(credential, method: method, attachToken: attachToken)
             )
             let result = await service.debugAuthorizationError(for: request)
             guard case let .failure(error) = result else {
@@ -145,18 +228,10 @@ struct MobileHostAuthorizationTests {
             #expect(error.code == "forbidden")
         }
     }
-    @Test func testAccountAuthorizedMacScopedMutationsSurviveMissingOrExpiredAttachTicket() async {
+
+    @Test func testPairedDeviceMacScopedMutationsSurviveMissingOrExpiredAttachTicket() async throws {
         let service = MobileHostService.shared
-        service.debugConfigureAcceptedStackAuthTokenForTesting("cmux-dev-token")
-        defer { service.debugConfigureAcceptedStackAuthTokenForTesting(nil) }
-        guard MobileHostService.mobileHostCapabilities.contains(
-            "workspace.mutations.account_auth.v1"
-        ) else {
-            return #expect(
-                Bool(false),
-                "the host must advertise account-authorized workspace mutations"
-            )
-        }
+        let credential = try await enrollTestDevice()
         let mutations: [(String, [String: Any])] = [
             ("workspace.move", ["workspace_id": "workspace-main", "before_workspace_id": "workspace-next"]),
             ("workspace.group.action", ["group_id": "group-main", "action": "rename"]),
@@ -169,17 +244,16 @@ struct MobileHostAuthorizationTests {
                     id: method,
                     method: method,
                     params: params,
-                    auth: MobileHostRPCAuth(attachToken: attachToken, stackAccessToken: "cmux-dev-token")
+                    auth: pairedAuth(credential, method: method, attachToken: attachToken)
                 )
                 let result = await service.debugAuthorizationError(for: request)
                 #expect(
                     result == nil,
-                    "\(method) with \(attachToken == nil ? "no" : "a stale") attach token must be authorized by the Stack account gate"
+                    "\(method) with \(attachToken == nil ? "no" : "a stale") attach token must be authorized by the pairing gate"
                 )
             }
         }
     }
-    #endif
 
     @Test func testMobileHostRPCRejectsInvalidParamsShape() {
         let data = Data(#"{"id":"bad-params","method":"workspace.list","params":[]}"#.utf8)
@@ -790,26 +864,6 @@ struct MobileHostAuthorizationTests {
         )
         let error = MobileHostService.ticketAuthorizationError(ticket: ticket, request: request)
         #expect(error == nil)
-    }
-    @Test func testStackUserIDAuthorizationRequiresSignedInMacUser() throws {
-        #expect(throws: (any Error).self) {
-            try MobileHostAuthorizationPolicy.authorizeStackUserID(
-                localUserID: nil,
-                remoteUserID: "user_123"
-            )
-        }
-    }
-    @Test func testStackUserIDAuthorizationRequiresMatchingUserID() throws {
-        #expect(throws: (any Error).self) {
-            try MobileHostAuthorizationPolicy.authorizeStackUserID(
-                localUserID: "user_local",
-                remoteUserID: "user_remote"
-            )
-        }
-        try MobileHostAuthorizationPolicy.authorizeStackUserID(
-            localUserID: " user_123 ",
-            remoteUserID: "user_123"
-        )
     }
     @Test func testMobileHostConnectionCloseOnlyClearsConnectionTracking() {
         let service = MobileHostService.shared

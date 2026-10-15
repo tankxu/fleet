@@ -1,4 +1,5 @@
 import CMUXMobileCore
+import CmuxMobileRPC
 import CmuxMobileShellModel
 import Foundation
 import Testing
@@ -200,7 +201,7 @@ import Testing
         let authorization = await connected.router.authorization(for: "workspace.group.action")
         #expect(authorization.count == 1)
         #expect(authorization.first?.attachToken == nil)
-        #expect(authorization.first?.stackAccessToken == "test-stack-token")
+        #expect(authorization.first?.pairingID == CmxFixedDevicePairingCredentials.pairingID)
     }
 
     @Test func accountAuthorizedGroupRenameIgnoresCurrentWorkspaceScopedRouteTicket() async throws {
@@ -225,7 +226,7 @@ import Testing
         let authorization = await connected.router.authorization(for: "workspace.group.action")
         #expect(authorization.count == 1)
         #expect(authorization.first?.attachToken == nil)
-        #expect(authorization.first?.stackAccessToken == "test-stack-token")
+        #expect(authorization.first?.pairingID == CmxFixedDevicePairingCredentials.pairingID)
     }
 
     @Test func macScopedMutationsSurviveTicketExpiryOnAccountAuthHosts() async throws {

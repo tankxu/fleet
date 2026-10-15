@@ -13,7 +13,7 @@ import StackAuth
 import os
 
 enum MobileHostConnectionAuthorizationContext: Equatable, Sendable {
-    case stackBearer
+    case pairedDevice
     case irohAdmission(CmxIrohAdmittedPeer)
 }
 
@@ -22,7 +22,7 @@ extension MobileHostConnectionAuthorizationContext {
     /// private-network listener. Keeping this separate from Iroh admission
     /// makes version-skew coverage exercise the same authorization choice as
     /// the production listener.
-    static let legacyPrivateNetworkListener: Self = .stackBearer
+    static let legacyPrivateNetworkListener: Self = .pairedDevice
 }
 
 /// Immutable trust context carried from transport admission into RPC dispatch.
@@ -147,9 +147,9 @@ final class MobileHostConnectionRegistry: @unchecked Sendable {
         return values
     }
 
-    func removeStackBearerConnections() -> [MobileHostConnection] {
+    func removePairedDeviceConnections() -> [MobileHostConnection] {
         removeConnections { authorization in
-            authorization == .stackBearer
+            authorization == .pairedDevice
         }
     }
 

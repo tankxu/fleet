@@ -1055,6 +1055,57 @@
         }
       }
     },
+    "mobile.pairing.credentialStoreUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build cannot store pairing credentials."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドではペアリング情報を保存できません。"
+          }
+        }
+      }
+    },
+    "mobile.pairing.enrollmentFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing failed. Show a new QR code on the Mac and scan it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングに失敗しました。Macで新しいQRコードを表示して、もう一度スキャンしてください。"
+          }
+        }
+      }
+    },
+    "mobile.pairing.notPaired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone is not paired with this Mac. Scan the pairing QR code on the Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneはこのMacとペアリングされていません。MacのペアリングQRコードをスキャンしてください。"
+          }
+        }
+      }
+    },
     "mobile.simulatorStream.appSwitcher": {
       "extractionState": "manual",
       "localizations": {

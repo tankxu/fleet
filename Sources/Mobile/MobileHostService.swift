@@ -250,8 +250,8 @@ final class MobileHostService {
             "theme": theme.mobileHostJSONObject,
         ]
     }
-    /// `publicStatusPayload` plus the Mac's identity, for a caller that has
-    /// proven same-account Stack ownership. The pairing QR no longer carries
+    /// `publicStatusPayload` plus the Mac's identity, for a request signed
+    /// by a paired device. The pairing QR no longer carries
     /// the display name or the device id, so this reply is where a freshly
     /// paired phone learns what to call this Mac, which paired-Mac record owns
     /// the connection, and which app instance owns its routes.
@@ -291,9 +291,9 @@ final class MobileHostService {
                 forKey: PhonePushSettings.hideContentKey
             ),
             "api_origin": canonicalPhonePushAPIBaseURL(phonePushAPIBaseURL),
-            // Reaching this payload means `verifiedStackCaller` already proved
-            // the presented token belongs to the Mac's current Stack account.
-            "account_scope": "verified_same_account",
+            // Reaching this payload means `verifiedPairedCaller` already proved
+            // the request was signed by a device paired with this Mac.
+            "account_scope": "verified_paired_device",
         ]
         if let displayName = MobileHostIdentity.instanceDisplayName() {
             payload["mac_display_name"] = displayName
@@ -318,40 +318,20 @@ final class MobileHostService {
 
     /// The `mobile.host.status` reply for a network caller.
     ///
-    /// Status is the one unauthenticated verb (a phone probes reachability
-    /// before it has anything to present), so a tokenless request gets the
-    /// cached identity-free payload without touching the main actor or the
-    /// Stack verifier — the DoS posture of the public probe is unchanged, and
-    /// an arbitrary process that can reach the port receives no private route
-    /// hints or account identity. A request that does present the owner's
-    /// same-account Stack token (the iOS client attaches it to status
-    /// whenever it has one) is verified and answered with the Mac's identity,
-    /// which is what a freshly QR-paired phone needs to key its paired-Mac
-    /// record. A token that fails verification degrades to the identity-free
-    /// payload rather than an error: reachability stays observable, and the
-    /// authorized verbs that follow surface the auth failure properly.
-    /// Verification goes through the same gate as the authorized verbs
-    /// (``verifiedStackCaller(for:)``), so a DEBUG dev-token client that can
-    /// list workspaces also sees identity.
-    ///
-    /// Because status is unauthenticated, the network verifications a
-    /// token-bearing status request can trigger are bounded: an
-    /// already-verified token answers from the verifier's cache, and
-    /// cache-miss lookups are capped by
-    /// ``MobileHostStatusVerificationLimiter`` (over the cap the reply
-    /// degrades to identity-free and the phone's identity-recovery retry
-    /// picks it up later). A flood of unique garbage tokens therefore cannot
-    /// queue unbounded Stack lookups behind this verb.
+    /// Status is the one unauthenticated read (a device probes reachability
+    /// before it has anything to present), so a request without a pairing
+    /// credential gets the cached identity-free payload. A request signed by a
+    /// paired device is answered with the Mac's identity, which a freshly
+    /// enrolled device uses to key its paired-Mac record. A signature that
+    /// fails degrades to the identity-free payload rather than an error.
+    /// Verification is a local HMAC check, so unlike cmux's Stack lookup there
+    /// is no network work for an unauthenticated caller to amplify.
     nonisolated static func networkStatusResult(for request: MobileHostRPCRequest) async -> MobileHostRPCResult {
-        let trimmedToken = request.auth?.stackAccessToken?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmedToken?.isEmpty == false else {
+        guard request.auth?.devicePairing != nil else {
             return MobileHostPublicStatusCache.result(includeIdentity: false)
         }
-        let verified = await MobileHostService.shared.verifiedStackCaller(for: request)
-        if !verified {
-            mobileHostLog.error("mobile host status identity withheld: stack verification failed")
-        }
-        guard verified else {
+        guard await MobileHostService.shared.verifiedPairedCaller(for: request) else {
+            mobileHostLog.error("mobile host status identity withheld: pairing verification failed")
             return MobileHostPublicStatusCache.result(includeIdentity: false)
         }
         let phonePushStatus = await MainActor.run {
@@ -367,6 +347,33 @@ final class MobileHostService {
         )
     }
 
+    /// The `mobile.pairing.enroll` reply: enrolls the device holding a live
+    /// QR offer. Unauthenticated by design; the offer's HMAC proof is the
+    /// credential.
+    nonisolated static func enrollResult(for request: MobileHostRPCRequest) async -> MobileHostRPCResult {
+        let enrollRequest: CmxPairingEnrollRequest
+        do {
+            enrollRequest = try CmxPairingEnrollRequest(wireObject: request.params)
+        } catch {
+            return .failure(MobileHostRPCError(code: "invalid_params", message: "Malformed enrollment request."))
+        }
+        do {
+            let response = try await MobileHostDevicePairingService.shared.enroll(
+                enrollRequest,
+                macDeviceID: MobileHostIdentity.deviceID()
+            )
+            return .ok(response.wireObject)
+        } catch MobileHostDevicePairingError.persistenceFailed {
+            return .failure(MobileHostRPCError(code: "internal_error", message: "Could not save the pairing."))
+        } catch {
+            mobileHostLog.error("mobile host enrollment refused: \(String(describing: error), privacy: .public)")
+            return .failure(MobileHostRPCError(
+                code: "pairing_code_invalid",
+                message: "This pairing code is invalid, used, or expired. Show a new QR code on the Mac."
+            ))
+        }
+    }
+
     private let callbackQueue = DispatchQueue(label: "dev.cmux.mobile.host-listener")
     private let routeResolver = MobileRouteResolver()
     private let ticketStore = MobileAttachTicketStore()
@@ -380,6 +387,9 @@ final class MobileHostService {
     private var appliedPreferredPort: Int?
     private var activeConnections: [UUID: MobileHostConnection] = [:]
     private var clientIDsByConnectionID: [UUID: Set<String>] = [:]
+    /// The device-pairing id each connection authenticated as, so revoking a
+    /// device can close its live connections immediately.
+    private var pairingIDsByConnectionID: [UUID: String] = [:]
     private var lastErrorDescription: String?
     /// Watches for network path changes while the listener is bound, so the
     /// advertised route set (and the team device registry that
@@ -394,10 +404,6 @@ final class MobileHostService {
     private var readinessTimeoutTask: Task<Void, Never>?
     let mobileBrowserStreamCoordinator = MobileBrowserStreamCoordinator()
     let mobileSimulatorStreamCoordinator = MobileSimulatorStreamCoordinator()
-    #if DEBUG
-    private var debugAcceptedStackAuthToken: String?
-    #endif
-
     private init() {}
 
     /// Inject the auth dependency. Call once at the composition root.
@@ -905,7 +911,7 @@ final class MobileHostService {
         for connection in activeConnections.values {
             Task { await connection.close(reason: "pairing port changed") }
         }
-        for connection in MobileHostConnectionRegistry.shared.removeStackBearerConnections() {
+        for connection in MobileHostConnectionRegistry.shared.removePairedDeviceConnections() {
             Task { await connection.close(reason: "pairing port changed") }
         }
         activeConnections.removeAll()
@@ -1057,7 +1063,7 @@ final class MobileHostService {
         for connection in activeConnections.values {
             Task { await connection.close(reason: reason) }
         }
-        for connection in MobileHostConnectionRegistry.shared.removeStackBearerConnections() {
+        for connection in MobileHostConnectionRegistry.shared.removePairedDeviceConnections() {
             Task { await connection.close(reason: reason) }
         }
         activeConnections.removeAll()
@@ -1278,12 +1284,15 @@ final class MobileHostService {
                 await Self.connectionAuthorizationError(
                     for: request,
                     authorization: authorization,
-                    stackAuthorization: { request in
+                    pairedDeviceAuthorization: { request in
                         await MobileHostService.shared.authorizationError(for: request)
                     }
                 )
             },
             onAuthorizedRequest: { request in
+                if let pairingID = request.auth?.devicePairing?.pairingID {
+                    await MobileHostService.shared.recordPairingID(pairingID, for: id)
+                }
                 guard let clientID = Self.clientID(from: request.params) else {
                     return
                 }
@@ -1297,12 +1306,15 @@ final class MobileHostService {
                 return true
             },
             handleRequest: { request in
+                if request.method == CmxDevicePairingCrypto.enrollMethod {
+                    return await MobileHostService.enrollResult(for: request)
+                }
                 if request.method == "mobile.host.status" {
                     return await Self.connectionStatusResult(
                         for: request,
                         authorization: authorization,
                         supportsArtifactLane: artifactTransfers != nil,
-                        stackStatus: { request in
+                        pairedDeviceStatus: { request in
                             await MobileHostService.networkStatusResult(for: request)
                         }
                     )
@@ -1358,12 +1370,12 @@ final class MobileHostService {
     nonisolated static func connectionAuthorizationError(
         for request: MobileHostRPCRequest,
         authorization: MobileHostConnectionAuthorizationContext,
-        stackAuthorization: @escaping @Sendable (MobileHostRPCRequest) async -> MobileHostRPCResult?
+        pairedDeviceAuthorization: @escaping @Sendable (MobileHostRPCRequest) async -> MobileHostRPCResult?
     ) async -> MobileHostRPCResult? {
         switch authorization {
-        case .stackBearer:
+        case .pairedDevice:
             guard requiresAuthorization(method: request.method) else { return nil }
-            return await stackAuthorization(request)
+            return await pairedDeviceAuthorization(request)
         case .irohAdmission:
             return nil
         }
@@ -1373,11 +1385,11 @@ final class MobileHostService {
         for request: MobileHostRPCRequest,
         authorization: MobileHostConnectionAuthorizationContext,
         supportsArtifactLane: Bool = false,
-        stackStatus: @escaping @Sendable (MobileHostRPCRequest) async -> MobileHostRPCResult
+        pairedDeviceStatus: @escaping @Sendable (MobileHostRPCRequest) async -> MobileHostRPCResult
     ) async -> MobileHostRPCResult {
         switch authorization {
-        case .stackBearer:
-            return await stackStatus(request)
+        case .pairedDevice:
+            return await pairedDeviceStatus(request)
         case .irohAdmission:
             let phonePushStatus = await MainActor.run {
                 (
@@ -1407,7 +1419,8 @@ final class MobileHostService {
         routeID: String? = nil,
         routeKind: String? = nil,
         routeDisclosureMode: CmxPairingRouteDisclosureMode = .legacyPrivateNetworkCompatibility,
-        target: MobileAttachTarget? = nil
+        target: MobileAttachTarget? = nil,
+        includePairingOffer: Bool = false
     ) async throws -> [String: Any] {
         let routes = MobileHostPublicStatusCache.snapshot()
         let filteredRoutes = try Self.filteredRoutes(
@@ -1415,23 +1428,43 @@ final class MobileHostService {
             routeID: routeID,
             routeKind: routeKind
         )
-        let selectedRoutes = try target.selectRoutes(from: filteredRoutes)
+        // The pairing window's QR carries a one-time enrollment offer plus the
+        // Mac's LAN/WireGuard addresses for devices without Tailscale; other
+        // attach URLs (workspace links, CLI tickets) carry neither.
+        let localEndpoints: [CmxManualPairingEntry] = includePairingOffer
+            ? Self.localNetworkEndpoints(port: listenerPort)
+            : []
+        let selectedRoutes: [CmxAttachRoute]
+        if includePairingOffer, filteredRoutes.isEmpty, !localEndpoints.isEmpty {
+            selectedRoutes = []
+        } else {
+            selectedRoutes = try target.selectRoutes(from: filteredRoutes)
+        }
+        let pairingOffer: CmxPairingEnrollmentOffer? = includePairingOffer
+            ? await MobileHostDevicePairingService.shared.mintOffer()
+            : nil
         let ticket = try ticketStore.createTicket(
             workspaceID: workspaceID,
             terminalID: terminalID,
             routes: selectedRoutes,
             ttl: ttl,
-            macUserEmail: await currentAuthenticatedLocalUserEmail(),
-            macUserID: await currentAuthenticatedLocalUserID(),
             macPairingCompatibilityVersion: CmxMobileDefaults.pairingCompatibilityVersion,
             macAppVersion: MobileHostBuildIdentity.current().appVersion,
-            macAppBuild: MobileHostBuildIdentity.current().appBuild
+            macAppBuild: MobileHostBuildIdentity.current().appBuild,
+            pairingEnrollment: pairingOffer,
+            localNetworkEndpoints: localEndpoints
         )
         return try ticketStore.payload(
             for: ticket,
             routeDisclosureMode: routeDisclosureMode,
             target: target
         )
+    }
+
+    /// The Mac's private LAN/WireGuard addresses on the live listener port.
+    nonisolated static func localNetworkEndpoints(port: Int?) -> [CmxManualPairingEntry] {
+        guard let port else { return [] }
+        return MobileLocalNetworkAddresses().hosts().map { CmxManualPairingEntry(host: $0, port: port) }
     }
 
     private static func filteredRoutes(
@@ -1496,6 +1529,7 @@ final class MobileHostService {
     private func removeConnection(id: UUID) {
         MobileHostConnectionRegistry.shared.remove(id: id)
         activeConnections.removeValue(forKey: id)
+        pairingIDsByConnectionID.removeValue(forKey: id)
         // Drop this connection's sticky viewport reports so a disconnected
         // device stops pinning the shared grid (and its macOS viewport border
         // clears) even though it never sent an explicit clear.
@@ -1524,6 +1558,26 @@ final class MobileHostService {
         }
     }
 
+    private func recordPairingID(_ pairingID: String, for connectionID: UUID) {
+        pairingIDsByConnectionID[connectionID] = pairingID
+    }
+
+    /// Unpairs a device and closes every live connection it authenticated.
+    /// Shared by every revoke entrypoint (pairing window, future settings/CLI).
+    func revokePairedDevice(pairingID: String) async {
+        await MobileHostDevicePairingService.shared.revoke(pairingID: pairingID)
+        let connectionIDs = pairingIDsByConnectionID
+            .filter { $0.value == pairingID }
+            .map(\.key)
+        for connectionID in connectionIDs {
+            pairingIDsByConnectionID.removeValue(forKey: connectionID)
+            if let connection = MobileHostConnectionRegistry.shared.connection(id: connectionID) {
+                MobileHostConnectionRegistry.shared.remove(id: connectionID)
+                Task { await connection.close(reason: "paired device revoked") }
+            }
+        }
+    }
+
     private func recordClientID(_ clientID: String, for connectionID: UUID) {
         var clientIDs = clientIDsByConnectionID[connectionID] ?? []
         clientIDs.insert(clientID)
@@ -1539,86 +1593,30 @@ final class MobileHostService {
         await authorizationError(for: request)
     }
 
-    /// Whether `request`'s Stack token passes the DEBUG dev-token policy.
-    /// Always `false` in release builds. Shared by the authorization gate and
-    /// the status identity gate so a dev-token client is treated identically
-    /// on both.
-    private func devStackTokenAuthorized(_ request: MobileHostRPCRequest) -> Bool {
-        #if DEBUG
-        if let stackAccessToken = request.auth?.stackAccessToken {
-            return MobileHostDevStackAuthPolicy.authorize(
-                providedToken: stackAccessToken,
-                acceptedToken: debugAcceptedStackAuthToken
-            )
-        }
-        #endif
-        return false
-    }
-
-    /// Whether `request` presents credentials that pass the same Stack gate
-    /// as the authorized verbs (including the DEBUG dev-token policy),
-    /// independent of whether the method itself requires authorization. The
-    /// status path uses this to decide if the caller may see the Mac's
-    /// identity.
-    ///
-    /// Unlike ``authorizationError(for:)`` (whose verbs are authorized, so a
-    /// caller burning a network verification is at least failing auth), this
-    /// gate is reachable from the UNAUTHENTICATED status verb. It therefore
-    /// answers from the verifier's cache when it can, and caps concurrent
-    /// cache-miss network lookups: saturated means "withhold identity now",
-    /// never an unbounded queue of attacker-minted token verifications. The
-    /// legitimate client recovers via its identity-recovery retry once its
-    /// token is cache-verified by the authorized verbs that follow connect.
-    func verifiedStackCaller(for request: MobileHostRPCRequest) async -> Bool {
-        if devStackTokenAuthorized(request) {
-            return true
-        }
-        if let cachedVerdict = await MobileHostStackAuthVerifier.shared.cachedVerdict(auth: request.auth) {
-            return cachedVerdict
-        }
-        guard await MobileHostStatusVerificationLimiter.shared.acquire() else {
-            mobileHostLog.error("mobile host status identity withheld: verification limiter saturated")
-            return false
-        }
-        let verified: Bool
-        do {
-            try await Self.verifyStackAuthOffMainActor(auth: request.auth)
-            verified = true
-        } catch {
-            verified = false
-        }
-        // Non-throwing actor call: runs even if this task was cancelled
-        // mid-verification, so a slot can never leak.
-        await MobileHostStatusVerificationLimiter.shared.release()
-        return verified
+    /// Whether `request` is signed by a paired device, independent of
+    /// whether the method itself requires authorization. The status path uses
+    /// this to decide if the caller may see the Mac's identity.
+    func verifiedPairedCaller(for request: MobileHostRPCRequest) async -> Bool {
+        (try? await Self.verifyDevicePairing(request)) != nil
     }
 
     private func authorizationError(for request: MobileHostRPCRequest) async -> MobileHostRPCResult? {
         guard Self.requiresAuthorization(method: request.method) else {
             return nil
         }
-        // Stack auth is the SOLE authorization gate for the mobile data plane.
-        // The attach ticket is route-discovery and workspace-selection only; it
-        // never authorizes on its own. Every operation must present the Mac
-        // owner's same-account Stack access token. Consequences: a leaked or
-        // photographed QR is useless without the owner's signed-in account, and
-        // pairing is bound to "who is signed in on this Mac" rather than a stored
-        // ticket, so it survives Mac restarts and ticket expiry.
-        if devStackTokenAuthorized(request) {
-            return ticketAuthorizationResultIfNeeded(for: request)
-        }
+        // The device-pairing signature is the SOLE authorization gate for the
+        // mobile data plane. It is checked locally against the paired-device
+        // store; no account or server is involved. The attach ticket only
+        // narrows scope (route discovery and workspace selection) and never
+        // authorizes on its own.
         do {
-            try await Self.verifyStackAuthOffMainActor(auth: request.auth)
+            try await Self.verifyDevicePairing(request)
             return ticketAuthorizationResultIfNeeded(for: request)
-        } catch MobileHostAuthorizationError.accountMismatch {
-            // The presented Stack token is valid but belongs to a different
-            // account than the one signed in on this Mac. Surface a distinct code
-            // so the client can drive a re-authentication flow into the right
-            // account rather than showing a generic failure.
-            mobileHostLog.error("mobile host authorization rejected: account mismatch method=\(request.method, privacy: .public)")
+        } catch CmxDevicePairingVerifier.Failure.unknownPairing {
+            mobileHostLog.error("mobile host authorization rejected: unknown or revoked pairing method=\(request.method, privacy: .public)")
             return .failure(MobileHostRPCError(
-                code: "account_mismatch",
-                message: "Sign in with the account that owns this Mac to continue."
+                code: "pairing_revoked",
+                message: "This device is no longer paired with this Mac. Scan a new pairing QR code."
             ))
         } catch {
             mobileHostLog.error("mobile host authorization failed method=\(request.method, privacy: .public) error=\(String(describing: error), privacy: .public)")
@@ -1629,8 +1627,17 @@ final class MobileHostService {
         }
     }
 
+    /// Verifies `request`'s pairing signature, returning the pairing id.
+    @discardableResult
+    private nonisolated static func verifyDevicePairing(_ request: MobileHostRPCRequest) async throws -> String {
+        guard let devicePairing = request.auth?.devicePairing else {
+            throw CmxDevicePairingVerifier.Failure.badSignature
+        }
+        return try await MobileHostDevicePairingService.shared.verify(devicePairing, method: request.method)
+    }
+
     private func ticketAuthorizationResultIfNeeded(for request: MobileHostRPCRequest) -> MobileHostRPCResult? {
-        // The Stack same-account gate already authorized this request; an
+        // The device-pairing gate already authorized this request; an
         // attach ticket only narrows scope while it is current (a workspace-
         // pinned ticket must not mutate Mac-wide state). A missing, unknown,
         // or expired token therefore leaves the account gate as the sole
@@ -1644,12 +1651,6 @@ final class MobileHostService {
         }
         if let error = Self.ticketAuthorizationError(authorization: authorization, request: request) { return .failure(error) }
         return nil
-    }
-
-    private nonisolated static func verifyStackAuthOffMainActor(auth: MobileHostRPCAuth?) async throws {
-        try await Task.detached(priority: .utility) {
-            try await MobileHostStackAuthVerifier.shared.verify(auth: auth)
-        }.value
     }
 
     private func recordCreatedResourcesIfNeeded(
@@ -1680,15 +1681,12 @@ final class MobileHostService {
 
     nonisolated private static func requiresAuthorization(method: String) -> Bool {
         switch method {
-        // Only the unauthenticated host probe is exempt. `mobile.attach_ticket.create`
-        // mints a bearer credential, so it MUST be authorized: a network caller has no
-        // attach token yet, so it is routed through the same-account Stack Auth token
-        // (the iOS client always sends it for this method). Leaving it exempt would let
-        // any process that can speak the wire protocol self-issue a working ticket and
-        // take over the terminal. The on-Mac QR pairing mints tickets through the local
-        // automation socket (`TerminalController`), not this network path, so it is
-        // unaffected.
-        case "mobile.host.status":
+        // Only the host probe and enrollment are exempt. Enrollment carries its
+        // own credential (the QR offer's HMAC proof). `mobile.attach_ticket.create`
+        // mints a bearer credential, so it MUST be authorized: leaving it exempt
+        // would let any process that can speak the wire protocol self-issue a
+        // working ticket and take over the terminal.
+        case "mobile.host.status", CmxDevicePairingCrypto.enrollMethod:
             return false
         default:
             return true
@@ -1887,14 +1885,6 @@ extension MobileHostService {
 
     func debugListenerUsesEphemeralFallbackForTesting() -> Bool {
         listenerUsesEphemeralFallback
-    }
-
-    func debugConfigureAcceptedStackAuthTokenForTesting(_ token: String?) {
-        debugAcceptedStackAuthToken = MobileHostDevStackAuthPolicy.normalizedToken(token)
-    }
-
-    func debugAcceptedStackAuthTokenForTesting() -> String? {
-        debugAcceptedStackAuthToken
     }
 
     nonisolated static func debugHasEventSubscribersForTesting(topic: String) -> Bool {

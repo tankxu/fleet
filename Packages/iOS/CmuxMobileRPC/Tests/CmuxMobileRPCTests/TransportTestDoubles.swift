@@ -1,4 +1,5 @@
 import CMUXMobileCore
+import CryptoKit
 import Foundation
 import Testing
 @testable import CmuxMobileRPC
@@ -16,6 +17,8 @@ struct TestMobileSyncRuntime: MobileSyncRuntime {
     var now: @Sendable () -> Date
     var supportsServerPushEvents: Bool
     var independentEventByteStreamProvider: CmxIndependentEventByteStreamProvider?
+    var devicePairingCredentials: any CmxDevicePairingCredentialStoring
+    let devicePairingEnrollments = CmxDevicePairingEnrollments()
 
     init(
         transportFactory: any CmxByteTransportFactory,
@@ -28,8 +31,10 @@ struct TestMobileSyncRuntime: MobileSyncRuntime {
         pairingRequestTimeoutNanoseconds: UInt64 = 30 * 1_000_000_000,
         now: @escaping @Sendable () -> Date = Date.init,
         supportsServerPushEvents: Bool = true,
-        independentEventByteStreamProvider: CmxIndependentEventByteStreamProvider? = nil
+        independentEventByteStreamProvider: CmxIndependentEventByteStreamProvider? = nil,
+        devicePairingCredentials: any CmxDevicePairingCredentialStoring = TestDevicePairingCredentials()
     ) {
+        self.devicePairingCredentials = devicePairingCredentials
         self.supportedRouteKinds = supportedRouteKinds
         self.transportFactory = transportFactory
         self.stackAccessTokenProvider = stackAccessTokenProvider ?? {
@@ -52,6 +57,43 @@ struct TestMobileSyncRuntime: MobileSyncRuntime {
 }
 
 struct MissingTestStackAccessToken: Error {}
+
+/// In-memory pairing credentials. By default every Mac (including the empty
+/// id of a QR-decoded ticket) resolves to one fixed credential, so transport
+/// and queue tests run as an already-paired device.
+actor TestDevicePairingCredentials: CmxDevicePairingCredentialStoring {
+    static let defaultPairingID = "test-pairing"
+    static let defaultSecret = Data(repeating: 7, count: 32)
+
+    private var stored: [String: CmxDevicePairingCredential] = [:]
+    private let pairsEveryMac: Bool
+
+    init(pairsEveryMac: Bool = true) {
+        self.pairsEveryMac = pairsEveryMac
+    }
+
+    func credential(forMacDeviceID macDeviceID: String) async -> CmxDevicePairingCredential? {
+        if let credential = stored[macDeviceID] { return credential }
+        guard pairsEveryMac else { return nil }
+        return CmxDevicePairingCredential(
+            pairingID: Self.defaultPairingID,
+            macDeviceID: macDeviceID,
+            secret: SymmetricKey(data: Self.defaultSecret)
+        )
+    }
+
+    func save(_ credential: CmxDevicePairingCredential) async throws {
+        stored[credential.macDeviceID] = credential
+    }
+
+    func removeCredential(forMacDeviceID macDeviceID: String) async {
+        stored.removeValue(forKey: macDeviceID)
+    }
+
+    func savedCredentials() -> [CmxDevicePairingCredential] {
+        Array(stored.values)
+    }
+}
 
 /// Async-safe one-shot boolean flag used to observe task progress in tests.
 actor AsyncFlag {
@@ -76,6 +118,7 @@ struct RecordedRPCRequest: Sendable {
     var hasAuth: Bool
     var attachToken: String?
     var stackAccessToken: String?
+    var pairingID: String?
 }
 
 func recordedRPCRequest(from payload: Data) throws -> RecordedRPCRequest {
@@ -90,7 +133,8 @@ func recordedRPCRequest(from payload: Data) throws -> RecordedRPCRequest {
         text: params["text"] as? String,
         hasAuth: auth != nil,
         attachToken: auth?["attach_token"] as? String,
-        stackAccessToken: auth?["stack_access_token"] as? String
+        stackAccessToken: auth?["stack_access_token"] as? String,
+        pairingID: auth?["pairing_id"] as? String
     )
 }
 

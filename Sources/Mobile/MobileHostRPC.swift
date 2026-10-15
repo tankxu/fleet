@@ -1,3 +1,4 @@
+import CMUXMobileCore
 import Foundation
 
 // JSONSerialization payloads are Foundation value containers. Requests are
@@ -9,10 +10,24 @@ struct MobileHostRPCRequest: @unchecked Sendable {
     let auth: MobileHostRPCAuth?
 }
 
-// Authentication fields are plain immutable strings after envelope decoding.
+// Authentication fields are plain immutable values after envelope decoding.
 struct MobileHostRPCAuth: @unchecked Sendable {
     let attachToken: String?
+    /// Decoded for wire compatibility only; Fleet never authorizes with a
+    /// cmux Stack token.
     let stackAccessToken: String?
+    /// The signed device-pairing credential, the sole authorization gate.
+    let devicePairing: CmxDevicePairingRequestAuth?
+
+    init(
+        attachToken: String?,
+        stackAccessToken: String?,
+        devicePairing: CmxDevicePairingRequestAuth? = nil
+    ) {
+        self.attachToken = attachToken
+        self.stackAccessToken = stackAccessToken
+        self.devicePairing = devicePairing
+    }
 }
 
 // Error data is normalized through MobileHostRPCEnvelope.jsonValue before it is
@@ -143,12 +158,16 @@ enum MobileHostRPCEnvelope {
         }
         let attachToken = nonEmptyString(auth["attach_token"])
         let accessToken = nonEmptyString(auth["stack_access_token"])
-        guard attachToken != nil || accessToken != nil else {
+        // A malformed pairing object decodes as absent, which the
+        // authorization gate then refuses like any missing credential.
+        let devicePairing = (try? CmxDevicePairingRequestAuth(wireObject: auth)) ?? nil
+        guard attachToken != nil || accessToken != nil || devicePairing != nil else {
             return nil
         }
         return MobileHostRPCAuth(
             attachToken: attachToken,
-            stackAccessToken: accessToken
+            stackAccessToken: accessToken,
+            devicePairing: devicePairing
         )
     }
 

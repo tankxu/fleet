@@ -33,13 +33,15 @@ final class MobileAttachTicketStore {
         macPairingCompatibilityVersion: Int? = nil,
         macAppVersion: String? = nil,
         macAppBuild: String? = nil,
+        pairingEnrollment: CmxPairingEnrollmentOffer? = nil,
+        localNetworkEndpoints: [CmxManualPairingEntry] = [],
         now: Date = Date()
     ) throws -> CmxAttachTicket {
         lock.lock()
         defer { lock.unlock() }
 
         pruneExpired(now: now)
-        guard !routes.isEmpty else {
+        guard !routes.isEmpty || (pairingEnrollment != nil && !localNetworkEndpoints.isEmpty) else {
             throw MobileAttachTicketStoreError.noRoutes
         }
 
@@ -55,7 +57,9 @@ final class MobileAttachTicketStore {
             macAppBuild: macAppBuild,
             routes: routes,
             expiresAt: now.addingTimeInterval(max(30, ttl)),
-            authToken: Self.randomBearerToken()
+            authToken: Self.randomBearerToken(),
+            pairingEnrollment: pairingEnrollment,
+            localNetworkEndpoints: localNetworkEndpoints
         )
         if let authToken = ticket.authToken {
             recordsByAuthToken[authToken] = Record(ticket: ticket, issuedAt: now)
@@ -161,6 +165,18 @@ final class MobileAttachTicketStore {
         // v1 ticket, restricted to Tailscale and stripped of its attach token.
         // The Mac pairing window requests this mode. Explicit Iroh attach
         // targets still use the EndpointID-only representation below.
+        // A Fleet pairing QR carries a one-time enrollment offer, which only
+        // the v4 grammar can express; it must never fall back to a grammar
+        // that silently drops the offer.
+        if ticket.pairingEnrollment != nil {
+            guard let pairingURL = CmxPairingQRCode().encode(
+                ticket,
+                routeDisclosureMode: .legacyPrivateNetworkCompatibility
+            ), let url = URL(string: pairingURL) else {
+                throw MobileAttachTicketStoreError.invalidAttachURL
+            }
+            return url
+        }
         if routeDisclosureMode == .legacyPrivateNetworkCompatibility,
            ticket.routes.contains(where: { $0.kind == .tailscale }) {
             guard let url = try CmxLegacyPrivateNetworkPairingCode().encode(ticket) else {

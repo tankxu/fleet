@@ -5,7 +5,10 @@ import Foundation
 /// Fleet pairing codes use v4, which adds a one-time device-pairing offer
 /// (see ``CmxPairingEnrollmentOffer``) to the v2 route grammar and drops the
 /// Stack user id:
-/// `fleet-ios://attach?v=4&c=<code-id>&k=<key>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=...]`.
+/// `fleet-ios://attach?v=4&c=<code-id>&k=<key>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=...][&l=<host>:<port>...]`.
+/// `r` items are Tailscale routes Fleet for iPhone dials; `l` items are
+/// local-network (LAN, WireGuard) addresses for third-party clients. A code
+/// may carry only `l` items when the Mac has no Tailscale.
 /// Unlike v2 and v3, a v4 code IS a credential: it enrolls one device, once,
 /// within a few minutes of being shown. Everything below about "no auth
 /// token" and "no expiry" describes the older grammars.
@@ -99,21 +102,15 @@ public struct CmxPairingQRCode: Sendable {
                 "i=\(identity.endpointID)"
             ]
         case .legacyPrivateNetworkCompatibility:
+            if ticket.pairingEnrollment != nil {
+                return encodeEnrollment(ticket)
+            }
             guard let routes = encodableTailscaleRoutes(of: ticket) else {
                 return nil
             }
-            var compatibilityItems: [String]
-            if let offer = ticket.pairingEnrollment {
-                compatibilityItems = [
-                    "v=\(Self.enrollmentVersion)",
-                    "c=\(offer.codeID)",
-                    "k=\(CmxBase64URL().encode(offer.key))",
-                ]
-            } else {
-                compatibilityItems = ["v=\(Self.tailscaleVersion)"]
-                if let userID = normalizedNonEmpty(ticket.macUserID) {
-                    compatibilityItems.append("ub=\(percentEncodeQueryValue(userID))")
-                }
+            var compatibilityItems: [String] = ["v=\(Self.tailscaleVersion)"]
+            if let userID = normalizedNonEmpty(ticket.macUserID) {
+                compatibilityItems.append("ub=\(percentEncodeQueryValue(userID))")
             }
             if let compatibilityVersion = ticket.macPairingCompatibilityVersion {
                 compatibilityItems.append("pc=\(compatibilityVersion)")
@@ -140,6 +137,47 @@ public struct CmxPairingQRCode: Sendable {
         return "\(CmxPairingURLScheme.current)://attach?" + items.joined(separator: "&")
     }
 
+    /// The v4 URL for a ticket carrying a pairing offer: optional Tailscale
+    /// routes plus optional local-network endpoints, at least one of either.
+    private func encodeEnrollment(_ ticket: CmxAttachTicket) -> String? {
+        guard let offer = ticket.pairingEnrollment else { return nil }
+        let tailscaleRoutes: [CmxAttachRoute]
+        if ticket.routes.contains(where: { $0.kind == .tailscale }) {
+            guard let routes = encodableTailscaleRoutes(of: ticket) else { return nil }
+            tailscaleRoutes = routes
+        } else {
+            tailscaleRoutes = []
+        }
+        let localEndpoints = ticket.localNetworkEndpoints.filter {
+            !CmxLoopbackHost().matches($0.host) && isPlainHost($0.host)
+        }
+        guard !tailscaleRoutes.isEmpty || !localEndpoints.isEmpty,
+              localEndpoints.count <= Self.maximumRouteCount else { return nil }
+        var items = [
+            "v=\(Self.enrollmentVersion)",
+            "c=\(offer.codeID)",
+            "k=\(CmxBase64URL().encode(offer.key))",
+        ]
+        if let compatibilityVersion = ticket.macPairingCompatibilityVersion {
+            items.append("pc=\(compatibilityVersion)")
+        }
+        if let version = normalizedNonEmpty(ticket.macAppVersion) {
+            items.append("av=\(percentEncodeQueryValue(version))")
+        }
+        if let build = normalizedNonEmpty(ticket.macAppBuild) {
+            items.append("ab=\(percentEncodeQueryValue(build))")
+        }
+        for route in tailscaleRoutes {
+            if case let .hostPort(host, port) = route.endpoint {
+                items.append("r=\(hostPortString(host: host, port: port))")
+            }
+        }
+        for endpoint in localEndpoints {
+            items.append("l=\(hostPortString(host: endpoint.host, port: endpoint.port))")
+        }
+        return "\(CmxPairingURLScheme.current)://attach?" + items.joined(separator: "&")
+    }
+
     /// Whether `ticket` is expressible in the selected minimal grammar.
     public func canEncode(
         _ ticket: CmxAttachTicket,
@@ -149,7 +187,9 @@ public struct CmxPairingQRCode: Sendable {
         case .irohIdentityOnly:
             encodableIrohIdentity(of: ticket) != nil
         case .legacyPrivateNetworkCompatibility:
-            encodableTailscaleRoutes(of: ticket) != nil
+            ticket.pairingEnrollment != nil
+                ? encodeEnrollment(ticket) != nil
+                : encodableTailscaleRoutes(of: ticket) != nil
         }
     }
 
@@ -317,7 +357,8 @@ private extension CmxPairingQRCode {
         return ticket
     }
 
-    /// Decode the v4 Fleet grammar: v2 routes plus a one-time pairing offer.
+    /// Decode the v4 Fleet grammar: Tailscale routes and/or local-network
+    /// endpoints plus a one-time pairing offer.
     func decodeEnrollment(_ components: URLComponents) throws -> CmxAttachTicket {
         let items = components.queryItems ?? []
         guard items.filter({ $0.name == "c" }).count == 1,
@@ -329,19 +370,45 @@ private extension CmxPairingQRCode {
               let offer = try? CmxPairingEnrollmentOffer(codeID: codeID, key: key) else {
             throw MobileSyncPairingPayloadError.invalidURL
         }
-        let routeTicket = try decodeTailscale(components)
+        let rawRoutes = items.filter { $0.name == "r" }.compactMap(\.value)
+        let rawLocal = items.filter { $0.name == "l" }.compactMap(\.value)
+        guard !rawRoutes.isEmpty || !rawLocal.isEmpty,
+              rawRoutes.count <= Self.maximumRouteCount,
+              rawLocal.count <= Self.maximumRouteCount else {
+            throw MobileSyncPairingPayloadError.invalidURL
+        }
+        let routes = try rawRoutes.enumerated().map { index, rawRoute -> CmxAttachRoute in
+            let (host, port) = try parseHostPort(rawRoute)
+            guard !CmxLoopbackHost().matches(host) else {
+                throw MobileSyncPairingPayloadError.loopbackRouteRejected
+            }
+            return try CmxAttachRoute(
+                id: synthesizedRouteID(index: index),
+                kind: .tailscale,
+                endpoint: .hostPort(host: host, port: port),
+                priority: synthesizedRoutePriority(index: index)
+            )
+        }
+        let localEndpoints = try rawLocal.map { raw -> CmxManualPairingEntry in
+            let (host, port) = try parseHostPort(raw)
+            guard !CmxLoopbackHost().matches(host) else {
+                throw MobileSyncPairingPayloadError.loopbackRouteRejected
+            }
+            return CmxManualPairingEntry(host: host, port: port)
+        }
         return try CmxAttachTicket(
             workspaceID: "",
             terminalID: nil,
             macDeviceID: "",
             macDisplayName: nil,
-            macPairingCompatibilityVersion: routeTicket.macPairingCompatibilityVersion,
-            macAppVersion: routeTicket.macAppVersion,
-            macAppBuild: routeTicket.macAppBuild,
-            routes: routeTicket.routes,
+            macPairingCompatibilityVersion: queryInt(named: "pc", in: components) ?? 0,
+            macAppVersion: queryValue(named: "av", in: components),
+            macAppBuild: queryValue(named: "ab", in: components),
+            routes: routes,
             expiresAt: nil,
             authToken: nil,
-            pairingEnrollment: offer
+            pairingEnrollment: offer,
+            localNetworkEndpoints: localEndpoints
         )
     }
 

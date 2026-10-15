@@ -170,8 +170,8 @@ struct MobileHostIdentityTests {
         )
         let denied = await MobileHostService.connectionAuthorizationError(
             for: request,
-            authorization: .stackBearer,
-            stackAuthorization: { _ in
+            authorization: .pairedDevice,
+            pairedDeviceAuthorization: { _ in
                 .failure(MobileHostRPCError(
                     code: "unauthorized",
                     message: "Mobile sync authorization failed."
@@ -195,8 +195,8 @@ struct MobileHostIdentityTests {
         )
         let denied = await MobileHostService.connectionAuthorizationError(
             for: request,
-            authorization: .stackBearer,
-            stackAuthorization: { _ in
+            authorization: .pairedDevice,
+            pairedDeviceAuthorization: { _ in
                 .failure(MobileHostRPCError(
                     code: "unauthorized",
                     message: "Mobile sync authorization failed."

@@ -139,6 +139,28 @@ struct MobilePairingConnectionTransitionTests {
         #expect(MobilePairingModel.PairingRoutePlan.make(routes: [loopback]) == nil)
     }
 
+    @Test("A Mac without Tailscale still pairs LAN and WireGuard devices")
+    func localNetworkEndpointsAloneProduceAPlan() throws {
+        #expect(MobilePairingModel.PairingRoutePlan.make(
+            routes: [],
+            hasLocalNetworkEndpoints: true
+        ) != nil)
+        #expect(MobilePairingModel.PairingRoutePlan.make(
+            routes: [],
+            hasLocalNetworkEndpoints: false
+        ) == nil)
+    }
+
+    @Test("Only RFC 1918 addresses count as local-network endpoints")
+    func privateIPv4Classification() {
+        for host in ["10.0.0.2", "172.16.0.1", "172.31.255.254", "192.168.1.20"] {
+            #expect(MobileLocalNetworkAddresses.isPrivateIPv4(host), "\(host)")
+        }
+        for host in ["100.64.0.5", "172.32.0.1", "8.8.8.8", "127.0.0.1", "192.169.0.1", "fd00::1", "10.0.0"] {
+            #expect(!MobileLocalNetworkAddresses.isPrivateIPv4(host), "\(host)")
+        }
+    }
+
     private func irohRoute() throws -> CmxAttachRoute {
         try CmxAttachRoute(
             id: "iroh",

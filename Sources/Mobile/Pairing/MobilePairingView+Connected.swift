@@ -15,6 +15,12 @@ extension MobilePairingView {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            // The displayed code was single-use; mint a fresh one for the next device.
+            Button(String(localized: "mobile.pairing.pairAnother", defaultValue: "Pair Another Device")) {
+                Task { await model.refresh() }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
         }
         .frame(maxWidth: .infinity, minHeight: 200)
     }
@@ -34,10 +40,9 @@ extension MobilePairingView {
                 .cmuxFont(.caption)
                 Spacer(minLength: 0)
             }
-            step(2, String(localized: "mobile.pairing.step.signIn", defaultValue: "Sign in with the same account you use on this Mac."))
-            step(3, String(
+            step(2, String(
                 localized: "mobile.pairing.step.scan",
-                defaultValue: "On your iPhone, choose Tailscale, tap Scan QR Code, then scan the code above."
+                defaultValue: "On your iPhone, tap Scan QR Code, then scan the code above."
             ))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,6 +69,19 @@ extension MobilePairingView {
             ForEach(ready.tailscaleLines, id: \.self) { line in
                 Text(line).cmuxFont(.caption, design: .monospaced)
                     .textSelection(.enabled).foregroundStyle(.secondary)
+            }
+            if !ready.localNetworkLines.isEmpty {
+                Text(String(
+                    localized: "mobile.pairing.manual.localNetwork",
+                    defaultValue: "Devices without Tailscale (LAN or WireGuard) can use:"
+                ))
+                .cmuxFont(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, 2)
+                ForEach(ready.localNetworkLines, id: \.self) { line in
+                    Text(line).cmuxFont(.caption, design: .monospaced)
+                        .textSelection(.enabled).foregroundStyle(.secondary)
+                }
             }
             if let entry = ready.manualEntry {
                 HStack(spacing: 8) {

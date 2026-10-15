@@ -101,13 +101,13 @@ extension MobileHostAuthorizationTests {
         #expect(registry.insert(
             first,
             id: firstID,
-            authorization: .stackBearer,
+            authorization: .pairedDevice,
             limit: 2
         ))
         #expect(registry.insert(
             second,
             id: secondID,
-            authorization: .stackBearer,
+            authorization: .pairedDevice,
             limit: 2
         ))
 

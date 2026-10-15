@@ -339,16 +339,23 @@ struct MobileHostTransportRouteCompositionTests {
 @Suite(.serialized)
 @MainActor
 struct MobileHostMacScopedMutationAuthorizationTests {
-    @Test func ignoresUnknownAttachTokenForBroadWorkspaceRequests() async {
+    @Test func ignoresUnknownAttachTokenForBroadWorkspaceRequests() async throws {
         let service = MobileHostService.shared
-        service.debugConfigureAcceptedStackAuthTokenForTesting("cmux-dev-token")
-        defer { service.debugConfigureAcceptedStackAuthTokenForTesting(nil) }
+        let offer = await MobileHostDevicePairingService.shared.mintOffer()
+        let client = CmxPairingEnrollmentClient(offer: offer, clientName: "Test device")
+        let credential = try client.complete(
+            with: await MobileHostDevicePairingService.shared.enroll(client.request, macDeviceID: "test-mac")
+        )
         for method in ["workspace.list", "workspace.create"] {
             let request = MobileHostRPCRequest(
                 id: method,
                 method: method,
                 params: [:],
-                auth: MobileHostRPCAuth(attachToken: "stale-ticket", stackAccessToken: "cmux-dev-token")
+                auth: MobileHostRPCAuth(
+                    attachToken: "stale-ticket",
+                    stackAccessToken: nil,
+                    devicePairing: credential.signedAuth(method: method)
+                )
             )
             let result = await service.debugAuthorizationError(for: request)
             #expect(result == nil)

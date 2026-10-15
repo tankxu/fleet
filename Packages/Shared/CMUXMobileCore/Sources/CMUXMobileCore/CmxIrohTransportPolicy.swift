@@ -172,7 +172,9 @@ extension CmxAttachTicket {
                 $0.disclosed(for: .authenticated, at: now)
             },
             expiresAt: expiresAt,
-            authToken: authToken
+            authToken: authToken,
+            pairingEnrollment: pairingEnrollment,
+            localNetworkEndpoints: localNetworkEndpoints
         )
     }
 }

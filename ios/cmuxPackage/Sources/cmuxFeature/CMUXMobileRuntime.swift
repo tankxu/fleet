@@ -23,6 +23,12 @@ public struct CMUXMobileRuntime: Sendable, MobileSyncRuntime {
     /// host rejects a request on auth grounds, so the retry presents a genuinely
     /// new credential instead of re-sending the rejected (likely stale) token.
     public var stackAccessTokenForceRefresher: @Sendable () async throws -> String
+    /// Keychain storage for the per-Mac pairing credentials that sign requests.
+    public var devicePairingCredentials: any CmxDevicePairingCredentialStoring
+    /// The name this device enrolls under in the Mac's paired-device list.
+    public var devicePairingClientName: String
+    /// One enrollment ledger for the app's lifetime, shared by every client.
+    public let devicePairingEnrollments = CmxDevicePairingEnrollments()
     public var rpcRequestTimeoutNanoseconds: UInt64
     public var pairingRequestTimeoutNanoseconds: UInt64
     public var pairingAttemptTimeoutNanoseconds: UInt64
@@ -138,6 +144,8 @@ public struct CMUXMobileRuntime: Sendable, MobileSyncRuntime {
         stackAccessTokenProvider: (@Sendable () async throws -> String)? = nil,
         stackAccessTokenForStatusProvider: (@Sendable () async -> String?)? = nil,
         stackAccessTokenForceRefresher: (@Sendable () async throws -> String)? = nil,
+        devicePairingCredentials: any CmxDevicePairingCredentialStoring = KeychainDevicePairingCredentialStore(),
+        devicePairingClientName: String = "iPhone",
         rpcRequestTimeoutNanoseconds: UInt64 = CMUXMobileRuntime.defaultRPCRequestTimeoutNanoseconds,
         pairingRequestTimeoutNanoseconds: UInt64 = CMUXMobileRuntime.defaultPairingRequestTimeoutNanoseconds,
         pairingAttemptTimeoutNanoseconds: UInt64 = CMUXMobileRuntime.defaultPairingAttemptTimeoutNanoseconds,
@@ -152,6 +160,8 @@ public struct CMUXMobileRuntime: Sendable, MobileSyncRuntime {
         self.stackAccessTokenProvider = stackAccessTokenProvider ?? { throw AuthError.unauthorized }
         self.stackAccessTokenForStatusProvider = stackAccessTokenForStatusProvider ?? { nil }
         self.stackAccessTokenForceRefresher = stackAccessTokenForceRefresher ?? { throw AuthError.unauthorized }
+        self.devicePairingCredentials = devicePairingCredentials
+        self.devicePairingClientName = devicePairingClientName
         self.rpcRequestTimeoutNanoseconds = rpcRequestTimeoutNanoseconds
         self.pairingRequestTimeoutNanoseconds = pairingRequestTimeoutNanoseconds
         self.pairingAttemptTimeoutNanoseconds = pairingAttemptTimeoutNanoseconds
@@ -167,6 +177,8 @@ public struct CMUXMobileRuntime: Sendable, MobileSyncRuntime {
         stackAccessTokenProvider: (@Sendable () async throws -> String)? = nil,
         stackAccessTokenForStatusProvider: (@Sendable () async -> String?)? = nil,
         stackAccessTokenForceRefresher: (@Sendable () async throws -> String)? = nil,
+        devicePairingCredentials: any CmxDevicePairingCredentialStoring = KeychainDevicePairingCredentialStore(),
+        devicePairingClientName: String = "iPhone",
         rpcRequestTimeoutNanoseconds: UInt64 = CMUXMobileRuntime.defaultRPCRequestTimeoutNanoseconds,
         pairingRequestTimeoutNanoseconds: UInt64 = CMUXMobileRuntime.defaultPairingRequestTimeoutNanoseconds,
         pairingAttemptTimeoutNanoseconds: UInt64 = CMUXMobileRuntime.defaultPairingAttemptTimeoutNanoseconds,
@@ -181,6 +193,8 @@ public struct CMUXMobileRuntime: Sendable, MobileSyncRuntime {
         self.stackAccessTokenProvider = stackAccessTokenProvider ?? { throw AuthError.unauthorized }
         self.stackAccessTokenForStatusProvider = stackAccessTokenForStatusProvider ?? { nil }
         self.stackAccessTokenForceRefresher = stackAccessTokenForceRefresher ?? { throw AuthError.unauthorized }
+        self.devicePairingCredentials = devicePairingCredentials
+        self.devicePairingClientName = devicePairingClientName
         self.rpcRequestTimeoutNanoseconds = rpcRequestTimeoutNanoseconds
         self.pairingRequestTimeoutNanoseconds = pairingRequestTimeoutNanoseconds
         self.pairingAttemptTimeoutNanoseconds = pairingAttemptTimeoutNanoseconds

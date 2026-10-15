@@ -76,4 +76,69 @@ import Testing
         #expect(CmxPairingURLScheme.isPairingScheme("fleet-ios"))
         #expect(CmxPairingURLScheme.isPairingScheme("fleet-ios-dev"))
     }
+
+    @Test func carriesLocalNetworkEndpointsAlongsideTailscale() throws {
+        let base = try enrollmentTicket()
+        let ticket = try CmxAttachTicket(
+            workspaceID: "", terminalID: nil, macDeviceID: "m", macDisplayName: nil,
+            routes: base.routes,
+            pairingEnrollment: base.pairingEnrollment,
+            localNetworkEndpoints: [
+                CmxManualPairingEntry(host: "192.168.1.20", port: 58465),
+                CmxManualPairingEntry(host: "127.0.0.1", port: 58465),
+            ]
+        )
+        let url = try #require(
+            CmxPairingQRCode().encode(ticket, routeDisclosureMode: .legacyPrivateNetworkCompatibility)
+        )
+        #expect(url.contains("&r=100.64.0.5:58465"))
+        #expect(url.contains("&l=192.168.1.20:58465"))
+        #expect(!url.contains("127.0.0.1"))
+        let decoded = try CmxPairingQRCode().decode(try components(url))
+        #expect(decoded.routes == base.routes)
+        #expect(decoded.localNetworkEndpoints == [CmxManualPairingEntry(host: "192.168.1.20", port: 58465)])
+    }
+
+    @Test func pairsWithoutTailscaleUsingOnlyLocalEndpoints() throws {
+        // A Mac without Tailscale can still pair a LAN or WireGuard device.
+        let ticket = try CmxAttachTicket(
+            workspaceID: "", terminalID: nil, macDeviceID: "m", macDisplayName: nil,
+            routes: [],
+            pairingEnrollment: try CmxPairingEnrollmentOffer(codeID: "c0de", key: key),
+            localNetworkEndpoints: [CmxManualPairingEntry(host: "10.0.0.2", port: 58465)]
+        )
+        let url = try #require(
+            CmxPairingQRCode().encode(ticket, routeDisclosureMode: .legacyPrivateNetworkCompatibility)
+        )
+        #expect(!url.contains("r="))
+        let decoded = try CmxPairingQRCode().decode(try components(url))
+        #expect(decoded.routes.isEmpty)
+        #expect(decoded.localNetworkEndpoints.map(\.host) == ["10.0.0.2"])
+    }
+
+    @Test func ticketWithoutOfferStillNeedsARoute() {
+        #expect(throws: CmxAttachTicketError.noRoutes) {
+            try CmxAttachTicket(
+                workspaceID: "", terminalID: nil, macDeviceID: "m", macDisplayName: nil,
+                routes: [],
+                localNetworkEndpoints: [CmxManualPairingEntry(host: "10.0.0.2", port: 58465)]
+            )
+        }
+    }
+
+    @Test func authenticatedDisclosureKeepsTheOfferAndLocalEndpoints() throws {
+        // The Mac runs every minted ticket through this disclosure before
+        // encoding the QR; dropping the offer here silently downgraded the
+        // pairing code to a grammar that cannot enroll.
+        let base = try enrollmentTicket()
+        let ticket = try CmxAttachTicket(
+            workspaceID: "", terminalID: nil, macDeviceID: "m", macDisplayName: nil,
+            routes: base.routes,
+            pairingEnrollment: base.pairingEnrollment,
+            localNetworkEndpoints: [CmxManualPairingEntry(host: "192.168.1.20", port: 58465)]
+        )
+        let disclosed = try ticket.authenticatedDisclosure(at: Date())
+        #expect(disclosed.pairingEnrollment == ticket.pairingEnrollment)
+        #expect(disclosed.localNetworkEndpoints == ticket.localNetworkEndpoints)
+    }
 }

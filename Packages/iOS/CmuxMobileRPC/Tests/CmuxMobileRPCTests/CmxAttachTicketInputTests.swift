@@ -261,11 +261,12 @@ import Testing
     @Test func knownVersionDoesNotThrowUnrecognizedVersion() throws {
         // The current grammar version is not "newer", so it decodes normally
         // rather than tripping the unrecognized-version path.
+        let key = CmxBase64URL().encode(Data(repeating: 1, count: 32))
         let decoded = try CmxAttachTicketInput.decode(
-            "fleet-ios://attach?v=\(CmxPairingQRCode.version)&i="
-                + String(repeating: "c", count: 64)
+            "fleet-ios://attach?v=\(CmxPairingQRCode.version)&c=code&k=\(key)&r=100.64.0.5:58465"
         )
         #expect(decoded.routes.count == 1)
-        #expect(decoded.routes.first?.kind == .iroh)
+        #expect(decoded.routes.first?.kind == .tailscale)
+        #expect(decoded.pairingEnrollment?.codeID == "code")
     }
 }

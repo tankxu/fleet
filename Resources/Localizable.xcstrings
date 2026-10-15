@@ -139363,13 +139363,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale pairing code. Keep Tailscale connected on both devices. Both devices must be connected to the same Tailscale network."
+            "value": "One-time pairing code. Keep Tailscale connected on both devices. Both devices must be connected to the same Tailscale network."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale ペアリングコードです。両方のデバイスで Tailscale の接続を維持してください。両方のデバイスを同じ Tailscale ネットワークに接続する必要があります。"
+            "value": "1回限りのペアリングコードです。両方のデバイスでTailscaleを接続したままにしてください。両方のデバイスが同じTailscaleネットワークに接続されている必要があります。"
           }
         }
       }
@@ -139404,6 +139404,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhoneが接続されました"
+          }
+        }
+      }
+    },
+    "mobile.pairing.copyLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Pairing Link"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングリンクをコピー"
+          }
+        }
+      }
+    },
+    "mobile.pairing.devices.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No devices are paired with this Mac yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacとペアリングされたデバイスはまだありません。"
+          }
+        }
+      }
+    },
+    "mobile.pairing.devices.pairedOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にペアリング"
+          }
+        }
+      }
+    },
+    "mobile.pairing.devices.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired Devices"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング済みのデバイス"
+          }
+        }
+      }
+    },
+    "mobile.pairing.devices.unpair": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpair"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング解除"
           }
         }
       }
@@ -139527,6 +139612,23 @@
         }
       }
     },
+    "mobile.pairing.manual.localNetwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices without Tailscale (LAN or WireGuard) can use:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscaleを使わないデバイス（LANまたはWireGuard）は次のアドレスを使用できます："
+          }
+        }
+      }
+    },
     "mobile.pairing.manual.title": {
       "extractionState": "manual",
       "localizations": {
@@ -139557,6 +139659,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "この Mac には Tailscale アドレスがないため、iPhone から接続できません。この Mac と iPhone の両方に（同じアカウントで）Tailscale をインストールしてから、更新してください。"
+          }
+        }
+      }
+    },
+    "mobile.pairing.pairAnother": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair Another Device"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスをペアリング"
           }
         }
       }
@@ -140197,13 +140316,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On your iPhone, choose Tailscale, tap Scan QR Code, then scan the code above."
+            "value": "On your iPhone, tap Scan QR Code, then scan the code above."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "接続方法として Tailscale を選び、「QR コードをスキャン」をタップして上のコードにカメラを向けます。"
+            "value": "iPhoneで「QRコードをスキャン」をタップし、上のコードをスキャンします。"
           }
         }
       }
@@ -140248,13 +140367,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pair your iPhone with Tailscale"
+            "value": "Pair a Device"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "TailscaleでiPhoneをペアリング"
+            "value": "デバイスをペアリング"
           }
         }
       }
@@ -140265,13 +140384,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhones on your Fleet account connect automatically. Use this code only for Tailscale."
+            "value": "Each code pairs one device and expires after 10 minutes. No account is needed."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じ Fleet アカウントでサインインしている iPhone は自動的に接続されます。iPhone の接続方法で Tailscale を選択した場合は、このコードを使用してください。"
+            "value": "コードごとに1台のデバイスをペアリングでき、10分で失効します。アカウントは不要です。"
           }
         }
       }

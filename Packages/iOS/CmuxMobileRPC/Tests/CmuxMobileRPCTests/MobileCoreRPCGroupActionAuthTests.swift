@@ -41,7 +41,7 @@ import Testing
         let frame = try #require(sent.first)
         #expect(frame.method == "workspace.move")
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 
@@ -83,7 +83,7 @@ import Testing
         let frame = try #require(sent.first)
         #expect(frame.method == "workspace.group.action")
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 
@@ -125,7 +125,7 @@ import Testing
         let frame = try #require(sent.first)
         #expect(frame.method == "workspace.group.action")
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 
@@ -169,7 +169,7 @@ import Testing
         let frame = try #require(sent.first)
         #expect(frame.method == "workspace.group.action")
         #expect(frame.attachToken == nil)
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 
@@ -209,7 +209,7 @@ import Testing
         let frame = try #require(sent.first)
         #expect(frame.method == "workspace.group.create")
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 }
