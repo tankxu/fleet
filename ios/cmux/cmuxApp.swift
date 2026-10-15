@@ -43,10 +43,7 @@ struct cmuxApp: App {
             discoveryCompatibilityPolicy: buildCompatibilityPolicy,
             diagnosticLog: diagnosticLog
         )
-        let connectivityInvalidationServiceURL = PresenceClient
-            .resolvedServiceBaseURL(
-                isDevelopmentAuthChannel: auth.authEnvironment == .development
-            )
+        let connectivityInvalidationServiceURL = PresenceClient.resolvedServiceBaseURL()
         let connectivityInvalidationBaseURL = connectivityInvalidationServiceURL
             .flatMap { URL(string: $0) }
         if connectivityInvalidationBaseURL == nil {

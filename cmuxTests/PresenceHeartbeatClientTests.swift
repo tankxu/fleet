@@ -128,4 +128,23 @@ import Testing
         )
         #expect(JSONSerialization.isValidJSONObject(body))
     }
+
+    @Test func serviceURLIsNilWithoutExplicitOverride() throws {
+        // Fleet ships no presence worker: an unset or blank override must
+        // disable presence instead of falling back to a cmux worker.
+        let suite = "presence-url-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        #expect(PresenceHeartbeatClient.resolvedServiceURL(environment: [:], defaults: defaults) == nil)
+
+        defaults.set("   ", forKey: PresenceSettings.serviceURLKey)
+        #expect(PresenceHeartbeatClient.resolvedServiceURL(environment: [:], defaults: defaults) == nil)
+
+        defaults.set("https://presence.example", forKey: PresenceSettings.serviceURLKey)
+        #expect(
+            PresenceHeartbeatClient.resolvedServiceURL(environment: [:], defaults: defaults)
+                == URL(string: "https://presence.example")
+        )
+    }
 }

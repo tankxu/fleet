@@ -267,16 +267,12 @@ public struct CMUXMobileRootScene: View {
 
     /// Build the live presence subscription client (the `workers/presence`
     /// Durable Object edge). `nil` when no service URL resolves for this build
-    /// (Release without an explicit override), which keeps presence entirely
+    /// (no explicit override; Fleet ships none), which keeps presence entirely
     /// off; auth mirrors `makeDeviceRegistry()` so the stream always carries
     /// the current session and selected team.
     @MainActor
     private func makePresenceClient() -> PresenceClient? {
-        // Presence follows the resolved auth channel so each worker can verify
-        // the token. Build compatibility filters the returned Mac instances.
-        guard let baseURL = PresenceClient.resolvedServiceBaseURL(
-            isDevelopmentAuthChannel: auth.authEnvironment == .development
-        ) else { return nil }
+        guard let baseURL = PresenceClient.resolvedServiceBaseURL() else { return nil }
         let coordinator = auth.coordinator
         return PresenceClient(
             serviceBaseURL: baseURL,
@@ -310,9 +306,7 @@ public struct CMUXMobileRootScene: View {
             teamIDProvider: { await coordinator.resolvedTeamID }
         )
         guard MobilePairedMacBackup.resolved().isEnabled,
-              let baseURL = PresenceClient.resolvedServiceBaseURL(
-                  isDevelopmentAuthChannel: auth.authEnvironment == .development
-              ) else {
+              let baseURL = PresenceClient.resolvedServiceBaseURL() else {
             return scopedStore
         }
         let client = PairedMacBackupClient(
