@@ -347,16 +347,13 @@ struct MobileHostMacScopedMutationAuthorizationTests {
             with: await MobileHostDevicePairingService.shared.enroll(client.request, macDeviceID: "test-mac")
         )
         for method in ["workspace.list", "workspace.create"] {
-            let request = MobileHostRPCRequest(
-                id: method,
-                method: method,
-                params: [:],
-                auth: MobileHostRPCAuth(
-                    attachToken: "stale-ticket",
-                    stackAccessToken: nil,
-                    devicePairing: credential.signedAuth(method: method)
-                )
-            )
+            let frame = try credential.signedRequestFrame([
+                "id": method,
+                "method": method,
+                "params": [String: Any](),
+                "auth": ["attach_token": "stale-ticket"],
+            ])
+            let request = try MobileHostRPCEnvelope.decodeRequest(frame).get()
             let result = await service.debugAuthorizationError(for: request)
             #expect(result == nil)
         }

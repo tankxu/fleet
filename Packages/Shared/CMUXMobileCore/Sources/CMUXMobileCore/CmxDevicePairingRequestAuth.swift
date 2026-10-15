@@ -8,8 +8,9 @@ public import Foundation
 /// {"pairing_id": "…", "ts": 1760000000000, "nonce": "…", "sig": "…"}
 /// ```
 ///
-/// `sig` is ``CmxDevicePairingCrypto/requestSignature(secret:pairingID:timestampMillis:nonce:method:)``
-/// in base64url. The pairing secret itself is never sent.
+/// `sig` is ``CmxDevicePairingCrypto/frameSignature(secret:unsignedFrame:)``
+/// over the whole request frame, in base64url. The pairing secret itself is
+/// never sent.
 public struct CmxDevicePairingRequestAuth: Equatable, Sendable {
     /// Wire key for ``pairingID``.
     public static let pairingIDKey = "pairing_id"

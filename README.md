@@ -167,12 +167,17 @@ be aware that path registers `com.tankxu.fleet` as an App ID in that team.
   callback to the wrong one. The server's scheme allowlist needs `fleet`
   deployed before sign-in completes; `CMUX_AUTH_CALLBACK_SCHEME=cmux` is a
   workaround. Local terminal use — terminals, workspaces, splits, the canvas —
-  needs no account at all. Sign-in only gates phone pairing, cloud workspaces,
-  and sync.
+  needs no account at all, and neither does phone pairing (see below). Sign-in
+  only gates cloud workspaces and sync.
 - **Released builds are not notarised.** There is no Developer ID certificate
   behind this fork, hence the `xattr` step above. There is also no auto-update.
-- **The iOS app is still cmux.** Renaming it needs an Apple Developer App ID, an
-  APNs key, and a backend push-routing change.
+- **Fleet for iPhone is build-it-yourself.** Pairing needs no account and no
+  server: the Mac's pairing window shows a one-time QR code, and every request
+  from the phone is signed with a key derived from it (protocol and test
+  vectors in [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md), so
+  other devices can pair too). The phone reaches the Mac over Tailscale; LAN
+  and WireGuard work for third-party clients. Sign it with your own Apple team
+  via `ios/Config/Fleet.local.xcconfig`. There are no push notifications yet.
 - **Internal identifiers still say `com.cmuxterm`** in logger subsystems,
   dispatch queue labels, and notification names. They are not user-facing, and
   rewriting 225 of them is churn with a real chance of typos.

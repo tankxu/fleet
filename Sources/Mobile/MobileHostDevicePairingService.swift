@@ -125,15 +125,15 @@ actor MobileHostDevicePairingService {
 
     // MARK: - Verification
 
-    /// Verifies one signed request.
+    /// Verifies one signed request against its frame bytes as received.
     /// - Returns: The authenticated pairing id.
     func verify(
         _ auth: CmxDevicePairingRequestAuth,
-        method: String,
+        frame: Data,
         now: Date = Date()
     ) async throws -> String {
         await loadIfNeeded()
-        return try await verifier.verify(auth, method: method, now: now)
+        return try await verifier.verify(auth, frame: frame, now: now)
     }
 
     // MARK: - Paired devices

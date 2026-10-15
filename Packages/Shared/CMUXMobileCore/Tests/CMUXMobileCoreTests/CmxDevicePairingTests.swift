@@ -66,49 +66,78 @@ struct CmxDevicePairingTests {
         }
     }
 
-    @Test func signedRequestVerifiesOnceAndRejectsReplay() async throws {
+    private func request(_ method: String, params: [String: Any] = [:]) -> [String: Any] {
+        ["id": UUID().uuidString, "method": method, "params": params]
+    }
+
+    /// Parses the auth member back out of a signed frame, as the host does.
+    private func auth(of frame: Data) throws -> CmxDevicePairingRequestAuth {
+        let object = try #require(try JSONSerialization.jsonObject(with: frame) as? [String: Any])
+        let auth = try #require(object["auth"] as? [String: Any])
+        return try #require(try CmxDevicePairingRequestAuth(wireObject: auth))
+    }
+
+    private func pairedVerifier() async throws -> (CmxDevicePairingCredential, CmxDevicePairingVerifier) {
         let (credential, hostSecret, pairingID) = try enroll(offer: makeOffer())
         let verifier = CmxDevicePairingVerifier()
         await verifier.replaceSecrets([pairingID: hostSecret])
+        return (credential, verifier)
+    }
+
+    @Test func signedFrameVerifiesOnceAndRejectsReplay() async throws {
+        let (credential, verifier) = try await pairedVerifier()
         let now = Date()
-
-        let auth = credential.signedAuth(method: "workspace.list", now: now)
-        let wired = try #require(try CmxDevicePairingRequestAuth(wireObject: auth.wireObject))
-        #expect(try await verifier.verify(wired, method: "workspace.list", now: now) == pairingID)
-
+        let frame = try credential.signedRequestFrame(request("workspace.list"), now: now)
+        #expect(try await verifier.verify(try auth(of: frame), frame: frame, now: now) == credential.pairingID)
         await #expect(throws: CmxDevicePairingVerifier.Failure.replayedNonce) {
-            try await verifier.verify(wired, method: "workspace.list", now: now)
+            try await verifier.verify(try auth(of: frame), frame: frame, now: now)
         }
     }
 
-    @Test func signatureCoversTheMethod() async throws {
-        let (credential, hostSecret, pairingID) = try enroll(offer: makeOffer())
-        let verifier = CmxDevicePairingVerifier()
-        await verifier.replaceSecrets([pairingID: hostSecret])
-        let auth = credential.signedAuth(method: "workspace.list")
-        await #expect(throws: CmxDevicePairingVerifier.Failure.badSignature) {
-            try await verifier.verify(auth, method: "terminal.input")
+    @Test func signatureCoversMethodAndParams() async throws {
+        // A man in the middle who captures a signed frame cannot re-aim it at
+        // another method or change its params.
+        let (credential, verifier) = try await pairedVerifier()
+        let frame = try credential.signedRequestFrame(
+            request("terminal.input", params: ["text": "ls\n"])
+        )
+        let text = try #require(String(data: frame, encoding: .utf8))
+        for tampered in [
+            text.replacingOccurrences(of: "terminal.input", with: "terminal.inpux"),
+            text.replacingOccurrences(of: #""ls\n""#, with: #""rm\n""#),
+        ] {
+            #expect(tampered != text)
+            let tamperedFrame = Data(tampered.utf8)
+            await #expect(throws: CmxDevicePairingVerifier.Failure.badSignature) {
+                try await verifier.verify(try auth(of: tamperedFrame), frame: tamperedFrame)
+            }
         }
+    }
+
+    @Test func otherAuthMembersAreKept() throws {
+        let (credential, _, _) = try enroll(offer: makeOffer())
+        var base = request("workspace.list")
+        base["auth"] = ["attach_token": "ticket"]
+        let frame = try credential.signedRequestFrame(base)
+        let object = try #require(try JSONSerialization.jsonObject(with: frame) as? [String: Any])
+        #expect((object["auth"] as? [String: Any])?["attach_token"] as? String == "ticket")
     }
 
     @Test func staleTimestampIsRejected() async throws {
-        let (credential, hostSecret, pairingID) = try enroll(offer: makeOffer())
-        let verifier = CmxDevicePairingVerifier()
-        await verifier.replaceSecrets([pairingID: hostSecret])
+        let (credential, verifier) = try await pairedVerifier()
         let signedAt = Date(timeIntervalSince1970: 1_000_000)
-        let auth = credential.signedAuth(method: "workspace.list", now: signedAt)
+        let frame = try credential.signedRequestFrame(request("workspace.list"), now: signedAt)
         await #expect(throws: CmxDevicePairingVerifier.Failure.staleTimestamp) {
-            try await verifier.verify(auth, method: "workspace.list", now: signedAt.addingTimeInterval(301))
+            try await verifier.verify(try auth(of: frame), frame: frame, now: signedAt.addingTimeInterval(301))
         }
     }
 
     @Test func revokedPairingIsRejected() async throws {
-        let (credential, hostSecret, pairingID) = try enroll(offer: makeOffer())
-        let verifier = CmxDevicePairingVerifier()
-        await verifier.replaceSecrets([pairingID: hostSecret])
+        let (credential, verifier) = try await pairedVerifier()
         await verifier.replaceSecrets([:])
+        let frame = try credential.signedRequestFrame(request("workspace.list"))
         await #expect(throws: CmxDevicePairingVerifier.Failure.unknownPairing) {
-            try await verifier.verify(credential.signedAuth(method: "workspace.list"), method: "workspace.list")
+            try await verifier.verify(try auth(of: frame), frame: frame)
         }
     }
 

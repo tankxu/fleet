@@ -25,8 +25,8 @@ independent Python implementation.
 **Confidentiality.** The protocol authenticates requests; it does not encrypt
 them. Over Tailscale or WireGuard the tunnel encrypts. On a plain LAN, request
 and response contents (terminal text) are visible to anyone on that network,
-although the pairing secret is never sent and requests cannot be replayed or
-forged.
+although the pairing secret is never sent and requests cannot be replayed,
+altered, or forged.
 
 ## Encoding
 
@@ -103,24 +103,35 @@ pairs, **Pair Another Device** shows a fresh one.
 
 ## 3. Signing requests
 
-Every request except `mobile.host.status` and `mobile.pairing.enroll` must
-carry:
+Every request except `mobile.host.status` and `mobile.pairing.enroll` must be
+signed. The signature covers the **entire request frame** (method, params,
+and every auth member), so a captured request can be neither replayed nor
+altered.
 
-```json
-"auth": {"pairing_id": "<id>", "ts": 1760000000000, "nonce": "<b64url 16 random bytes>", "sig": "<b64url>"}
-```
+1. Pick a fresh `nonce` (16 random bytes, base64url) and the current time
+   `ts` (milliseconds since the Unix epoch, a JSON integer).
+2. Serialize the request with this `auth` member, where the `sig` value is the
+   literal placeholder `fleet-sig:` followed by the nonce:
 
-```
-sig = HMAC(pairing_secret, "fleet-rpc-v1\n" + pairing_id + "\n" + ts + "\n" + nonce + "\n" + method)
-```
+   ```json
+   {"id":"7","method":"workspace.list","params":{},"auth":{"pairing_id":"<id>","ts":1760000000000,"nonce":"<nonce>","sig":"fleet-sig:<nonce>"}}
+   ```
 
-- `ts` is milliseconds since the Unix epoch, as a JSON integer. The Mac rejects
-  timestamps more than **5 minutes** from its own clock, so the device needs
-  roughly correct time (SNTP is enough).
-- `nonce` must be fresh for every request; the Mac rejects a nonce it has seen
-  for that pairing within the last 10 minutes.
-- The signature covers the method name, so a captured request cannot be
-  re-aimed at another method. It does not cover `params`.
+   Any key order and whitespace are fine: the Mac verifies the bytes you send.
+3. `sig = HMAC(pairing_secret, "fleet-rpc-v2\n" + <those exact bytes>)`.
+4. Replace the placeholder string `"fleet-sig:<nonce>"` (it occurs exactly
+   once) with `"<b64url(sig)>"` and send the result as the frame payload.
+
+The Mac reverses step 4 (replacing the one occurrence of the received `sig`
+value with the placeholder), recomputes the HMAC, and compares in constant
+time. It also requires:
+
+- `ts` within **5 minutes** of its own clock, so the device needs roughly
+  correct time (SNTP is enough);
+- a `nonce` it has not seen for that pairing within the last 10 minutes.
+
+Other auth members (such as `attach_token`) may be present; they are covered by
+the signature like everything else.
 
 Errors: `unauthorized` (bad signature, stale timestamp, replayed nonce, or
 missing auth) and `pairing_revoked` (the Mac unpaired this device; enroll
@@ -128,6 +139,10 @@ again with a new code).
 
 `mobile.host.status` works without auth. Signed, its result also includes the
 Mac's identity (`mac_device_id`, `mac_display_name`).
+
+**Not covered:** responses from the Mac are not signed. On an untrusted network
+an active attacker could alter what the device displays (but not what it
+executes on the Mac). Use Tailscale or WireGuard when that matters.
 
 ## Known-answer vectors
 
@@ -140,9 +155,7 @@ Inputs:
 | `client_sk` | 32 bytes of `0x11` |
 | Mac private key | 32 bytes of `0x22` |
 | `pairing_id` | `11111111-2222-4333-8444-555555555555` |
-| `ts` | `1760000000000` |
-| `nonce` | `AAAAAAAAAAAAAAAAAAAAAA` (16 zero bytes) |
-| `method` | `workspace.list` |
+| unsigned frame | `{"id":"1","method":"workspace.list","params":{},"auth":{"pairing_id":"11111111-2222-4333-8444-555555555555","ts":1760000000000,"nonce":"AAAAAAAAAAAAAAAAAAAAAA","sig":"fleet-sig:AAAAAAAAAAAAAAAAAAAAAA"}}` |
 
 Outputs (base64url):
 
@@ -153,4 +166,4 @@ Outputs (base64url):
 | request `proof` | `jOILp6wUh2fmO4s0pB42YtU02AVoYV1Z6B0FQWJ0BN4` |
 | response `proof` | `HAslAaWvbTIQ62WCijHnQTJbj7Xl7SOrUILyanEsW_w` |
 | `pairing_secret` | `QqPCIlXUDLU466V7Bf1uJZtvLZeZV1YMyj4FR4MEvF8` |
-| `sig` | `740-VomXY-mp9YouO4vXg6X8XStyDi2t1QLg1PAR3-U` |
+| `sig` | `o28xiZamdxr7lZ2B2FIVUqSH0AQpnwJOY5k9s5UhzfI` |

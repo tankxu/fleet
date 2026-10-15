@@ -25,17 +25,18 @@ public struct CmxDevicePairingCredential: Sendable {
         secret.withUnsafeBytes { Data($0) }
     }
 
-    /// Signs one request for `method`.
+    /// Serializes and signs one request.
     /// - Parameters:
-    ///   - method: The RPC method being called.
+    ///   - request: The request object; an existing `auth` member is kept and
+    ///     extended.
     ///   - now: The signing time.
-    /// - Returns: The auth object to attach to the request envelope.
-    public func signedAuth(method: String, now: Date = Date()) -> CmxDevicePairingRequestAuth {
+    /// - Returns: The frame payload to send (JSON bytes, without the length prefix).
+    public func signedRequestFrame(_ request: [String: Any], now: Date = Date()) throws -> Data {
         let crypto = CmxDevicePairingCrypto()
-        return crypto.signedRequestAuth(
+        return try crypto.signedRequestFrame(
+            request,
             secret: secret,
             pairingID: pairingID,
-            method: method,
             now: now,
             nonce: crypto.makeNonce()
         )

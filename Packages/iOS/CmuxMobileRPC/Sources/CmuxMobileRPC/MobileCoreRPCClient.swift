@@ -516,16 +516,19 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
             }
         }
         // The device-pairing signature is the host's SOLE authorization gate:
-        // every authorized request is signed with this device's pairing
-        // secret (never sent), and the attach token rides along only as
-        // route/workspace context. The status probe is signed too when a
-        // credential exists, which is what lets the host reveal its identity.
-        let method = (request["method"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // every authorized request is signed over its whole frame with this
+        // device's pairing secret (never sent), and the attach token rides
+        // along only as route/workspace context. The status probe is signed
+        // too when a credential exists, which lets the host reveal its identity.
+        if !auth.isEmpty {
+            request["auth"] = auth
+        }
         if requestNeedsAuth || isHostStatusRequest(request) {
             if let credential = try await pairingCredential(deadline: deadline) {
-                for (key, value) in credential.signedAuth(method: method, now: runtime.now()).wireObject {
-                    auth[key] = value
-                }
+                return AuthenticatedRequestPayload(
+                    data: try credential.signedRequestFrame(request, now: runtime.now()),
+                    stackAccessToken: nil
+                )
             } else if requestNeedsAuth {
                 throw MobileShellConnectionError.authorizationFailed(
                     L10n.string(
@@ -534,9 +537,6 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
                     )
                 )
             }
-        }
-        if !auth.isEmpty {
-            request["auth"] = auth
         }
         return AuthenticatedRequestPayload(
             data: try JSONSerialization.data(withJSONObject: request),

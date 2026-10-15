@@ -21,16 +21,17 @@ public import Foundation
 ///    ``pairingSecret(sharedSecret:offer:pairingID:)``: HKDF-SHA256 over the
 ///    X25519 shared secret, salted with the enrollment key.
 ///
-/// **Every later request** carries a ``CmxDevicePairingRequestAuth``: the
-/// pairing id, a millisecond timestamp, a fresh nonce, and
-/// ``requestSignature(secret:pairingID:timestampMillis:nonce:method:)``.
+/// **Every later request** carries a ``CmxDevicePairingRequestAuth`` (pairing
+/// id, millisecond timestamp, fresh nonce) and is signed over its **entire
+/// JSON frame**: the client serializes the request with
+/// ``signaturePlaceholder(nonce:)`` in the `sig` field, HMACs those exact
+/// bytes (``frameSignature(secret:unsignedFrame:)``), then swaps the
+/// placeholder for the signature. The host swaps it back and checks
+/// (``isValidRequestFrame(_:auth:secret:)``). Signing raw bytes covers method
+/// and params without any JSON canonicalization.
 ///
 /// ```swift
-/// let crypto = CmxDevicePairingCrypto()
-/// let auth = crypto.signedRequestAuth(
-///     secret: secret, pairingID: pairingID, method: "workspace.list",
-///     now: Date(), nonce: crypto.makeNonce()
-/// )
+/// let frame = try credential.signedRequestFrame(["id": "1", "method": "workspace.list", "params": [:]])
 /// ```
 public struct CmxDevicePairingCrypto: Sendable {
     /// The unauthenticated RPC method a client calls to enroll.
@@ -43,7 +44,7 @@ public struct CmxDevicePairingCrypto: Sendable {
     private static let enrollRequestLabel = "fleet-enroll-v1/request"
     private static let enrollResponseLabel = "fleet-enroll-v1/response"
     private static let pairingSecretLabel = "fleet-pairing-v1"
-    private static let requestLabel = "fleet-rpc-v1"
+    private static let requestLabel = "fleet-rpc-v2"
 
     /// Creates the stateless helper.
     public init() {}
@@ -149,80 +150,83 @@ public struct CmxDevicePairingCrypto: Sendable {
 
     // MARK: - Per-request authentication
 
-    /// Signs one RPC request.
-    /// - Parameters:
-    ///   - secret: The pairing secret.
-    ///   - pairingID: The pairing id.
-    ///   - timestampMillis: Milliseconds since the Unix epoch.
-    ///   - nonce: A fresh base64url nonce, never reused within the tolerance window.
-    ///   - method: The RPC method name being called.
-    /// - Returns: HMAC-SHA256(secret, label ‖ pairing id ‖ timestamp ‖ nonce ‖ method).
-    public func requestSignature(
-        secret: SymmetricKey,
-        pairingID: String,
-        timestampMillis: Int64,
-        nonce: String,
-        method: String
-    ) -> Data {
-        authenticationCode(
-            key: secret,
-            message: Self.requestMessage(
-                pairingID: pairingID,
-                timestampMillis: timestampMillis,
-                nonce: nonce,
-                method: method
-            )
-        )
+    /// The `sig` value a frame carries while it is being signed.
+    public static func signaturePlaceholder(nonce: String) -> String {
+        "fleet-sig:" + nonce
     }
 
-    /// Whether `auth` carries a valid signature for `method` under `secret`,
-    /// compared in constant time. Timestamp freshness and nonce replay are the
-    /// verifier's job; this checks the MAC only.
-    public func isValidRequestSignature(
-        _ auth: CmxDevicePairingRequestAuth,
-        secret: SymmetricKey,
-        method: String
-    ) -> Bool {
-        HMAC<SHA256>.isValidAuthenticationCode(
-            auth.signature,
-            authenticating: Self.requestMessage(
-                pairingID: auth.pairingID,
-                timestampMillis: auth.timestampMillis,
-                nonce: auth.nonce,
-                method: method
-            ),
-            using: secret
-        )
+    /// HMAC-SHA256(secret, `"fleet-rpc-v2\n"` ‖ frame), where `unsignedFrame`
+    /// is the request JSON exactly as sent except that `sig` holds
+    /// ``signaturePlaceholder(nonce:)``.
+    public func frameSignature(secret: SymmetricKey, unsignedFrame: Data) -> Data {
+        var message = Data("\(Self.requestLabel)\n".utf8)
+        message.append(unsignedFrame)
+        return Data(HMAC<SHA256>.authenticationCode(for: message, using: secret))
     }
 
-    /// Builds a complete signed auth object for `method`.
+    /// Serializes and signs one request.
     /// - Parameters:
+    ///   - request: The request object (`id`, `method`, `params`, and an
+    ///     optional `auth` whose other members, such as `attach_token`, are kept).
     ///   - secret: The pairing secret.
     ///   - pairingID: The pairing id.
-    ///   - method: The RPC method name being called.
     ///   - now: The signing time.
     ///   - nonce: A fresh nonce, usually ``makeNonce()``.
-    /// - Returns: The auth object to attach to the request.
-    public func signedRequestAuth(
+    /// - Returns: The frame payload to send (JSON bytes, without the length prefix).
+    public func signedRequestFrame(
+        _ request: [String: Any],
         secret: SymmetricKey,
         pairingID: String,
-        method: String,
         now: Date,
         nonce: String
-    ) -> CmxDevicePairingRequestAuth {
-        let timestampMillis = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
-        return CmxDevicePairingRequestAuth(
-            pairingID: pairingID,
-            timestampMillis: timestampMillis,
-            nonce: nonce,
-            signature: requestSignature(
-                secret: secret,
-                pairingID: pairingID,
-                timestampMillis: timestampMillis,
-                nonce: nonce,
-                method: method
-            )
-        )
+    ) throws -> Data {
+        var request = request
+        var auth = request["auth"] as? [String: Any] ?? [:]
+        let placeholder = Self.signaturePlaceholder(nonce: nonce)
+        auth[CmxDevicePairingRequestAuth.pairingIDKey] = pairingID
+        auth[CmxDevicePairingRequestAuth.timestampKey] = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
+        auth[CmxDevicePairingRequestAuth.nonceKey] = nonce
+        auth[CmxDevicePairingRequestAuth.signatureKey] = placeholder
+        request["auth"] = auth
+        let unsigned = try JSONSerialization.data(withJSONObject: request)
+        let signature = CmxBase64URL().encode(frameSignature(secret: secret, unsignedFrame: unsigned))
+        guard let signed = Self.replacingSingleOccurrence(
+            of: Data("\"\(placeholder)\"".utf8),
+            with: Data("\"\(signature)\"".utf8),
+            in: unsigned
+        ) else {
+            throw CmxDevicePairingError.malformedRequestAuth
+        }
+        return signed
+    }
+
+    /// Whether `frame` (the received JSON bytes) carries a valid signature for
+    /// `auth`, compared in constant time. Timestamp freshness and nonce replay
+    /// are the verifier's job.
+    public func isValidRequestFrame(
+        _ frame: Data,
+        auth: CmxDevicePairingRequestAuth,
+        secret: SymmetricKey
+    ) -> Bool {
+        let signature = CmxBase64URL().encode(auth.signature)
+        guard let unsigned = Self.replacingSingleOccurrence(
+            of: Data("\"\(signature)\"".utf8),
+            with: Data("\"\(Self.signaturePlaceholder(nonce: auth.nonce))\"".utf8),
+            in: frame
+        ) else { return false }
+        var message = Data("\(Self.requestLabel)\n".utf8)
+        message.append(unsigned)
+        return HMAC<SHA256>.isValidAuthenticationCode(auth.signature, authenticating: message, using: secret)
+    }
+
+    /// `data` with its only occurrence of `needle` replaced, or `nil` when
+    /// `needle` occurs zero or several times.
+    static func replacingSingleOccurrence(of needle: Data, with replacement: Data, in data: Data) -> Data? {
+        guard let first = data.range(of: needle),
+              data.range(of: needle, in: first.upperBound..<data.endIndex) == nil else { return nil }
+        var result = data
+        result.replaceSubrange(first, with: replacement)
+        return result
     }
 
     /// A fresh random base64url nonce of ``nonceByteCount`` bytes.
@@ -262,15 +266,6 @@ public struct CmxDevicePairingCrypto: Sendable {
             CmxBase64URL().encode(macPublicKey),
             CmxBase64URL().encode(clientPublicKey),
         ])
-    }
-
-    private static func requestMessage(
-        pairingID: String,
-        timestampMillis: Int64,
-        nonce: String,
-        method: String
-    ) -> Data {
-        message([requestLabel, pairingID, String(timestampMillis), nonce, method])
     }
 
     /// Joins fields with `\n`. Every field is validated to exclude `\n`

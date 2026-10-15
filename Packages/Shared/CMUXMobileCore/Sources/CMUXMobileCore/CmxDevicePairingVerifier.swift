@@ -45,20 +45,21 @@ public actor CmxDevicePairingVerifier {
     /// Verifies one request.
     /// - Parameters:
     ///   - auth: The request's auth object.
-    ///   - method: The RPC method the request calls; it is covered by the signature.
+    ///   - frame: The request's JSON bytes exactly as received; the signature
+    ///     covers all of them.
     ///   - now: The host's current time.
     /// - Returns: The authenticated pairing id.
     /// - Throws: ``Failure``.
     @discardableResult
     public func verify(
         _ auth: CmxDevicePairingRequestAuth,
-        method: String,
+        frame: Data,
         now: Date = Date()
     ) throws(Failure) -> String {
         guard let secret = secrets[auth.pairingID] else { throw .unknownPairing }
         let nowMillis = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
         guard abs(nowMillis - auth.timestampMillis) <= toleranceMillis else { throw .staleTimestamp }
-        guard CmxDevicePairingCrypto().isValidRequestSignature(auth, secret: secret, method: method) else {
+        guard CmxDevicePairingCrypto().isValidRequestFrame(frame, auth: auth, secret: secret) else {
             throw .badSignature
         }
         pruneNoncesIfNeeded(nowMillis: nowMillis)

@@ -8,6 +8,11 @@ struct MobileHostRPCRequest: @unchecked Sendable {
     let method: String
     let params: [String: Any]
     let auth: MobileHostRPCAuth?
+    /// The JSON bytes exactly as received. The device-pairing signature covers
+    /// the whole frame, so verification needs these rather than the decoded
+    /// fields. `nil` for requests built in-process, which therefore never
+    /// pass the pairing gate.
+    var rawFrame: Data? = nil
 }
 
 // Authentication fields are plain immutable values after envelope decoding.
@@ -92,7 +97,8 @@ enum MobileHostRPCEnvelope {
                 id: dict["id"],
                 method: method,
                 params: params,
-                auth: auth
+                auth: auth,
+                rawFrame: data
             )
         )
     }

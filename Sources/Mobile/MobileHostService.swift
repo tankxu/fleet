@@ -1630,10 +1630,11 @@ final class MobileHostService {
     /// Verifies `request`'s pairing signature, returning the pairing id.
     @discardableResult
     private nonisolated static func verifyDevicePairing(_ request: MobileHostRPCRequest) async throws -> String {
-        guard let devicePairing = request.auth?.devicePairing else {
+        guard let devicePairing = request.auth?.devicePairing,
+              let frame = request.rawFrame else {
             throw CmxDevicePairingVerifier.Failure.badSignature
         }
-        return try await MobileHostDevicePairingService.shared.verify(devicePairing, method: request.method)
+        return try await MobileHostDevicePairingService.shared.verify(devicePairing, frame: frame)
     }
 
     private func ticketAuthorizationResultIfNeeded(for request: MobileHostRPCRequest) -> MobileHostRPCResult? {

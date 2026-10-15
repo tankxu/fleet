@@ -94,26 +94,39 @@ struct MobileHostAuthorizationTests {
         return try client.complete(with: response)
     }
 
-    private func pairedAuth(
+    /// Signs a real request frame and decodes it exactly as the listener
+    /// does, so the test exercises the wire path the gate verifies.
+    private func pairedRequest(
         _ credential: CmxDevicePairingCredential,
+        id: String,
         method: String,
+        params: [String: Any],
         attachToken: String? = nil
-    ) -> MobileHostRPCAuth {
-        MobileHostRPCAuth(
-            attachToken: attachToken,
-            stackAccessToken: nil,
-            devicePairing: credential.signedAuth(method: method)
-        )
+    ) throws -> MobileHostRPCRequest {
+        try decode(signedFrame(credential, id: id, method: method, params: params, attachToken: attachToken))
+    }
+
+    private func signedFrame(
+        _ credential: CmxDevicePairingCredential,
+        id: String,
+        method: String,
+        params: [String: Any],
+        attachToken: String? = nil
+    ) throws -> Data {
+        var request: [String: Any] = ["id": id, "method": method, "params": params]
+        if let attachToken {
+            request["auth"] = ["attach_token": attachToken]
+        }
+        return try credential.signedRequestFrame(request)
+    }
+
+    private func decode(_ frame: Data) throws -> MobileHostRPCRequest {
+        try MobileHostRPCEnvelope.decodeRequest(frame).get()
     }
 
     @Test func testPairedDeviceAuthorizesBroadWorkspaceList() async throws {
         let credential = try await enrollTestDevice()
-        let request = MobileHostRPCRequest(
-            id: "workspace-list",
-            method: "workspace.list",
-            params: [:],
-            auth: pairedAuth(credential, method: "workspace.list")
-        )
+        let request = try pairedRequest(credential, id: "workspace-list", method: "workspace.list", params: [:])
         #expect(await MobileHostService.shared.debugAuthorizationError(for: request) == nil)
     }
 
@@ -131,16 +144,17 @@ struct MobileHostAuthorizationTests {
         #expect(error.code == "unauthorized")
     }
 
-    @Test func testSignatureForAnotherMethodIsRejected() async throws {
+    @Test func testTamperedFrameIsRejected() async throws {
+        // A captured frame cannot be re-aimed at another method or given new
+        // params: the signature covers the frame bytes.
         let credential = try await enrollTestDevice()
-        let request = MobileHostRPCRequest(
-            id: "terminal-input",
-            method: "terminal.input",
-            params: [:],
-            auth: pairedAuth(credential, method: "workspace.list")
-        )
+        let frame = try signedFrame(credential, id: "list", method: "workspace.list", params: [:])
+        let tampered = try #require(String(data: frame, encoding: .utf8))
+            .replacingOccurrences(of: "workspace.list", with: "workspace.create")
+        let request = try decode(Data(tampered.utf8))
+        #expect(request.method == "workspace.create")
         guard case let .failure(error) = await MobileHostService.shared.debugAuthorizationError(for: request) else {
-            return #expect(Bool(false), "a signature over another method must not authorize")
+            return #expect(Bool(false), "a tampered frame must not authorize")
         }
         #expect(error.code == "unauthorized")
     }
@@ -148,12 +162,7 @@ struct MobileHostAuthorizationTests {
     @Test func testRevokedDeviceGetsPairingRevoked() async throws {
         let credential = try await enrollTestDevice()
         #expect(await MobileHostDevicePairingService.shared.revoke(pairingID: credential.pairingID))
-        let request = MobileHostRPCRequest(
-            id: "workspace-list",
-            method: "workspace.list",
-            params: [:],
-            auth: pairedAuth(credential, method: "workspace.list")
-        )
+        let request = try pairedRequest(credential, id: "workspace-list", method: "workspace.list", params: [:])
         guard case let .failure(error) = await MobileHostService.shared.debugAuthorizationError(for: request) else {
             return #expect(Bool(false), "a revoked pairing must not authorize")
         }
@@ -215,12 +224,7 @@ struct MobileHostAuthorizationTests {
                 ["group_id": "group-main", "action": "rename"]
             ),
         ] {
-            let request = MobileHostRPCRequest(
-                id: method,
-                method: method,
-                params: params,
-                auth: pairedAuth(credential, method: method, attachToken: attachToken)
-            )
+            let request = try pairedRequest(credential, id: method, method: method, params: params, attachToken: attachToken)
             let result = await service.debugAuthorizationError(for: request)
             guard case let .failure(error) = result else {
                 return #expect(Bool(false), "workspace-scoped attach token should reject \(method)")
@@ -240,12 +244,7 @@ struct MobileHostAuthorizationTests {
         ]
         for (method, params) in mutations {
             for attachToken in [nil, "expired-or-unknown-token"] {
-                let request = MobileHostRPCRequest(
-                    id: method,
-                    method: method,
-                    params: params,
-                    auth: pairedAuth(credential, method: method, attachToken: attachToken)
-                )
+                let request = try pairedRequest(credential, id: method, method: method, params: params, attachToken: attachToken)
                 let result = await service.debugAuthorizationError(for: request)
                 #expect(
                     result == nil,
