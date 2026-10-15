@@ -3,7 +3,7 @@ import Foundation
 /// Codes ``CmxAttachTicket`` to and from the compact wire form used by the
 /// pairing QR payload.
 ///
-/// The pairing QR encodes `cmux-ios://attach?v=1&payload=<base64url(JSON)>`.
+/// The pairing QR encodes `fleet-ios://attach?v=1&payload=<base64url(JSON)>`.
 /// The legacy JSON spelled out full camelCase keys plus a vestigial
 /// `auth_token`, which pushed the QR into a denser version than necessary.
 /// The compact grammar keeps the same envelope but encodes only what pairing

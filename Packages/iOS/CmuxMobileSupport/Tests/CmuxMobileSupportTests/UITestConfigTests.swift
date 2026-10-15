@@ -225,10 +225,10 @@ import Testing
     @Test func dogfoodAttachURLReturnedWithMockDisabled() {
         let env = [
             "CMUX_UITEST_MOCK_DATA": "0",
-            "CMUX_DOGFOOD_ATTACH_URL": "cmux-ios://attach?v=1&payload=abc",
+            "CMUX_DOGFOOD_ATTACH_URL": "fleet-ios://attach?v=1&payload=abc",
         ]
         #if DEBUG
-        #expect(UITestConfig.dogfoodAttachURL(from: env) == "cmux-ios://attach?v=1&payload=abc")
+        #expect(UITestConfig.dogfoodAttachURL(from: env) == "fleet-ios://attach?v=1&payload=abc")
         #else
         #expect(UITestConfig.dogfoodAttachURL(from: env) == nil)
         #endif
@@ -240,21 +240,21 @@ import Testing
     @Test func legacyAttachURLStaysNilWithMockDisabledButDogfoodDoesNot() {
         let env = [
             "CMUX_UITEST_MOCK_DATA": "0",
-            "CMUX_UITEST_ATTACH_URL": "cmux-ios://attach?v=1&payload=legacy",
-            "CMUX_DOGFOOD_ATTACH_URL": "cmux-ios://attach?v=1&payload=dogfood",
+            "CMUX_UITEST_ATTACH_URL": "fleet-ios://attach?v=1&payload=legacy",
+            "CMUX_DOGFOOD_ATTACH_URL": "fleet-ios://attach?v=1&payload=dogfood",
         ]
         #expect(UITestConfig.value(for: "CMUX_UITEST_ATTACH_URL", env: env) == nil)
         #if DEBUG
-        #expect(UITestConfig.dogfoodAttachURL(from: env) == "cmux-ios://attach?v=1&payload=dogfood")
+        #expect(UITestConfig.dogfoodAttachURL(from: env) == "fleet-ios://attach?v=1&payload=dogfood")
         #else
         #expect(UITestConfig.dogfoodAttachURL(from: env) == nil)
         #endif
     }
 
     @Test func dogfoodAttachURLIsTrimmed() {
-        let env = ["CMUX_DOGFOOD_ATTACH_URL": "  cmux-ios://attach?v=1&payload=zzz  "]
+        let env = ["CMUX_DOGFOOD_ATTACH_URL": "  fleet-ios://attach?v=1&payload=zzz  "]
         #if DEBUG
-        #expect(UITestConfig.dogfoodAttachURL(from: env) == "cmux-ios://attach?v=1&payload=zzz")
+        #expect(UITestConfig.dogfoodAttachURL(from: env) == "fleet-ios://attach?v=1&payload=zzz")
         #else
         #expect(UITestConfig.dogfoodAttachURL(from: env) == nil)
         #endif

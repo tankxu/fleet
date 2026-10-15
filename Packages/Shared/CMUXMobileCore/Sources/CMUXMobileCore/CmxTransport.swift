@@ -288,6 +288,12 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
     /// structural validity condition; see ``isExpired(at:)``.
     public let expiresAt: Date?
     public let authToken: String?
+    /// The one-time device-pairing offer a v4 pairing QR carries, or `nil`.
+    ///
+    /// Deliberately excluded from ``CodingKeys``: the offer is a short-lived
+    /// secret that must reach enrollment and nothing else, so it is never
+    /// encoded, persisted with a paired Mac, or echoed over RPC.
+    public let pairingEnrollment: CmxPairingEnrollmentOffer?
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -339,7 +345,8 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
         macAppBuild: String? = nil,
         routes: [CmxAttachRoute],
         expiresAt: Date? = nil,
-        authToken: String? = nil
+        authToken: String? = nil,
+        pairingEnrollment: CmxPairingEnrollmentOffer? = nil
     ) throws {
         self.version = version
         self.workspaceID = workspaceID
@@ -354,6 +361,7 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
         self.routes = routes
         self.expiresAt = expiresAt
         self.authToken = authToken
+        self.pairingEnrollment = pairingEnrollment
         try validate()
     }
 

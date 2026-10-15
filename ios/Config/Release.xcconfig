@@ -18,4 +18,4 @@ CODE_SIGN_ENTITLEMENTS = Config/cmux-release.entitlements
 // Release (TestFlight beta + App Store) pairing scheme. Dev builds register
 // cmux-ios-dev instead, so the Camera app routes each channel's QR to the
 // matching build. Keep in sync with CmxPairingURLScheme.release.
-CMUX_IOS_URL_SCHEME = cmux-ios
+CMUX_IOS_URL_SCHEME = fleet-ios

@@ -929,7 +929,7 @@ func attachURL(for ticket: CmxAttachTicket) throws -> String {
         .replacingOccurrences(of: "+", with: "-")
         .replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "=", with: "")
-    return "cmux-ios://attach?v=\(ticket.version)&payload=\(payload)"
+    return "fleet-ios://attach?v=\(ticket.version)&payload=\(payload)"
 }
 
 /// Poll until `condition` is true, bounded at `attempts` x 10ms. Returns the

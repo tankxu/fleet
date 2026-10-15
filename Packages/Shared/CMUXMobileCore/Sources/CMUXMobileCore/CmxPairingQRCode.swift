@@ -2,8 +2,16 @@ import Foundation
 
 /// The minimal pairing-QR grammars for Iroh identity and Tailscale routes.
 ///
+/// Fleet pairing codes use v4, which adds a one-time device-pairing offer
+/// (see ``CmxPairingEnrollmentOffer``) to the v2 route grammar and drops the
+/// Stack user id:
+/// `fleet-ios://attach?v=4&c=<code-id>&k=<key>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=...]`.
+/// Unlike v2 and v3, a v4 code IS a credential: it enrolls one device, once,
+/// within a few minutes of being shown. Everything below about "no auth
+/// token" and "no expiry" describes the older grammars.
+///
 /// Retained Iroh codes carry only the stable EndpointID:
-/// `cmux-ios://attach?v=3&i=<endpoint-id>`.
+/// `fleet-ios://attach?v=3&i=<endpoint-id>`.
 ///
 /// The EndpointID is the only value the phone needs before dialing. The
 /// signed-in trust broker verifies same-account ownership while minting the
@@ -14,7 +22,7 @@ import Foundation
 ///
 /// Tailscale compatibility codes keep the v2 grammar so already-released
 /// clients can still scan them:
-/// `cmux-ios://attach?v=2&ub=<stack-user-id>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=<host>:<port>...]`.
+/// `fleet-ios://attach?v=2&ub=<stack-user-id>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=<host>:<port>...]`.
 ///
 /// Both grammars share these properties:
 /// - **No auth token.** The owner's Stack access token is the host's sole
@@ -53,10 +61,11 @@ public struct CmxPairingQRCode: Sendable {
     /// Distinct from ``CmxAttachTicket/currentVersion`` (the ticket structure
     /// version): v1 URLs carry base64 JSON, v2 carries Tailscale routes, and
     /// v3 carries one bare Iroh EndpointID.
-    public static let version = 3
+    public static let version = 4
 
     private static let tailscaleVersion = 2
     private static let irohVersion = 3
+    private static let enrollmentVersion = 4
 
     /// Defensive cap on routes accepted from a scanned code. The Mac's route
     /// resolver emits at most a couple (MagicDNS name + Tailscale IP); a QR
@@ -93,9 +102,18 @@ public struct CmxPairingQRCode: Sendable {
             guard let routes = encodableTailscaleRoutes(of: ticket) else {
                 return nil
             }
-            var compatibilityItems: [String] = ["v=\(Self.tailscaleVersion)"]
-            if let userID = normalizedNonEmpty(ticket.macUserID) {
-                compatibilityItems.append("ub=\(percentEncodeQueryValue(userID))")
+            var compatibilityItems: [String]
+            if let offer = ticket.pairingEnrollment {
+                compatibilityItems = [
+                    "v=\(Self.enrollmentVersion)",
+                    "c=\(offer.codeID)",
+                    "k=\(CmxBase64URL().encode(offer.key))",
+                ]
+            } else {
+                compatibilityItems = ["v=\(Self.tailscaleVersion)"]
+                if let userID = normalizedNonEmpty(ticket.macUserID) {
+                    compatibilityItems.append("ub=\(percentEncodeQueryValue(userID))")
+                }
             }
             if let compatibilityVersion = ticket.macPairingCompatibilityVersion {
                 compatibilityItems.append("pc=\(compatibilityVersion)")
@@ -203,7 +221,9 @@ public struct CmxPairingQRCode: Sendable {
         guard let version = Self.attachURLVersion(components) else {
             return false
         }
-        return version == Self.tailscaleVersion || version == Self.irohVersion
+        return version == Self.tailscaleVersion
+            || version == Self.irohVersion
+            || version == Self.enrollmentVersion
     }
 
     /// The integer grammar version declared by an attach URL's `v` query item,
@@ -250,6 +270,8 @@ public struct CmxPairingQRCode: Sendable {
             return try decodeTailscale(components)
         case Self.irohVersion:
             return try decodeIroh(components)
+        case Self.enrollmentVersion:
+            return try decodeEnrollment(components)
         default:
             throw MobileSyncPairingPayloadError.invalidURL
         }
@@ -293,6 +315,34 @@ private extension CmxPairingQRCode {
         )
         try ticket.validate()
         return ticket
+    }
+
+    /// Decode the v4 Fleet grammar: v2 routes plus a one-time pairing offer.
+    func decodeEnrollment(_ components: URLComponents) throws -> CmxAttachTicket {
+        let items = components.queryItems ?? []
+        guard items.filter({ $0.name == "c" }).count == 1,
+              items.filter({ $0.name == "k" }).count == 1,
+              items.filter({ $0.name == "ub" }).isEmpty,
+              let codeID = queryValue(named: "c", in: components),
+              let keyText = queryValue(named: "k", in: components),
+              let key = CmxBase64URL().decode(keyText),
+              let offer = try? CmxPairingEnrollmentOffer(codeID: codeID, key: key) else {
+            throw MobileSyncPairingPayloadError.invalidURL
+        }
+        let routeTicket = try decodeTailscale(components)
+        return try CmxAttachTicket(
+            workspaceID: "",
+            terminalID: nil,
+            macDeviceID: "",
+            macDisplayName: nil,
+            macPairingCompatibilityVersion: routeTicket.macPairingCompatibilityVersion,
+            macAppVersion: routeTicket.macAppVersion,
+            macAppBuild: routeTicket.macAppBuild,
+            routes: routeTicket.routes,
+            expiresAt: nil,
+            authToken: nil,
+            pairingEnrollment: offer
+        )
     }
 
     /// Decode the v3 endpoint-only Iroh grammar.
