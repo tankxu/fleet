@@ -1,4 +1,5 @@
 import CMUXMobileCore
+import CmuxFoundation
 import CryptoKit
 import Foundation
 import OSLog
