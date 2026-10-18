@@ -129,6 +129,7 @@ import Testing
         #expect(JSONSerialization.isValidJSONObject(body))
     }
 
+    @MainActor
     @Test func serviceURLIsNilWithoutExplicitOverride() throws {
         // Fleet ships no presence worker: an unset or blank override must
         // disable presence instead of falling back to a cmux worker.
