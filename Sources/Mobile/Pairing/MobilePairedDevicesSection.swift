@@ -1,3 +1,4 @@
+import CmuxFoundation
 import SwiftUI
 
 /// The pairing window's list of paired devices, each with an Unpair button.

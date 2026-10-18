@@ -1,3 +1,4 @@
+import CmuxPanes
 import Foundation
 
 /// Where "Run" (terminal context menu) opens the terminal that runs the
