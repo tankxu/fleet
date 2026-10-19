@@ -97,7 +97,7 @@ struct MobileHostIdentityTests {
         #expect(phonePush["queue_persistence"] as? String == "save_failed")
         #expect(phonePush["hide_content"] as? Bool == false)
         #expect(phonePush["api_origin"] as? String == "https://cmux-staging.vercel.app")
-        #expect(phonePush["account_scope"] as? String == "verified_same_account")
+        #expect(phonePush["account_scope"] as? String == "verified_paired_device")
     }
 
     @Test func publicStatusNeverDisclosesPhoneForwardingState() {
