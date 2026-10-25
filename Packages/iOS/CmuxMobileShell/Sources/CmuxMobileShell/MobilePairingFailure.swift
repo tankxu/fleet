@@ -243,7 +243,7 @@ extension MobilePairingFailureCategory {
         case let .handshakeTimedOut(host, port):
             return Self.hostPortMessage(
                 key: "mobile.pairing.connectTimedOutFormat",
-                defaultValue: "No response from %@:%d. Make sure the Mac is awake, Fleet is running, and the private route is active.",
+                defaultValue: "No response from %@:%d. Make sure the Mac is awake, Fleet is running, and both devices are on the same Tailscale network or local network.",
                 fallbackKey: "mobile.pairing.requestTimedOut",
                 fallbackDefaultValue: "The computer did not respond. Check the host and port, then try again.",
                 host: host,
@@ -261,7 +261,7 @@ extension MobilePairingFailureCategory {
         case .accountMismatch:
             return L10n.string(
                 "mobile.pairing.accountMismatch",
-                defaultValue: "This Mac is signed in to a different Fleet account. Sign out and sign back in with the account that owns this Mac."
+                defaultValue: "This Mac no longer accepts this device. Scan a fresh pairing code from Fleet on the Mac."
             )
         case let .emailMismatch(expected, actual):
             let format = if let actual, !actual.isEmpty {
@@ -308,7 +308,7 @@ extension MobilePairingFailureCategory {
         case .invalidCode:
             return L10n.string(
                 "mobile.pairing.invalidCode",
-                defaultValue: "This isn't a Fleet pairing QR. On Fleet 0.64.17, scan the Pair iPhone code. On newer versions, scan the code in Tailscale Pairing."
+                defaultValue: "This isn't a Fleet pairing code. On your Mac, open Fleet's Tailscale Pairing and scan the code shown there."
             )
         case .unrecognizedVersion:
             return L10n.string(
@@ -318,11 +318,7 @@ extension MobilePairingFailureCategory {
         case .loopbackRejected:
             return L10n.string(
                 "mobile.pairing.loopbackRejected",
-                defaultValue: """
-                This code points at the Mac itself (localhost), so your iPhone can't use it. \
-                On cmux 0.64.17, open Pair iPhone. On newer versions, open Tailscale Pairing. \
-                Then scan a fresh code.
-                """
+                defaultValue: "This code points at the Mac itself (localhost), so your iPhone can't use it. On your Mac, open Fleet's Tailscale Pairing and scan a fresh code."
             )
         case .macUpdateRequired:
             return L10n.string(
@@ -378,7 +374,7 @@ extension MobilePairingFailureCategory {
         case .hostUnreachable, .dnsFailed, .handshakeTimedOut:
             return L10n.string(
                 "mobile.pairing.guidance.reachability",
-                defaultValue: "Iroh reconnects automatically. For a saved private-network fallback, connect both devices to that network, wake the Mac, and open Fleet."
+                defaultValue: "Connect both devices to the same Tailscale network or local network, wake the Mac, and open Fleet. This phone reconnects automatically."
             )
         case .listenerNotRunning, .connectionDropped:
             return L10n.string(
@@ -393,7 +389,7 @@ extension MobilePairingFailureCategory {
         case .accountMismatch, .emailMismatch, .authFailed:
             return L10n.string(
                 "mobile.pairing.guidance.sameAccount",
-                defaultValue: "Both devices must be signed in to the same Fleet account."
+                defaultValue: "Pair this device again by scanning a fresh code from Fleet on your Mac."
             )
         case let .authEnvironmentMismatch(macChannelIsRelease):
             if macChannelIsRelease {
@@ -416,12 +412,12 @@ extension MobilePairingFailureCategory {
         case .ticketExpired, .unsupportedRoute, .noSupportedRoute:
             return L10n.string(
                 "mobile.pairing.guidance.rescanFresh",
-                defaultValue: "On Fleet 0.64.17, open Pair iPhone. On newer versions, open Tailscale Pairing. Then scan a fresh QR or link."
+                defaultValue: "On your Mac, open Fleet's Tailscale Pairing, then scan a fresh code or link."
             )
         case .unrecognizedVersion:
             return L10n.string(
                 "mobile.pairing.guidance.updateApp",
-                defaultValue: "Update Fleet from the App Store (or TestFlight), then scan again."
+                defaultValue: "Install the latest Fleet build on this iPhone, then scan again."
             )
         case .macUpdateRequired:
             return L10n.string(

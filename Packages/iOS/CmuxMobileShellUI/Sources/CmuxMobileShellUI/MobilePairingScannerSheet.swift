@@ -221,11 +221,7 @@ extension MobilePairingScannerSheet {
     static var guidanceText: String {
         L10n.string(
             "mobile.tailscalePairing.instructions",
-            defaultValue: """
-            Install Tailscale on both devices and use the same Tailscale network. On cmux 0.64.17, \
-            choose Connect iPhone/iPad and scan the Pair iPhone code. On newer versions, open \
-            Tailscale Pairing and scan its code here.
-            """
+            defaultValue: "Put both devices on the same Tailscale network or local network. On your Mac, open Fleet, choose Open Tailscale Pairing, and scan its code here."
         )
     }
 
@@ -233,12 +229,7 @@ extension MobilePairingScannerSheet {
     static var emptyStateGuidanceText: String {
         L10n.string(
             "mobile.tailscalePairing.emptyDescription",
-            defaultValue: """
-            Install Tailscale on both devices and use the same Tailscale network. On cmux 0.64.17, \
-            choose Connect iPhone/iPad and scan the Pair iPhone code. On newer versions, open \
-            Tailscale Pairing and scan its code here. To use Auto-Connect instead, open Settings, \
-            tap Connection Method, and choose Auto-Connect.
-            """
+            defaultValue: "Put both devices on the same Tailscale network or local network. On your Mac, open Fleet, choose Open Tailscale Pairing, and scan its code here."
         )
     }
 }

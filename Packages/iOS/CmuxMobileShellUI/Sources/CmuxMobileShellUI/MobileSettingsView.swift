@@ -323,7 +323,7 @@ struct MobileSettingsView: View {
 
                 Section(L10n.string(
                     "mobile.settings.cmuxLabs",
-                    defaultValue: "CMUX Labs"
+                    defaultValue: "Fleet Labs"
                 )) {
                     NavigationLink {
                         TaskComposerShellIconLabView()

@@ -253,7 +253,7 @@ struct DisconnectedWorkspaceShellView: View {
         #endif
         return L10n.string(
             "mobile.devices.emptyDescription",
-            defaultValue: "For Auto-Connect to find a Mac, run Fleet 0.64.20 or later on the Mac, sign in to Fleet on both devices with the same account, and keep Fleet running on the Mac while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+            defaultValue: "To add a Mac, open Fleet on it and choose Open Tailscale Pairing, then scan its code with Scan Pairing Code. Both devices must be on the same Tailscale network or local network."
         )
     }
 
@@ -353,7 +353,7 @@ struct DisconnectedWorkspaceShellView: View {
                 savedMacs.isEmpty
                     ? L10n.string(
                         "mobile.devices.emptyDescription",
-                        defaultValue: "For Auto-Connect to find a Mac, run Fleet 0.64.20 or later on the Mac, sign in to Fleet on both devices with the same account, and keep Fleet running on the Mac while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+                        defaultValue: "To add a Mac, open Fleet on it and choose Open Tailscale Pairing, then scan its code with Scan Pairing Code. Both devices must be on the same Tailscale network or local network."
                     )
                     : savedMacDescription
             )

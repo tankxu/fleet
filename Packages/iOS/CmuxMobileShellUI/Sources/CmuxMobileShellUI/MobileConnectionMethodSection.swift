@@ -88,11 +88,7 @@ struct MobileConnectionMethodSection: View {
         case .tailscale:
             return L10n.string(
                 "mobile.settings.connectionMethod.tailscaleFooter",
-                defaultValue: """
-                Works with cmux 0.64.17 or later on your Mac. Install Tailscale on both devices, join the same \
-                network, then scan the Mac's pairing code once. cmux stays disconnected until that local \
-                authorization exists.
-                """
+                defaultValue: "Works with Fleet 0.64.17 or later on your Mac. Install Tailscale on both devices, join the same network, then scan the Mac's pairing code once. Fleet stays disconnected until that local authorization exists."
             )
         }
     }
