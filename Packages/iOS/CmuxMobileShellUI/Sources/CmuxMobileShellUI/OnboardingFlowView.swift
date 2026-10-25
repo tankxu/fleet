@@ -11,6 +11,7 @@ struct OnboardingFlowView: View {
     let isAuthenticated: Bool
     let connectionPhase: OnboardingConnectionPhase
     let connectionMethod: MobileConnectionMethod
+    let allowsConnectionMethodChoice: Bool
     let onSelectConnectionMethod: (MobileConnectionMethod) -> Void
     let onReachedConnection: () -> Void
     let onSkip: () -> Void
@@ -30,6 +31,7 @@ struct OnboardingFlowView: View {
         isAuthenticated: Bool,
         connectionPhase: OnboardingConnectionPhase,
         connectionMethod: MobileConnectionMethod = .automatic,
+        allowsConnectionMethodChoice: Bool = true,
         onSelectConnectionMethod: @escaping (MobileConnectionMethod) -> Void = { _ in },
         onReachedConnection: @escaping () -> Void,
         onSkip: @escaping () -> Void,
@@ -41,6 +43,7 @@ struct OnboardingFlowView: View {
         self.isAuthenticated = isAuthenticated
         self.connectionPhase = connectionPhase
         self.connectionMethod = connectionMethod
+        self.allowsConnectionMethodChoice = allowsConnectionMethodChoice
         self.onSelectConnectionMethod = onSelectConnectionMethod
         self.onReachedConnection = onReachedConnection
         self.onSkip = onSkip
@@ -107,6 +110,7 @@ struct OnboardingFlowView: View {
             OnboardingConnectionView(
                 phase: connectionPhase,
                 connectionMethod: connectionMethod,
+                allowsConnectionMethodChoice: allowsConnectionMethodChoice,
                 onSelectConnectionMethod: selectConnectionMethod
             )
         }

@@ -32,7 +32,9 @@ public final class MobileConnectionMethodStore {
     // UserDefaults is Apple-documented thread-safe; OK to hold nonisolated.
     private nonisolated(unsafe) let defaults: UserDefaults
     private let diagnosticLog: DiagnosticLog?
-    private let allowsAutomatic: Bool
+    /// Whether ``MobileConnectionMethod/automatic`` may be chosen. When `false`
+    /// the UI hides the method choice entirely.
+    public let allowsAutomatic: Bool
     @ObservationIgnored private var continuations:
         [UUID: AsyncStream<MobileConnectionMethod>.Continuation] = [:]
 

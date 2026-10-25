@@ -5101,6 +5101,23 @@
         }
       }
     },
+    "mobile.settings.connectionMethod.pairedOnlyFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet connects only to Macs you pair by scanning their pairing code in this app, over Tailscale or the local network. After pairing, it reconnects to that Mac on its own."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleetは、このアプリでペアリングコードを読み取ってペアリングしたMacにだけ、Tailscaleまたはローカルネットワーク経由で接続します。ペアリング後は、そのMacに自動で再接続します。"
+          }
+        }
+      }
+    },
     "mobile.settings.connectionMethod.scanCode": {
       "extractionState": "manual",
       "localizations": {

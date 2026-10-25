@@ -844,6 +844,7 @@ struct CMUXMobileRootView: View {
             isAuthenticated: isAuthenticated,
             connectionPhase: onboardingConnectionPhase,
             connectionMethod: connectionMethodStore?.method ?? .automatic,
+            allowsConnectionMethodChoice: connectionMethodStore?.allowsAutomatic ?? true,
             onSelectConnectionMethod: { connectionMethodStore?.method = $0 },
             onReachedConnection: markOnboardingReadyToConnect,
             onSkip: completeOnboarding,
@@ -867,6 +868,7 @@ struct CMUXMobileRootView: View {
                 ? .fallback
                 : .searching,
             connectionMethod: connectionMethodStore?.method ?? .automatic,
+            allowsConnectionMethodChoice: connectionMethodStore?.allowsAutomatic ?? true,
             onSelectConnectionMethod: { connectionMethodStore?.method = $0 },
             onReachedConnection: markOnboardingReadyToConnect,
             onSkip: completeOnboarding,

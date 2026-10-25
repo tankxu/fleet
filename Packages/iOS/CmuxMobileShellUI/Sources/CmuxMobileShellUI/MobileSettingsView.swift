@@ -530,6 +530,7 @@ struct MobileSettingsView: View {
                         didFinishSearch: store?.didFinishStoredMacReconnectAttempt == true
                     ),
                     connectionMethod: connectionMethodStore?.method ?? .automatic,
+                    allowsConnectionMethodChoice: connectionMethodStore?.allowsAutomatic ?? true,
                     onSelectConnectionMethod: { connectionMethodStore?.method = $0 },
                     onReachedConnection: {},
                     onSkip: { showingOnboarding = false },
