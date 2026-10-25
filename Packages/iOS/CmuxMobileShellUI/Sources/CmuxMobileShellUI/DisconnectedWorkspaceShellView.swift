@@ -225,14 +225,14 @@ struct DisconnectedWorkspaceShellView: View {
                     ))
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(.accentColor)
                 .accessibilityIdentifier("MobileDisconnectedScanPairingCode")
             } else if let showAddDevice {
                 Button(action: showAddDevice) {
                     Text(L10n.string("mobile.addDevice.title", defaultValue: "Add Computer"))
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(.accentColor)
                 .accessibilityIdentifier("MobileShowAddDeviceButton")
             }
             Button {
@@ -388,7 +388,7 @@ struct DisconnectedWorkspaceShellView: View {
                     )
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(.accentColor)
                 .accessibilityIdentifier("MobileShowAddDeviceButton")
             }
         }
