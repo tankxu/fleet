@@ -8,7 +8,9 @@ public import Foundation
 public struct CmxDevicePairingCredential: Sendable {
     /// The Mac-assigned pairing id.
     public let pairingID: String
-    /// The paired Mac's device id.
+    /// The paired Mac's device id, canonicalized like
+    /// ``CmxAttachTicket/macDeviceID`` so credential lookups by a ticket's id
+    /// match whatever case the Mac reported.
     public let macDeviceID: String
     /// The 32-byte pairing secret.
     public let secret: SymmetricKey
@@ -16,7 +18,7 @@ public struct CmxDevicePairingCredential: Sendable {
     /// Creates a credential from its parts.
     public init(pairingID: String, macDeviceID: String, secret: SymmetricKey) {
         self.pairingID = pairingID
-        self.macDeviceID = macDeviceID
+        self.macDeviceID = cmxCanonicalDeviceID(macDeviceID)
         self.secret = secret
     }
 

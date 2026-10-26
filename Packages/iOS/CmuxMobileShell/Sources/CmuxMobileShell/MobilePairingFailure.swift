@@ -282,7 +282,7 @@ extension MobilePairingFailureCategory {
         case .authFailed:
             return L10n.string(
                 "mobile.pairing.authorizationFailed",
-                defaultValue: "Couldn't verify your account with this Mac. Make sure both devices are signed in with the same email, then try again."
+                defaultValue: "This Mac didn't accept the pairing. In Fleet on the Mac, open Tailscale Pairing, then scan the new code."
             )
         case let .authEnvironmentMismatch(macChannelIsRelease):
             if macChannelIsRelease {

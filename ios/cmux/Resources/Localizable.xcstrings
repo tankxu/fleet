@@ -5702,13 +5702,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't verify your account with this Mac. Make sure both devices are signed in with the same email, then try again."
+            "value": "This Mac didn't accept the pairing. In Fleet on the Mac, open Tailscale Pairing, then scan the new code."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Mac でアカウントを確認できませんでした。両方のデバイスが同じメールアドレスでサインインしていることを確認してから、もう一度お試しください。"
+            "value": "このMacはペアリングを受け付けませんでした。MacのFleetで「Tailscale Pairing」を開き、新しいコードをスキャンしてください。"
           }
         }
       }

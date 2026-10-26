@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import CMUXMobileCore
@@ -140,5 +141,30 @@ import Testing
         let disclosed = try ticket.authenticatedDisclosure(at: Date())
         #expect(disclosed.pairingEnrollment == ticket.pairingEnrollment)
         #expect(disclosed.localNetworkEndpoints == ticket.localNetworkEndpoints)
+    }
+
+    /// A v4 QR names no Mac id; the phone adopts the id the Mac reports. The
+    /// adopted ticket must keep the offer, or the phone can never enroll and
+    /// every request reaches the Mac unsigned.
+    @Test func adoptingTheReportedMacIDKeepsTheOffer() throws {
+        let url = "fleet-ios://attach?v=4&c=c0de&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+            + "&r=100.64.0.5:58465&l=192.168.1.20:58465"
+        let scanned = try CmxPairingQRCode().decode(try components(url))
+        #expect(scanned.macDeviceID.isEmpty)
+
+        let adopted = try scanned.replacing(macDeviceID: "6F9619FF-8B86-D011-B42D-00C04FC964FF")
+        #expect(adopted.macDeviceID == "6f9619ff-8b86-d011-b42d-00c04fc964ff")
+        #expect(adopted.pairingEnrollment == scanned.pairingEnrollment)
+        #expect(adopted.localNetworkEndpoints == scanned.localNetworkEndpoints)
+        #expect(adopted.routes == scanned.routes)
+    }
+
+    @Test func credentialMacIDMatchesTheTicketsCanonicalID() {
+        let credential = CmxDevicePairingCredential(
+            pairingID: "p",
+            macDeviceID: "6F9619FF-8B86-D011-B42D-00C04FC964FF",
+            secret: .init(size: .bits256)
+        )
+        #expect(credential.macDeviceID == cmxCanonicalDeviceID("6F9619FF-8B86-D011-B42D-00C04FC964FF"))
     }
 }

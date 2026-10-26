@@ -4219,21 +4219,9 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         let reportedID = cmxCanonicalDeviceID(rawReportedID)
         let resolvedTicket: CmxAttachTicket
         if ticket.macDeviceID.isEmpty,
-           let adopted = try? CmxAttachTicket(
-            version: ticket.version,
-            workspaceID: ticket.workspaceID,
-            terminalID: ticket.terminalID,
-            macDeviceID: reportedID,
-            macDisplayName: ticket.macDisplayName,
-            macUserEmail: ticket.macUserEmail,
-            macUserID: ticket.macUserID,
-            macPairingCompatibilityVersion: ticket.macPairingCompatibilityVersion,
-            macAppVersion: ticket.macAppVersion,
-            macAppBuild: ticket.macAppBuild,
-            routes: ticket.routes,
-            expiresAt: ticket.expiresAt,
-            authToken: ticket.authToken
-            ) {
+           // Keeps the pairing offer: a v4 QR names no Mac id, and the
+           // adopted ticket must still be able to enroll.
+           let adopted = try? ticket.replacing(macDeviceID: reportedID) {
             resolvedTicket = adopted
         } else {
             // An authenticated status response may refresh metadata only for
@@ -9656,21 +9644,7 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
               let reportedDeviceID = reportedDeviceID?
                 .trimmingCharacters(in: .whitespacesAndNewlines),
               !reportedDeviceID.isEmpty,
-              let adopted = try? CmxAttachTicket(
-                version: ticket.version,
-                workspaceID: ticket.workspaceID,
-                terminalID: ticket.terminalID,
-                macDeviceID: reportedDeviceID,
-                macDisplayName: ticket.macDisplayName,
-                macUserEmail: ticket.macUserEmail,
-                macUserID: ticket.macUserID,
-                macPairingCompatibilityVersion: ticket.macPairingCompatibilityVersion,
-                macAppVersion: ticket.macAppVersion,
-                macAppBuild: ticket.macAppBuild,
-                routes: ticket.routes,
-                expiresAt: ticket.expiresAt,
-                authToken: ticket.authToken
-              ) else {
+              let adopted = try? ticket.replacing(macDeviceID: reportedDeviceID) else {
             return ticket
         }
         return adopted
