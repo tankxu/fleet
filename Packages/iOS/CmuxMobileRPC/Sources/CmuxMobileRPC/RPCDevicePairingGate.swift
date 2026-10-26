@@ -74,15 +74,25 @@ actor RPCDevicePairingGate {
                 return MobileShellConnectionError.authorizationFailed(message)
             }
             return connection
-        case is CancellationError:
-            return error
+        // Only a failure of the pairing itself (a malformed or forged
+        // exchange, or a Keychain write) is an authorization failure. A dial
+        // or timeout passes through, so the UI says the Mac is unreachable
+        // instead of claiming it refused the pairing.
+        case is CmxDevicePairingError:
+            return enrollmentFailed
+        case let nsError as NSError where nsError.domain == NSOSStatusErrorDomain:
+            return enrollmentFailed
         default:
-            return MobileShellConnectionError.authorizationFailed(
-                L10n.string(
-                    "mobile.pairing.enrollmentFailed",
-                    defaultValue: "Pairing failed. Show a new QR code on the Mac and scan it again."
-                )
-            )
+            return error
         }
+    }
+
+    private static var enrollmentFailed: MobileShellConnectionError {
+        .authorizationFailed(
+            L10n.string(
+                "mobile.pairing.enrollmentFailed",
+                defaultValue: "Pairing failed. Show a new QR code on the Mac and scan it again."
+            )
+        )
     }
 }
