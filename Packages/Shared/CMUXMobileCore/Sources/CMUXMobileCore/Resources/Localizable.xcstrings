@@ -3695,6 +3695,23 @@
         }
       }
     },
+    "diagnostics.transport.localNetwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルネットワーク"
+          }
+        }
+      }
+    },
     "diagnostics.transport.iroh": {
       "extractionState": "manual",
       "localizations": {

@@ -396,6 +396,17 @@ private extension CmxPairingQRCode {
             }
             return CmxManualPairingEntry(host: host, port: port)
         }
+        // Local endpoints are dialable routes too, tried after Tailscale:
+        // when Tailscale is off on the phone its route fails fast, while a
+        // LAN address away from home only fails after the connect timeout.
+        let localRoutes = try localEndpoints.enumerated().map { index, endpoint in
+            try CmxAttachRoute(
+                id: index == 0 ? CmxAttachTransportKind.lan.rawValue : "\(CmxAttachTransportKind.lan.rawValue)_\(index + 1)",
+                kind: .lan,
+                endpoint: .hostPort(host: endpoint.host, port: endpoint.port),
+                priority: synthesizedRoutePriority(index: Self.maximumRouteCount + index)
+            )
+        }
         return try CmxAttachTicket(
             workspaceID: "",
             terminalID: nil,
@@ -404,7 +415,7 @@ private extension CmxPairingQRCode {
             macPairingCompatibilityVersion: queryInt(named: "pc", in: components) ?? 0,
             macAppVersion: queryValue(named: "av", in: components),
             macAppBuild: queryValue(named: "ab", in: components),
-            routes: routes,
+            routes: routes + localRoutes,
             expiresAt: nil,
             authToken: nil,
             pairingEnrollment: offer,

@@ -22,11 +22,12 @@ independent Python implementation.
 - Response: `{"id": "<same>", "ok": true, "result": {...}}` or
   `{"id": "<same>", "ok": false, "error": {"code": "<code>", "message": "<text>"}}`.
 
-**Confidentiality.** The protocol authenticates requests; it does not encrypt
-them. Over Tailscale or WireGuard the tunnel encrypts. On a plain LAN, request
-and response contents (terminal text) are visible to anyone on that network,
-although the pairing secret is never sent and requests cannot be replayed,
-altered, or forged.
+**Confidentiality.** Plain frames authenticate requests but are not
+encrypted. Over Tailscale or WireGuard the tunnel encrypts. On a plain LAN,
+use the encrypted local channel (section 4), which the Fleet iPhone app always
+does for local-network addresses: without it, terminal text is visible to
+anyone on that network (the pairing secret is still never sent, and requests
+still cannot be replayed, altered, or forged).
 
 ## Encoding
 
@@ -140,9 +141,50 @@ again with a new code).
 `mobile.host.status` works without auth. Signed, its result also includes the
 Mac's identity (`mac_device_id`, `mac_display_name`).
 
-**Not covered:** responses from the Mac are not signed. On an untrusted network
-an active attacker could alter what the device displays (but not what it
-executes on the Mac). Use Tailscale or WireGuard when that matters.
+**Not covered by plain frames:** responses from the Mac are not signed. On an
+untrusted network an active attacker could alter what the device displays (but
+not what it executes on the Mac). Use the encrypted local channel, Tailscale,
+or WireGuard when that matters.
+
+## 4. Encrypted local channel
+
+A client may seal the whole connection. The Mac tells the two apart by the
+first four bytes: a sealed connection starts with ASCII `FLN1` (read as a frame
+length that is ~1.18 GB, which no plain frame can be). After the magic, every
+message is a *record*: a 4-byte big-endian length, then the body. Handshake
+records are at most 4096 bytes.
+
+**Channel key `K`** (32 bytes, HKDF-SHA256 with no salt):
+
+- Paired device: `HKDF(ikm = pairing secret, info = "fleet-lan-v1/pairing")`.
+- Enrolling from a QR: `HKDF(ikm = offer key k, info = "fleet-lan-v1/offer")`.
+  Looking the offer up does not consume it; enrollment over the channel does.
+
+**Handshake.**
+
+1. Client sends `FLN1`, then a record holding JSON
+   `{"v":1,"m":"p"|"o","id":<pairing id | code id>,"e":<b64url X25519 public key>}`
+   (`m` is `p` for a pairing, `o` for an offer; the Mac uses these exact bytes).
+2. Mac replies with a record holding `{"e":<b64url X25519 public key>,"p":<b64url proof>}`,
+   or `{"error":"unknown_key"}` and closes when it has no such pairing or live
+   offer. Let `T = SHA-256("fleet-lan-v1/transcript\n" ‖ hello bytes ‖ "\n" ‖ Mac public key)`.
+   The proof is `HMAC-SHA256(K, "fleet-lan-v1/mac-proof\n" ‖ T)`; the client
+   must verify it before sending anything else. It proves the peer is the
+   paired Mac.
+3. Both sides compute the X25519 agreement `Z` of the two ephemeral keys and
+   derive, with HKDF-SHA256 over `Z` salted with `K`:
+   `client→Mac = HKDF(Z, salt K, info "fleet-lan-v1/c2s\n" ‖ T)` and
+   `Mac→client = HKDF(Z, salt K, info "fleet-lan-v1/s2c\n" ‖ T)`.
+
+**Records.** Each later record body is ChaCha20-Poly1305 ciphertext ‖ 16-byte
+tag, with no associated data. The 12-byte nonce is 4 zero bytes then a 64-bit
+big-endian counter that starts at 0 for each direction and increments per
+record. Plaintext per record is at most 64 KiB. The plaintext stream carries
+ordinary frames exactly as above, signatures included. A record that fails to
+open ends the connection.
+
+The ephemeral keys give forward secrecy; salting with `K` means a peer without
+the pairing secret (or the QR) can neither read nor forge records.
 
 ## Known-answer vectors
 

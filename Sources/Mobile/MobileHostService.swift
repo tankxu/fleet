@@ -1241,7 +1241,9 @@ final class MobileHostService {
             }
             #endif
 
-            let transport = CmxNetworkByteTransport(acceptedConnection: connection)
+            guard let transport = await Self.negotiatedTransport(
+                CmxNetworkByteTransport(acceptedConnection: connection)
+            ) else { return }
             await Self.acceptTransport(
                 transport,
                 authorization: .legacyPrivateNetworkListener,
@@ -1251,6 +1253,52 @@ final class MobileHostService {
                     )
                 }
             )
+        }
+    }
+
+    /// How long a new connection has to send its first bytes.
+    nonisolated private static let firstBytesTimeoutNanoseconds: UInt64 = 15_000_000_000
+
+    /// Connects an accepted socket and picks its protocol from the first four
+    /// bytes: Fleet's encrypted local channel (LAN and WireGuard clients),
+    /// whose handshake is finished here, or plaintext frames (Tailscale and
+    /// older clients), replayed unchanged. Requests are signature-checked
+    /// either way; the channel adds secrecy and proves this Mac to the client.
+    /// - Returns: The transport to serve, or `nil` after closing a connection
+    ///   that stalled, closed early, or failed the handshake.
+    nonisolated private static func negotiatedTransport(
+        _ accepted: CmxNetworkByteTransport
+    ) async -> (any CmxByteTransport)? {
+        let watchdog = Task {
+            try await Task.sleep(nanoseconds: Self.firstBytesTimeoutNanoseconds)
+            await accepted.close()
+        }
+        defer { watchdog.cancel() }
+        do {
+            try await accepted.connect()
+            switch try await CmxLocalChannelSniffer.classify(accepted) {
+            case nil:
+                await accepted.close()
+                return nil
+            case let .plain(prefix)?:
+                return CmxReplayingByteTransport(inner: accepted, prefix: prefix)
+            case let .sealed(remainder)?:
+                let channel = CmxLocalChannelTransport.mac(inner: accepted, bufferedBytes: remainder)
+                let source = try await channel.accept { source in
+                    await MobileHostDevicePairingService.shared.localChannelKey(for: source)
+                }
+                switch source {
+                case let .pairing(pairingID):
+                    mobileHostLog.info("mobile host local channel established pairing=\(pairingID, privacy: .public)")
+                case .offer:
+                    mobileHostLog.info("mobile host local channel established for enrollment")
+                }
+                return channel
+            }
+        } catch {
+            mobileHostLog.error("mobile host connection refused before serving: \(String(describing: error), privacy: .public)")
+            await accepted.close()
+            return nil
         }
     }
 

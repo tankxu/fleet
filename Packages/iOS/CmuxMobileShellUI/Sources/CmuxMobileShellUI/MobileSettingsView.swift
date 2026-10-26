@@ -627,6 +627,11 @@ struct MobileSettingsView: View {
                 "mobile.settings.activeTransport.simulator",
                 defaultValue: "Simulator"
             )
+        case .lan:
+            L10n.string(
+                "mobile.settings.activeTransport.lan",
+                defaultValue: "Local Network"
+            )
         }
     }
 

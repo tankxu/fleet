@@ -2853,6 +2853,8 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
             let localHasIroh = localRoutes.contains { $0.kind == .iroh }
             let localCanConnectSecurely = localHasIroh
                 || localRoutes.contains { $0.kind == .debugLoopback }
+                // Sealed by this device's pairing (``CmxLocalChannel``).
+                || localRoutes.contains { $0.kind == .lan }
                 || localRoutes.contains { route in
                     Self.legacyTailscaleAuthorizationEvidence(
                         for: route,
@@ -9551,7 +9553,10 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         // disconnected instead of silently switching to Iroh.
         if connectionMethodStore?.method == .tailscale {
             let authorizedTailscale = supportedRoutes.filter { route in
-                Self.legacyTailscaleAuthorizationEvidence(
+                // Local-network routes authorize themselves through the
+                // encrypted channel's pairing handshake.
+                route.kind == .lan
+                    || Self.legacyTailscaleAuthorizationEvidence(
                     for: route,
                     macDeviceID: ticket.macDeviceID,
                     persistedRoutes: legacyTailscaleRoutes

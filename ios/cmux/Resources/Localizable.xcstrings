@@ -4999,6 +4999,23 @@
         }
       }
     },
+    "mobile.settings.activeTransport.lan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルネットワーク"
+          }
+        }
+      }
+    },
     "mobile.settings.activeTransport.simulator": {
       "extractionState": "manual",
       "localizations": {

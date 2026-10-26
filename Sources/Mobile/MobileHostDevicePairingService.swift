@@ -137,6 +137,22 @@ actor MobileHostDevicePairingService {
         return try await verifier.verify(auth, frame: frame, now: now)
     }
 
+    /// The local-channel key for a paired device or a live QR offer. Looking
+    /// up an offer does not consume it; only enrollment does.
+    func localChannelKey(for source: CmxLocalChannelKeySource, now: Date = Date()) async -> SymmetricKey? {
+        await loadIfNeeded()
+        switch source {
+        case let .pairing(pairingID):
+            guard let device = devices.first(where: { $0.pairingID == pairingID }),
+                  let secret = CmxBase64URL().decode(device.secret),
+                  secret.count == 32 else { return nil }
+            return CmxLocalChannel.channelKey(pairingSecret: SymmetricKey(data: secret))
+        case let .offer(codeID):
+            pruneOffers(now: now)
+            return offers[codeID].map { CmxLocalChannel.channelKey(offer: $0.offer) }
+        }
+    }
+
     // MARK: - Paired devices
 
     /// The currently paired devices, oldest first.

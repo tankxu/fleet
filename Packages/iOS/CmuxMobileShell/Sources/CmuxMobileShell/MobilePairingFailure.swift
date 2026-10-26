@@ -482,6 +482,23 @@ extension MobilePairingFailureCategory {
             }
         }
 
+        if let channelError = error as? CmxLocalChannelError {
+            switch channelError {
+            case .unknownKey:
+                // The Mac no longer holds this pairing, or the QR's offer was
+                // used or expired: a fresh code is the fix.
+                return .authFailed
+            case .handshakeFailed:
+                return .handshakeTimedOut(host: host, port: port)
+            case .macProofMismatch:
+                // Something answered at the saved address, but it is not
+                // the paired Mac.
+                return .unknown(host: host, port: port)
+            case .malformedHandshake, .recordTooLarge, .recordAuthenticationFailed, .notEstablished:
+                return .connectionDropped(host: host, port: port)
+            }
+        }
+
         if let connectionError = error as? MobileShellConnectionError {
             switch connectionError {
             case .requestTimedOut:

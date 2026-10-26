@@ -69,10 +69,20 @@ struct cmuxApp: App {
         let fallbackRegistrations = supportedKinds.map { kind in
             CmxRouteTransportFactoryRegistration(kind: kind, factory: networkFactory)
         }
+        // LAN and WireGuard routes run over Fleet's encrypted local channel,
+        // keyed by the same Keychain pairing the RPC layer signs with.
+        let devicePairingCredentials = KeychainDevicePairingCredentialStore()
+        let localChannelFactory = CmxLocalChannelByteTransportFactory { macDeviceID in
+            await devicePairingCredentials.credential(forMacDeviceID: macDeviceID)
+        }
         let registrations = [
             CmxRouteTransportFactoryRegistration(
                 kind: .iroh,
                 factory: iroh.transportFactory
+            ),
+            CmxRouteTransportFactoryRegistration(
+                kind: .lan,
+                factory: localChannelFactory
             ),
         ] + fallbackRegistrations
         let transportFactory: CmxRouteTransportFactory
@@ -87,6 +97,7 @@ struct cmuxApp: App {
             stackAccessTokenProvider: CMUXMobileRuntime.stackAccessTokenProvider(from: auth.coordinator),
             stackAccessTokenForStatusProvider: CMUXMobileRuntime.stackAccessTokenForStatusProvider(from: auth.coordinator),
             stackAccessTokenForceRefresher: CMUXMobileRuntime.stackAccessTokenForceRefresher(from: auth.coordinator),
+            devicePairingCredentials: devicePairingCredentials,
             independentEventByteStreamProvider: { request in
                 try await iroh.serverEventByteStream(for: request)
             },

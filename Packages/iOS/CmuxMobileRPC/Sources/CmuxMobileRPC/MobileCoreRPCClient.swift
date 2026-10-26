@@ -31,10 +31,13 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
     /// Whether this session is bound to an exact Tailscale endpoint the user
     /// authorized locally, rather than an endpoint learned through discovery.
     public var usesLocallyAuthorizedTailscaleRoute: Bool {
-        guard route.kind == .tailscale else { return false }
         switch transportRequest.authorizationMode {
         case .legacyTailscaleBearer, .userAuthorizedTailscalePairing:
-            return true
+            return route.kind == .tailscale
+        case .localNetworkChannel:
+            // A sealed local-network route is authorized by this device's
+            // pairing just the same.
+            return route.kind == .lan
         case .stackBearer, .transportAdmission:
             return false
         }
@@ -103,6 +106,10 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
             authorizationMode = .userAuthorizedTailscalePairing(
                 userTailscalePairingAuthorization
             )
+        } else if route.kind == .lan {
+            // Sealed with the stored pairing, or the scanned QR's offer
+            // while this client is the one enrolling.
+            authorizationMode = .localNetworkChannel(ticket.pairingEnrollment)
         } else {
             authorizationMode = .stackBearer
         }

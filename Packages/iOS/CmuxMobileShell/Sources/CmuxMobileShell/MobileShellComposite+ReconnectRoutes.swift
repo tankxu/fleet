@@ -151,6 +151,11 @@ extension MobileShellComposite {
     nonisolated static func hasUsableTailscaleAuthorization(
         in macs: [MobilePairedMac]
     ) -> Bool {
+        // A local-network route is keyed by this device's own pairing, so a
+        // saved one is usable without any Tailscale grant.
+        if macs.contains(where: { $0.routes.contains { $0.kind == .lan } }) {
+            return true
+        }
         var authorizedEndpoints: Set<MobileTailscaleAuthorizationEndpoint> = []
         for mac in macs {
             for route in mac.legacyTailscaleRoutes ?? [] {

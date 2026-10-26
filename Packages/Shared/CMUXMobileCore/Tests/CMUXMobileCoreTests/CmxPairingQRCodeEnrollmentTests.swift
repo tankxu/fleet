@@ -96,7 +96,12 @@ import Testing
         #expect(url.contains("&l=192.168.1.20:58465"))
         #expect(!url.contains("127.0.0.1"))
         let decoded = try CmxPairingQRCode().decode(try components(url))
-        #expect(decoded.routes == base.routes)
+        // Tailscale first, then the LAN address as a dialable local route.
+        #expect(Array(decoded.routes.prefix(base.routes.count)) == base.routes)
+        let lan = try #require(decoded.routes.last)
+        #expect(lan.kind == .lan)
+        #expect(lan.endpoint == .hostPort(host: "192.168.1.20", port: 58465))
+        #expect(lan.priority > (base.routes.map(\.priority).max() ?? 0))
         #expect(decoded.localNetworkEndpoints == [CmxManualPairingEntry(host: "192.168.1.20", port: 58465)])
     }
 
@@ -113,7 +118,8 @@ import Testing
         )
         #expect(!url.contains("r="))
         let decoded = try CmxPairingQRCode().decode(try components(url))
-        #expect(decoded.routes.isEmpty)
+        #expect(decoded.routes.map(\.kind) == [.lan])
+        #expect(decoded.routes.first?.endpoint == .hostPort(host: "10.0.0.2", port: 58465))
         #expect(decoded.localNetworkEndpoints.map(\.host) == ["10.0.0.2"])
     }
 
