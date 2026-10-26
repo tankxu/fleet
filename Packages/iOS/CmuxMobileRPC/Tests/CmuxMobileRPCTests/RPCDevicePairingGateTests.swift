@@ -113,6 +113,23 @@ import Testing
         }
     }
 
+    private struct UnreachableMac: Error {}
+
+    /// A dial failure during enroll is a network problem, not a refused
+    /// pairing; reporting it as an authorization failure hid "can't reach the
+    /// Mac" behind "the Mac didn't accept the pairing".
+    @Test func transportFailureDuringEnrollIsNotAnAuthorizationFailure() async throws {
+        let gate = RPCDevicePairingGate(
+            ticket: try ticket(offer: try offer()),
+            store: TestDevicePairingCredentials(pairsEveryMac: false),
+            clientName: "Phone",
+            enrollments: CmxDevicePairingEnrollments()
+        )
+        await #expect(throws: UnreachableMac.self) {
+            try await gate.credential { _ in throw UnreachableMac() }
+        }
+    }
+
     @Test func responseFromHostWithoutTheQRKeyIsRejected() async throws {
         let offer = try offer()
         let impostor = FakeMac(offer: try CmxPairingEnrollmentOffer(
