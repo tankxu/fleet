@@ -571,6 +571,28 @@ import Testing
         #expect(routes.isEmpty)
     }
 
+    @Test func tailscaleMethodKeepsLocalNetworkRouteWithoutGrant() throws {
+        // A QR-scanned pairing has no Tailscale grant; its sealed LAN route is
+        // what lets the phone reconnect after a relaunch.
+        let lan = try CmxAttachRoute(
+            id: "lan",
+            kind: .lan,
+            endpoint: .hostPort(host: "192.168.1.139", port: 58465),
+            priority: 20
+        )
+        let routes = MobileShellComposite.storedReconnectRoutes(
+            [try tailscale(), lan],
+            supportedKinds: [.iroh, .lan, .tailscale],
+            preferNonLoopback: true,
+            tailscaleRequirement: MobileShellComposite.TailscaleRouteRequirement(
+                macDeviceID: "test-mac",
+                grantRoutes: []
+            )
+        )
+
+        #expect(routes == [lan])
+    }
+
     @Test func tailscaleMethodRejectsMismatchedGrantWithoutIrohFallback() throws {
         let otherDestination = try tailscale(50907)
         let routes = MobileShellComposite.storedReconnectRoutes(

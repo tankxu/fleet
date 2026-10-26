@@ -237,8 +237,9 @@ extension MobileShellComposite {
     ///
     /// `tailscaleRequirement` represents the user's explicit Tailscale-only
     /// connection method. Only stored Tailscale routes carrying a device-local
-    /// grant remain; Iroh is not retained as a fallback, and a method change
-    /// alone grants nothing.
+    /// grant, and local-network routes sealed by the device pairing, remain;
+    /// Iroh is not retained as a fallback, and a method change alone grants
+    /// nothing.
     static func storedReconnectRoutes(
         _ routes: [CmxAttachRoute],
         supportedKinds: [CmxAttachTransportKind],
@@ -258,11 +259,14 @@ extension MobileShellComposite {
         let irohRoutes = ordered.filter { $0.kind == .iroh }
         if let tailscaleRequirement {
             let authorizedTailscale = ordered.filter { route in
-                legacyTailscaleAuthorizationEvidence(
-                    for: route,
-                    macDeviceID: tailscaleRequirement.macDeviceID,
-                    persistedRoutes: tailscaleRequirement.grantRoutes
-                ) != nil
+                // Local-network routes authorize themselves through the
+                // encrypted channel's pairing handshake.
+                route.kind == .lan
+                    || legacyTailscaleAuthorizationEvidence(
+                        for: route,
+                        macDeviceID: tailscaleRequirement.macDeviceID,
+                        persistedRoutes: tailscaleRequirement.grantRoutes
+                    ) != nil
             }
             return authorizedTailscale
         }

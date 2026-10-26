@@ -4709,6 +4709,22 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
                 )
                 return .permanentFailure
             }
+        } else if let localNetworkRoute = pinnedRoutes.first(where: { $0.kind == .lan }) {
+            // Sealed with this device's stored pairing (``CmxLocalChannel``).
+            do {
+                ticket = try Self.storedMacTicket(
+                    name: mac.displayName ?? mac.macDeviceID,
+                    routes: [localNetworkRoute],
+                    pairedMacDeviceID: mac.macDeviceID
+                )
+                route = localNetworkRoute
+                legacyTailscaleAuthorizationEvidence = nil
+            } catch {
+                mobileShellLog.warning(
+                    "secondary client: invalid local-network ticket mac=\(mac.macDeviceID, privacy: .public) error=\(String(describing: error), privacy: .public)"
+                )
+                return .permanentFailure
+            }
         } else if firstRoute.kind == .tailscale {
             // Restored Tailscale rows intentionally omit the device-local
             // authorization grant. Background aggregation must not turn them
