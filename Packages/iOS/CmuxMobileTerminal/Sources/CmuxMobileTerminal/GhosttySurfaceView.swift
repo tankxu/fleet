@@ -2042,21 +2042,29 @@ public final class GhosttySurfaceView: UIView, TerminalSurfaceHosting {
     @discardableResult
     public func drainPendingScrollForVerifiedReplayReveal() async -> Bool {
         var drained = false
+        var waitedGeneration: UInt64?
         while true {
             if let flushed = flushPendingScrollIfNeeded() {
                 guard flushed.appliedLocally else { return drained }
                 guard await waitForLocalScrollApplied(upTo: flushed.generation) else {
                     return drained
                 }
+                waitedGeneration = max(waitedGeneration ?? 0, flushed.generation)
                 drained = true
                 continue
             }
-            guard let generation = pendingLocalScrollTargetGenerationForReveal() else {
+            // The output queue marks a generation applied before the main-actor
+            // hop clears `localScrollApplyInFlight`. Waiting on an already-applied
+            // generation returns without suspending, so re-targeting it would
+            // spin the main actor forever and starve that hop.
+            guard let generation = pendingLocalScrollTargetGenerationForReveal(),
+                  generation > (waitedGeneration ?? 0) else {
                 return drained
             }
             guard await waitForLocalScrollApplied(upTo: generation) else {
                 return drained
             }
+            waitedGeneration = generation
             drained = true
         }
     }
