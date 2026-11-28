@@ -34,6 +34,25 @@ import Testing
         #expect(response.terminalFidelity == "render_grid")
     }
 
+    @Test func hostStatusDecodesSealedRoutesAsLanRoutes() throws {
+        let data = Data(#"""
+        {"sealed_routes":[{"host":"100.64.0.5","port":58465},{"host":"192.168.1.103","port":58465}]}
+        """#.utf8)
+        let response = try MobileHostStatusResponse.decode(data)
+        #expect(response.sealedRoutes.map(\.kind) == [.lan, .lan])
+        #expect(response.sealedRoutes.map(\.endpoint) == [
+            .hostPort(host: "100.64.0.5", port: 58465),
+            .hostPort(host: "192.168.1.103", port: 58465),
+        ])
+    }
+
+    @Test func hostStatusIgnoresMalformedSealedRoutes() throws {
+        let data = Data(#"{"capabilities":["a"],"sealed_routes":"192.168.1.103"}"#.utf8)
+        let response = try MobileHostStatusResponse.decode(data)
+        #expect(response.sealedRoutes.isEmpty)
+        #expect(response.capabilities == ["a"])
+    }
+
     @Test func hostStatusToleratesMissingFields() throws {
         let response = try MobileHostStatusResponse.decode(Data("{}".utf8))
         #expect(response.capabilities.isEmpty)

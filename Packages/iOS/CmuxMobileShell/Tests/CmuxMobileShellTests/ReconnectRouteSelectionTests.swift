@@ -590,7 +590,34 @@ import Testing
             )
         )
 
-        #expect(routes == [lan])
+        // The ungranted Tailscale route survives as its sealed twin, tried
+        // first, so the phone still reaches the Mac away from home.
+        #expect(routes == [
+            try CmxAttachRoute(
+                id: "lan_tailscale",
+                kind: .lan,
+                endpoint: .hostPort(host: "100.82.214.112", port: 50906),
+                priority: 10
+            ),
+            lan,
+        ])
+    }
+
+    /// The sealed twin sorts first (same priority, `lan_` id); the granted
+    /// plaintext route stays as a fallback.
+    @Test func tailscaleMethodWithGrantKeepsBothRoutesSealedFirst() throws {
+        let tailscale = try tailscale()
+        let routes = MobileShellComposite.storedReconnectRoutes(
+            [tailscale],
+            supportedKinds: [.lan, .tailscale],
+            preferNonLoopback: true,
+            tailscaleRequirement: MobileShellComposite.TailscaleRouteRequirement(
+                macDeviceID: "test-mac",
+                grantRoutes: [tailscale]
+            )
+        )
+
+        #expect(routes.map(\.kind) == [.lan, .tailscale])
     }
 
     @Test func tailscaleMethodRejectsMismatchedGrantWithoutIrohFallback() throws {

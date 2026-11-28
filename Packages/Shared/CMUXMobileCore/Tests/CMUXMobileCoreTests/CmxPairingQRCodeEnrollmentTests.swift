@@ -44,7 +44,17 @@ import Testing
 
         let decoded = try CmxPairingQRCode().decode(try components(url))
         #expect(decoded.pairingEnrollment == ticket.pairingEnrollment)
-        #expect(decoded.routes == ticket.routes)
+        // The Tailscale route, then its sealed twin for phones without a
+        // Tailscale grant.
+        #expect(decoded.routes == [
+            ticket.routes[0],
+            try CmxAttachRoute(
+                id: "lan_tailscale",
+                kind: .lan,
+                endpoint: .hostPort(host: "100.64.0.5", port: 58465),
+                priority: 10
+            ),
+        ])
         #expect(decoded.macPairingCompatibilityVersion == 2)
         #expect(decoded.macAppVersion == "0.1.2")
         #expect(decoded.macUserID == nil)
