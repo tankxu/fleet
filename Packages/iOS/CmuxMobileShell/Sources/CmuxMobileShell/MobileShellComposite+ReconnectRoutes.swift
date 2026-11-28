@@ -258,6 +258,13 @@ extension MobileShellComposite {
         }
         let irohRoutes = ordered.filter { $0.kind == .iroh }
         if let tailscaleRequirement {
+            // A stored Tailscale route without a grant is still dialable
+            // sealed with this device's pairing. Without this, a Mac paired
+            // from the Camera app (no grant) was unreachable away from home.
+            if supportedKinds.isEmpty || supportedKinds.contains(.lan) {
+                ordered = CmxSealedRoutes.addingSealedTwins(to: ordered)
+                    .sorted(by: Self.routeSortsBefore)
+            }
             let authorizedTailscale = ordered.filter { route in
                 // Local-network routes authorize themselves through the
                 // encrypted channel's pairing handshake.

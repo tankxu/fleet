@@ -415,7 +415,11 @@ private extension CmxPairingQRCode {
             macPairingCompatibilityVersion: queryInt(named: "pc", in: components) ?? 0,
             macAppVersion: queryValue(named: "av", in: components),
             macAppBuild: queryValue(named: "ab", in: components),
-            routes: routes + localRoutes,
+            // Each Tailscale route also gets a sealed twin, so a phone without
+            // a device-local Tailscale grant (one that opened the code from
+            // the Camera app) still reaches the Mac over Tailscale, keyed by
+            // the offer while enrolling and by its pairing afterwards.
+            routes: CmxSealedRoutes.addingSealedTwins(to: routes) + localRoutes,
             expiresAt: nil,
             authToken: nil,
             pairingEnrollment: offer,

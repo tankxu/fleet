@@ -252,10 +252,17 @@ enum MobileHostPublicStatusCache {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var legacyRoutes: [CmxAttachRoute] = []
     private nonisolated(unsafe) static var irohRoute: CmxAttachRoute?
+    private nonisolated(unsafe) static var listenerPort: Int?
 
-    static func update(routes nextRoutes: [CmxAttachRoute]) {
+    /// - Parameters:
+    ///   - nextRoutes: The legacy listener's advertised routes.
+    ///   - listenerPort: The port the listener is bound to, or `nil` when it
+    ///     is not listening. Signed status reports the Mac's sealed routes on
+    ///     this port.
+    static func update(routes nextRoutes: [CmxAttachRoute], listenerPort nextPort: Int? = nil) {
         lock.lock()
         legacyRoutes = nextRoutes
+        listenerPort = nextPort
         lock.unlock()
         NotificationCenter.default.post(name: .mobileHostStatusDidChange, object: nil)
     }
@@ -301,6 +308,7 @@ enum MobileHostPublicStatusCache {
         lock.lock()
         legacyRoutes = []
         irohRoute = nil
+        listenerPort = nil
         lock.unlock()
         NotificationCenter.default.post(name: .mobileHostStatusDidChange, object: nil)
     }
@@ -326,11 +334,16 @@ enum MobileHostPublicStatusCache {
     ) -> MobileHostRPCResult {
         lock.lock()
         let cachedRoutes = mergedRoutesLocked()
+        let cachedListenerPort = listenerPort
         lock.unlock()
         return .ok(
             includeIdentity
                 ? MobileHostService.identityStatusPayload(
                     routes: cachedRoutes,
+                    sealedEndpoints: MobileHostService.sealedEndpoints(
+                        routes: cachedRoutes,
+                        listenerPort: cachedListenerPort
+                    ),
                     additionalCapabilities: additionalCapabilities,
                     phonePushAdmission: phonePushAdmission,
                     phonePushQueuePersistenceStatus:

@@ -9236,9 +9236,15 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
                         recordHostAuthenticationFailure(route: route, failure: .identityMismatch)
                         continue routeLoop
                     }
+                    // A signed status names where the Mac is reachable now;
+                    // persisting it replaces LAN routes that went stale when
+                    // the Mac's DHCP address changed.
                     let resolvedTicket = Self.ticket(
-                        ticket,
-                        adoptingReportedDeviceID: reportedDeviceID
+                        Self.ticket(
+                            ticket,
+                            adoptingReportedDeviceID: reportedDeviceID
+                        ),
+                        adoptingSealedRoutes: hasAuthenticatedIdentity ? status.sealedRoutes : []
                     )
                     candidateTicket = resolvedTicket
                     if previousFocusedConnection == nil {
@@ -9666,6 +9672,18 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
                 .trimmingCharacters(in: .whitespacesAndNewlines),
               !reportedDeviceID.isEmpty,
               let adopted = try? ticket.replacing(macDeviceID: reportedDeviceID) else {
+            return ticket
+        }
+        return adopted
+    }
+
+    private static func ticket(
+        _ ticket: CmxAttachTicket,
+        adoptingSealedRoutes sealedRoutes: [CmxAttachRoute]
+    ) -> CmxAttachTicket {
+        let routes = CmxSealedRoutes.replacingSealedRoutes(in: ticket.routes, with: sealedRoutes)
+        guard routes != ticket.routes,
+              let adopted = try? ticket.replacing(routes: routes) else {
             return ticket
         }
         return adopted

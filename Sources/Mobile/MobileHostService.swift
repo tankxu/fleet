@@ -257,6 +257,7 @@ final class MobileHostService {
     /// the connection, and which app instance owns its routes.
     nonisolated static func identityStatusPayload(
         routes: [CmxAttachRoute],
+        sealedEndpoints: [CmxManualPairingEntry] = [],
         additionalCapabilities: Set<String> = [],
         phonePushDefaults: UserDefaults = .standard,
         phonePushAdmission: PhonePushAdmission = .unknown,
@@ -267,6 +268,13 @@ final class MobileHostService {
     ) -> [String: Any] {
         var payload = publicStatusPayload(routes: [], now: now)
         payload["routes"] = routes.mobileHostJSONObjects(for: .authenticated, at: now)
+        if !sealedEndpoints.isEmpty {
+            // Where a paired device can reach this Mac over the encrypted
+            // local channel right now (see `CmxSealedRoutes`). Only in the
+            // signed result: the device replaces its stored LAN routes with
+            // these, so it follows a changed DHCP address.
+            payload["sealed_routes"] = sealedEndpoints.map { ["host": $0.host, "port": $0.port] }
+        }
         payload["capabilities"] = applyingDebugCapabilitySuppressions(
             mobileHostCapabilities
                 + additionalCapabilities
@@ -933,7 +941,7 @@ final class MobileHostService {
                 self?.updatePublicStatusRoutes(port: port, generation: generation, tailscaleHosts: hosts)
             }
         })
-        MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: port).routes)
+        MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: port).routes, listenerPort: port)
         startNetworkPathMonitorIfNeeded()
         drainReadinessWaiters()
     }
@@ -979,7 +987,7 @@ final class MobileHostService {
         listenerPort = port
         appliedPreferredPort = port
         lastErrorDescription = nil
-        MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: port).routes)
+        MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: port).routes, listenerPort: port)
         mobileHostLog.info("mobile host listener disabled; publishing XCTest routes without binding")
     }
     #endif
@@ -1509,6 +1517,22 @@ final class MobileHostService {
         )
     }
 
+    /// Endpoints a paired device can dial sealed: the Tailscale addresses in
+    /// `routes` (they work at home and away), then the Mac's private LAN and
+    /// WireGuard addresses on the listener port.
+    nonisolated static func sealedEndpoints(
+        routes: [CmxAttachRoute],
+        listenerPort: Int?
+    ) -> [CmxManualPairingEntry] {
+        let tailscale = routes.compactMap { route -> CmxManualPairingEntry? in
+            guard route.kind == .tailscale, case let .hostPort(host, port) = route.endpoint else {
+                return nil
+            }
+            return CmxManualPairingEntry(host: host, port: port)
+        }
+        return tailscale + localNetworkEndpoints(port: listenerPort)
+    }
+
     /// The Mac's private LAN/WireGuard addresses on the live listener port.
     nonisolated static func localNetworkEndpoints(port: Int?) -> [CmxManualPairingEntry] {
         guard let port else { return [] }
@@ -1761,7 +1785,7 @@ final class MobileHostService {
                         )
                     }
                 })
-                MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: listenerPort).routes)
+                MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: listenerPort).routes, listenerPort: listenerPort)
             } else {
                 MobileHostPublicStatusCache.update(routes: [])
             }
@@ -1877,7 +1901,7 @@ final class MobileHostService {
                 self?.updatePublicStatusRoutes(port: port, generation: generation, tailscaleHosts: hosts)
             }
         })
-        MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: port).routes)
+        MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: port).routes, listenerPort: port)
     }
 }
 

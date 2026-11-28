@@ -139,7 +139,21 @@ missing auth) and `pairing_revoked` (the Mac unpaired this device; enroll
 again with a new code).
 
 `mobile.host.status` works without auth. Signed, its result also includes the
-Mac's identity (`mac_device_id`, `mac_display_name`).
+Mac's identity (`mac_device_id`, `mac_display_name`) and `sealed_routes`:
+where the Mac can be reached over the encrypted local channel (section 4)
+right now.
+
+```json
+"sealed_routes": [{"host": "100.101.102.103", "port": 58465},
+                  {"host": "192.168.1.103", "port": 58465}]
+```
+
+Tailscale addresses come first (they work at home and away), then private LAN
+and WireGuard addresses. The list changes when the Mac changes networks or its
+DHCP lease changes, so a device should replace its saved addresses with it
+after each signed status instead of dialing the QR's addresses forever. Every
+entry is dialed sealed, so a wrong address can fail but cannot impersonate the
+Mac. The field is absent on Macs that predate it.
 
 **Not covered by plain frames:** responses from the Mac are not signed. On an
 untrusted network an active attacker could alter what the device displays (but
