@@ -81,15 +81,44 @@ public enum CmxSealedRoutes {
         return result
     }
 
-    /// `stored` with its `lan` routes replaced by `reported`, the Mac's
-    /// current sealed routes. Returns `stored` unchanged when `reported` is
-    /// empty (an older Mac that does not report them).
-    public static func replacingSealedRoutes(
-        in stored: [CmxAttachRoute],
-        with reported: [CmxAttachRoute]
+    /// Previous `lan` addresses kept after the reported ones.
+    public static let retainedPreviousCount = 2
+
+    /// `stored` with `reported`, the Mac's current sealed routes, in front of
+    /// its `lan` routes. The most recent ``retainedPreviousCount`` stored `lan`
+    /// addresses the Mac did not report are kept after them (ids
+    /// `lan_previous_1`, …): a Mac reporting from another network usually
+    /// gets its home address back, and a LAN-only device would otherwise have
+    /// no route left to learn it from. Returns `stored` unchanged when
+    /// `reported` is empty (an older Mac that does not report them).
+    public static func mergingReportedRoutes(
+        _ reported: [CmxAttachRoute],
+        into stored: [CmxAttachRoute]
     ) -> [CmxAttachRoute] {
         guard !reported.isEmpty else { return stored }
-        return reported + stored.filter { $0.kind != .lan }
+        var seen = Set(reported.compactMap(hostPortKey))
+        let lastPriority = reported.map(\.priority).max() ?? basePriority
+        var previous: [CmxAttachRoute] = []
+        for route in stored.filter({ $0.kind == .lan }).sorted(by: { $0.priority < $1.priority }) {
+            guard previous.count < retainedPreviousCount,
+                  let key = hostPortKey(route),
+                  seen.insert(key).inserted,
+                  let kept = try? CmxAttachRoute(
+                      id: "\(CmxAttachTransportKind.lan.rawValue)_previous_\(previous.count + 1)",
+                      kind: .lan,
+                      endpoint: route.endpoint,
+                      priority: lastPriority + (previous.count + 1) * 10
+                  ) else {
+                continue
+            }
+            previous.append(kept)
+        }
+        return reported + previous + stored.filter { $0.kind != .lan }
+    }
+
+    private static func hostPortKey(_ route: CmxAttachRoute) -> String? {
+        guard case let .hostPort(host, port) = route.endpoint else { return nil }
+        return endpointKey(host: host, port: port)
     }
 
     private static func endpointKey(host: String, port: Int) -> String {

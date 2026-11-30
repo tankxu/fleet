@@ -9237,8 +9237,8 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
                         continue routeLoop
                     }
                     // A signed status names where the Mac is reachable now;
-                    // persisting it replaces LAN routes that went stale when
-                    // the Mac's DHCP address changed.
+                    // persisting it puts the Mac's current LAN address ahead of one that
+                    // went stale when its DHCP address changed.
                     let resolvedTicket = Self.ticket(
                         Self.ticket(
                             ticket,
@@ -9681,7 +9681,7 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         _ ticket: CmxAttachTicket,
         adoptingSealedRoutes sealedRoutes: [CmxAttachRoute]
     ) -> CmxAttachTicket {
-        let routes = CmxSealedRoutes.replacingSealedRoutes(in: ticket.routes, with: sealedRoutes)
+        let routes = CmxSealedRoutes.mergingReportedRoutes(sealedRoutes, into: ticket.routes)
         guard routes != ticket.routes,
               let adopted = try? ticket.replacing(routes: routes) else {
             return ticket

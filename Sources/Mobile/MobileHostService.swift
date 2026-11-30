@@ -1075,7 +1075,7 @@ final class MobileHostService {
             Task { await connection.close(reason: reason) }
         }
         activeConnections.removeAll()
-        MobileHostPublicStatusCache.update(routes: [])
+        MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
     }
 
     func statusSnapshot() -> MobileHostServiceStatus {
@@ -1787,7 +1787,7 @@ final class MobileHostService {
                 })
                 MobileHostPublicStatusCache.update(routes: routeResolver.routes(port: listenerPort).routes, listenerPort: listenerPort)
             } else {
-                MobileHostPublicStatusCache.update(routes: [])
+                MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
             }
             mobileHostLog.info("mobile host listener ready on port \(self.listenerPort ?? 0)")
             drainReadinessWaiters()
@@ -1798,7 +1798,7 @@ final class MobileHostService {
             listener = nil
             listenerUsesEphemeralFallback = false
             listenerPort = nil
-            MobileHostPublicStatusCache.update(routes: [])
+            MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
             drainReadinessWaiters()
         case let .waiting(error):
             // A preferred-port bind blocked by another listener surfaces as
@@ -1809,11 +1809,11 @@ final class MobileHostService {
                 handleListenerBindFailure(error: error, context: "in use (waiting)")
             } else {
                 listenerPort = nil
-                MobileHostPublicStatusCache.update(routes: [])
+                MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
             }
         case .setup:
             listenerPort = nil
-            MobileHostPublicStatusCache.update(routes: [])
+            MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
         @unknown default:
             break
         }
@@ -1824,7 +1824,7 @@ final class MobileHostService {
     /// Shared by the `.failed` and `.waiting(addressUnavailable)` paths.
     private func handleListenerBindFailure(error: NWError, context: String) {
         lastErrorDescription = String(describing: error)
-        MobileHostPublicStatusCache.update(routes: [])
+        MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
         let shouldRetryWithEphemeralPort = !listenerUsesEphemeralFallback
         listener?.stateUpdateHandler = nil
         listener?.newConnectionHandler = nil
@@ -1853,7 +1853,8 @@ final class MobileHostService {
             return
         }
         MobileHostPublicStatusCache.update(
-            routes: routeResolver.routes(port: port, tailscaleHosts: tailscaleHosts).routes
+            routes: routeResolver.routes(port: port, tailscaleHosts: tailscaleHosts).routes,
+            listenerPort: port
         )
     }
 

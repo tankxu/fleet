@@ -150,8 +150,10 @@ right now.
 
 Tailscale addresses come first (they work at home and away), then private LAN
 and WireGuard addresses. The list changes when the Mac changes networks or its
-DHCP lease changes, so a device should replace its saved addresses with it
-after each signed status instead of dialing the QR's addresses forever. Every
+DHCP lease changes, so after each signed status a device should put these
+ahead of its saved addresses instead of dialing the QR's addresses forever
+(keeping a recent previous address or two as a fallback helps a device that
+only has the LAN once the Mac returns to it). Every
 entry is dialed sealed, so a wrong address can fail but cannot impersonate the
 Mac. The field is absent on Macs that predate it.
 

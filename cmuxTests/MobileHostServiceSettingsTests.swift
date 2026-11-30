@@ -257,10 +257,10 @@ struct MobileHostTransportRouteCompositionTests {
             irohIdentity: binding.endpointID,
             pathHints: binding.pathHints
         )
-        MobileHostPublicStatusCache.update(routes: [tailscale])
+        MobileHostPublicStatusCache.update(routes: [tailscale], listenerPort: 58_465)
         #expect(MobileHostPublicStatusCache.snapshot().map(\.kind) == [.iroh, .tailscale])
 
-        MobileHostPublicStatusCache.update(routes: [])
+        MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
         #expect(MobileHostPublicStatusCache.snapshot().map(\.kind) == [.iroh])
     }
 
@@ -319,7 +319,7 @@ struct MobileHostTransportRouteCompositionTests {
             priority: 10
         )
 
-        MobileHostPublicStatusCache.update(routes: [tailscale])
+        MobileHostPublicStatusCache.update(routes: [tailscale], listenerPort: 58_465)
         MobileHostPublicStatusCache.update(
             irohBinding: CmxIrohBrokerBindingMetadata(binding: binding)
         )

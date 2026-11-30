@@ -259,7 +259,7 @@ enum MobileHostPublicStatusCache {
     ///   - listenerPort: The port the listener is bound to, or `nil` when it
     ///     is not listening. Signed status reports the Mac's sealed routes on
     ///     this port.
-    static func update(routes nextRoutes: [CmxAttachRoute], listenerPort nextPort: Int? = nil) {
+    static func update(routes nextRoutes: [CmxAttachRoute], listenerPort nextPort: Int?) {
         lock.lock()
         legacyRoutes = nextRoutes
         listenerPort = nextPort
