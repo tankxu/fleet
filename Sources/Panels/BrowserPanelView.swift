@@ -1136,11 +1136,12 @@ struct BrowserPanelView: View {
                 if isChromeCompact {
                     // Narrow panes can't fit the full accessory row without
                     // clipping the omnibar; collapse the plain-action buttons
-                    // into an overflow menu and keep the popover-anchored
-                    // profile/theme controls present.
+                    // (and the theme choice) into an overflow menu. Open in
+                    // Default Browser comes before the profile button so it is
+                    // the last control the trailing edge clips.
                     browserOverflowMenu
+                    openInDefaultBrowserButton
                     browserProfileButton
-                    browserThemeModeButton
                 } else {
                     browserFocusModeButtonWithShortcutHint
                     BrowserDesignModeToolbarButton(
@@ -1155,8 +1156,8 @@ struct BrowserPanelView: View {
                     browserProfileButton
                     browserThemeModeButton
                     developerToolsButton
+                    openInDefaultBrowserButton
                 }
-                openInDefaultBrowserButton
             }
         }
         .padding(.horizontal, 8)
@@ -1447,7 +1448,8 @@ struct BrowserPanelView: View {
     }
 
     /// Compact-chrome actions that do not need dedicated toolbar space.
-    /// Profile and theme stay as visible buttons since they anchor popovers.
+    /// Profile stays a visible button since it anchors a popover; the theme
+    /// choice is a submenu here.
     private var browserOverflowMenu: some View {
         Menu {
             Button(action: handleBrowserFocusModeButtonAction) {
@@ -1482,6 +1484,24 @@ struct BrowserPanelView: View {
 
             Button(action: { openDevTools() }) {
                 Label(developerToolsButtonHelp, systemImage: devToolsIconOption.rawValue)
+            }
+
+            Menu {
+                ForEach(BrowserThemeMode.allCases) { mode in
+                    Toggle(
+                        mode.displayName,
+                        isOn: Binding(
+                            get: { browserThemeMode == mode },
+                            set: { isOn in if isOn { applyBrowserThemeModeSelection(mode) } }
+                        )
+                    )
+                    .accessibilityIdentifier("BrowserOverflowThemeModeOption\(mode.rawValue.capitalized)")
+                }
+            } label: {
+                Label(
+                    String(localized: "browser.theme.menuTitle", defaultValue: "Browser Theme"),
+                    systemImage: browserThemeMode.iconName
+                )
             }
         } label: {
             CmuxSystemSymbolImage(systemName: "ellipsis", pointSize: devToolsButtonIconSize, weight: .medium)
