@@ -36,6 +36,8 @@ struct FleetCanvasBoardView: View {
     /// card's terminal area where SwiftUI never sees them.
     @State private var bridgedIntent: FleetCanvasDropIntent?
 
+    @State private var treeDecodeCache = FleetCanvasLayoutTreeDecodeCache()
+
     private static let endThickness: CGFloat = 24
 
     /// Height of a card's own chrome: its header plus the pane's tab/action bar.
@@ -68,8 +70,7 @@ struct FleetCanvasBoardView: View {
                             selectedWorkspaceId: selectedWorkspaceId,
                             size: frame.rect.size,
                             dropEdge: groupEdge(in: intent, for: frame.workspaceId),
-                            isInGroup: tree?.isInsideGroup(frame.workspaceId) ?? false,
-                            tree: tree
+                            isInGroup: tree?.isInsideGroup(frame.workspaceId) ?? false
                         )
                         .frame(width: frame.rect.width, height: frame.rect.height)
                         .offset(x: frame.rect.minX, y: frame.rect.minY)
@@ -262,8 +263,7 @@ struct FleetCanvasBoardView: View {
         selectedWorkspaceId: UUID?,
         size: CGSize,
         dropEdge: FleetCanvasLayoutEdge?,
-        isInGroup: Bool,
-        tree: FleetCanvasLayoutNode?
+        isInGroup: Bool
     ) -> some View {
         let workspaceId = workspace.id
         return FleetWorkspaceCard(
@@ -291,10 +291,10 @@ struct FleetCanvasBoardView: View {
                 }
             },
             onGroupSelection: { axis in
-                groupMultiSelection(axis: axis, tree: tree)
+                groupMultiSelection(axis: axis, tree: currentTree())
             },
             onExitGroup: {
-                guard let tree else { return }
+                guard let tree = currentTree() else { return }
                 let updated = tree.liftingOutOfGroup(workspaceId)
                 guard updated != tree else { return }
                 store(updated)
@@ -312,6 +312,7 @@ struct FleetCanvasBoardView: View {
                 tabManager.closeWorkspaceWithConfirmation(workspace)
             }
         )
+        .equatable()
     }
 
     private func groupMultiSelection(axis: FleetCanvasSplitAxis, tree: FleetCanvasLayoutNode?) {
@@ -327,9 +328,15 @@ struct FleetCanvasBoardView: View {
     /// the tree outlives the workspaces it describes.
     private func resolvedTree(for workspaceIds: [UUID]) -> FleetCanvasLayoutNode? {
         let base = liveTree
-            ?? FleetCanvasLayoutTreeStore.tree(in: storedTree)
+            ?? treeDecodeCache.tree(in: storedTree)
             ?? FleetCanvasLayoutNode.balanced(workspaceIds: workspaceIds)
         return base?.reconciled(with: workspaceIds)
+    }
+
+    /// The tree as of now, for card closures. An equal card keeps the closures it
+    /// was first given, so a tree captured when they were built could be stale.
+    private func currentTree() -> FleetCanvasLayoutNode? {
+        resolvedTree(for: tabManager.tabs.map(\.id))
     }
 
     /// The dragged workspace, read from the drag pasteboard rather than from view
