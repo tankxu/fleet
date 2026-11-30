@@ -3382,7 +3382,12 @@ class GhosttyApp {
                 rawValue: urlString,
                 sourceWorkspaceId: callbackTabId ?? surfaceView.tabId,
                 sourcePanelId: callbackSurfaceId ?? surfaceView.terminalSurface?.id,
-                workingDirectory: surfaceView.currentDirectoryActionDispatcher.directorySnapshot()
+                workingDirectory: surfaceView.currentDirectoryActionDispatcher.directorySnapshot(),
+                // Read the live modifier state: libghostty fires this from the
+                // click, while Command-Option is still held.
+                opensInDefaultBrowser: NSEvent.modifierFlags
+                    .intersection(.deviceIndependentFlagsMask)
+                    .intersection([.command, .option, .control, .shift]) == [.command, .option]
             )
             return performOnMain {
                 TerminalLinkOpenCoordinator().open(request)

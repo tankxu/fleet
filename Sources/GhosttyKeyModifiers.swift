@@ -31,12 +31,21 @@ nonisolated func cmuxGhosttyModsFromFlags(modifierFlagsRawValue rawValue: UInt) 
 /// modifier look like a modifier change and re-dirty the screen. Key events
 /// must keep the side bits (`cmuxGhosttyModsFromFlags`); mouse paths send
 /// the normalized binding bits libghostty stores.
+///
+/// Command-Option reaches libghostty as plain Command. libghostty opens a link
+/// only on an exact Command chord, and Command-Option is how a terminal link is
+/// sent to the default browser instead of Fleet's (see
+/// `TerminalLinkOpenRequest.opensInDefaultBrowser`), so the link must still
+/// highlight and open with Option held.
 nonisolated func cmuxGhosttyMouseModsFromFlags(modifierFlagsRawValue rawValue: UInt) -> ghostty_input_mods_e {
     let flags = NSEvent.ModifierFlags(rawValue: rawValue)
+    let isDefaultBrowserLinkChord = flags.contains([.command, .option])
+        && !flags.contains(.control)
+        && !flags.contains(.shift)
     var mods = GHOSTTY_MODS_NONE.rawValue
     if flags.contains(.shift) { mods |= GHOSTTY_MODS_SHIFT.rawValue }
     if flags.contains(.control) { mods |= GHOSTTY_MODS_CTRL.rawValue }
-    if flags.contains(.option) { mods |= GHOSTTY_MODS_ALT.rawValue }
+    if flags.contains(.option), !isDefaultBrowserLinkChord { mods |= GHOSTTY_MODS_ALT.rawValue }
     if flags.contains(.command) { mods |= GHOSTTY_MODS_SUPER.rawValue }
     return ghostty_input_mods_e(rawValue: mods)
 }

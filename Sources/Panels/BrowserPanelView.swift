@@ -651,6 +651,24 @@ struct BrowserPanelView: View {
         }
     }
 
+    private func handleCopyURLButtonAction() {
+        guard let app = AppDelegate.shared,
+              let target = app.browserActionTarget(for: panel),
+              BrowserActionDispatcher(appDelegate: app).perform(.copyURL, on: target) else {
+            NSSound.beep()
+            return
+        }
+    }
+
+    private func handleCloseBrowserButtonAction() {
+        guard let app = AppDelegate.shared,
+              let target = app.browserActionTarget(for: panel),
+              BrowserActionDispatcher(appDelegate: app).perform(.close, on: target) else {
+            NSSound.beep()
+            return
+        }
+    }
+
     private var browserFocusModeButtonHelp: String {
         let format = String(localized: "browser.focusMode.helpWithShortcut.format", defaultValue: "%@ (%@)")
         if panel.isBrowserFocusModeActive {
@@ -1503,6 +1521,25 @@ struct BrowserPanelView: View {
                     systemImage: browserThemeMode.iconName
                 )
             }
+
+            Divider()
+
+            Button(action: handleCopyURLButtonAction) {
+                Label(
+                    String(localized: "browser.copyURL", defaultValue: "Copy URL"),
+                    systemImage: "link"
+                )
+            }
+            .disabled(panel.preferredURLStringForOmnibar()?.isEmpty ?? true)
+            .accessibilityIdentifier("BrowserOverflowCopyURLButton")
+
+            Button(action: handleCloseBrowserButtonAction) {
+                Label(
+                    String(localized: "browser.closeBrowser", defaultValue: "Close Browser"),
+                    systemImage: "xmark"
+                )
+            }
+            .accessibilityIdentifier("BrowserOverflowCloseButton")
         } label: {
             CmuxSystemSymbolImage(systemName: "ellipsis", pointSize: devToolsButtonIconSize, weight: .medium)
                 .foregroundStyle(devToolsColorOption.color)

@@ -93,6 +93,20 @@ import Testing
         #expect(mods.rawValue & GHOSTTY_MODS_SHIFT_RIGHT.rawValue == 0)
     }
 
+    @Test func commandOptionReachesMouseAsCommandSoLinksStillOpen() {
+        // libghostty opens a link only on an exact Command chord. Command-Option
+        // must still hover and click the link, so the mouse path drops Option;
+        // the app routes that click to the default browser instead.
+        let both = NSEvent.ModifierFlags([.command, .option]).rawValue
+        #expect(cmuxGhosttyMouseModsFromFlags(modifierFlagsRawValue: both).rawValue == GHOSTTY_MODS_SUPER.rawValue)
+        // Option alone stays Option: it is rectangle selection.
+        let option = NSEvent.ModifierFlags.option.rawValue
+        #expect(cmuxGhosttyMouseModsFromFlags(modifierFlagsRawValue: option).rawValue == GHOSTTY_MODS_ALT.rawValue)
+        // Any other chord keeps every modifier.
+        let withControl = NSEvent.ModifierFlags([.command, .option, .control]).rawValue
+        #expect(cmuxGhosttyMouseModsFromFlags(modifierFlagsRawValue: withControl).rawValue & GHOSTTY_MODS_ALT.rawValue != 0)
+    }
+
     @Test func mouseOverLinkActionDecodesURLAndClearsEmptyHover() {
         var bytes = Array("https://example.com/path?q=cmux".utf8CString)
         let decoded = bytes.withUnsafeBufferPointer { buffer in
