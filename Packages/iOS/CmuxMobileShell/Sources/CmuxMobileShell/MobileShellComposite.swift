@@ -9244,7 +9244,10 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
                             ticket,
                             adoptingReportedDeviceID: reportedDeviceID
                         ),
-                        adoptingSealedRoutes: hasAuthenticatedIdentity ? status.sealedRoutes : []
+                        adoptingSealedRoutes: hasAuthenticatedIdentity
+                            && Self.adoptsReportedSealedRoutes(over: route.kind)
+                            ? status.sealedRoutes
+                            : []
                     )
                     candidateTicket = resolvedTicket
                     if previousFocusedConnection == nil {
@@ -9675,6 +9678,13 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
             return ticket
         }
         return adopted
+    }
+
+    /// Whether routes the Mac reports over a `kind` connection may replace
+    /// stored ones. The reply itself is not signed, so only a channel that
+    /// authenticates the Mac end to end (sealed LAN, Iroh) qualifies.
+    static func adoptsReportedSealedRoutes(over kind: CmxAttachTransportKind) -> Bool {
+        kind == .lan || kind == .iroh
     }
 
     private static func ticket(

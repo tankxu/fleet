@@ -10,7 +10,8 @@ import Foundation
 /// tunnels. Tailscale's CGNAT range is deliberately excluded; those addresses
 /// already ride the QR as `r=` routes.
 struct MobileLocalNetworkAddresses {
-    /// Private IPv4 hosts on interfaces that are up, running, and not loopback.
+    /// Private IPv4 hosts on interfaces that are up, running, and neither
+    /// loopback nor a virtual machine bridge.
     func hosts() -> [String] {
         var interfaces: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&interfaces) == 0, let first = interfaces else { return [] }
@@ -23,6 +24,7 @@ struct MobileLocalNetworkAddresses {
             guard flags & IFF_UP != 0,
                   flags & IFF_RUNNING != 0,
                   flags & IFF_LOOPBACK == 0,
+                  !Self.isVirtualMachineInterface(String(cString: current.pointee.ifa_name)),
                   let address = current.pointee.ifa_addr,
                   Int32(address.pointee.sa_family) == AF_INET else { continue }
             var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
@@ -36,6 +38,15 @@ struct MobileLocalNetworkAddresses {
             }
         }
         return hosts
+    }
+
+    /// Whether `name` is a host-side virtual machine network (UTM and
+    /// VMware's `bridge100`+, VMware's `vmnet*`, Parallels' `vnic*`), which a
+    /// device can never reach. `bridge0` is Thunderbolt Bridge and is kept.
+    static func isVirtualMachineInterface(_ name: String) -> Bool {
+        if name.hasPrefix("vmnet") || name.hasPrefix("vnic") { return true }
+        guard name.hasPrefix("bridge"), let index = Int(name.dropFirst("bridge".count)) else { return false }
+        return index >= 100
     }
 
     /// Whether `host` is an RFC 1918 address (10/8, 172.16/12, 192.168/16).
