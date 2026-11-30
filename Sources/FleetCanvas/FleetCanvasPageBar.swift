@@ -24,6 +24,12 @@ struct FleetCanvasPageBar: View {
 
     static let height: CGFloat = 28
 
+    /// Resting opacity: the bar sits over live terminals, so it stays faint until
+    /// the pointer comes to it.
+    private static let restingOpacity: Double = 0.4
+
+    @State private var isHovered = false
+
     var body: some View {
         HStack(spacing: 2) {
             ForEach(items) { item in
@@ -51,6 +57,9 @@ struct FleetCanvasPageBar: View {
         .padding(.horizontal, 4)
         .frame(height: Self.height)
         .background { FleetCanvasPageBarGlass(colorScheme: colorScheme) }
+        .opacity(isHovered ? 1 : Self.restingOpacity)
+        .animation(.easeOut(duration: 0.15), value: isHovered)
+        .onHover { isHovered = $0 }
         // The panel's own environment follows the system appearance; the bar
         // must follow the terminal theme like the rest of the board.
         .environment(\.colorScheme, colorScheme)

@@ -25,6 +25,9 @@ struct FleetWorkspaceCard: View, Equatable {
     let isInGroup: Bool
     /// Number of cards in the multi-selection, for the menu's wording.
     let multiSelectionCount: Int
+    /// Pages on the board and the one holding this card, for Move to Page.
+    let pageCount: Int
+    let pageIndex: Int
     let onSelect: () -> Void
     /// Adds or removes this card from the multi-selection.
     let onToggleMultiSelection: () -> Void
@@ -38,6 +41,8 @@ struct FleetWorkspaceCard: View, Equatable {
     /// Closes the workspace, through the same confirmation path every other close
     /// entry point uses.
     let onRequestClose: () -> Void
+    /// Moves this workspace to the page at an index, or to a new page for `nil`.
+    let onMoveToPage: (Int?) -> Void
 
     nonisolated static func == (lhs: FleetWorkspaceCard, rhs: FleetWorkspaceCard) -> Bool {
         lhs.workspace === rhs.workspace
@@ -48,6 +53,8 @@ struct FleetWorkspaceCard: View, Equatable {
             && lhs.isMultiSelected == rhs.isMultiSelected
             && lhs.isInGroup == rhs.isInGroup
             && lhs.multiSelectionCount == rhs.multiSelectionCount
+            && lhs.pageCount == rhs.pageCount
+            && lhs.pageIndex == rhs.pageIndex
     }
 
     private var shape: RoundedRectangle {
@@ -65,12 +72,15 @@ struct FleetWorkspaceCard: View, Equatable {
                 isMultiSelected: isMultiSelected,
                 isInGroup: isInGroup,
                 multiSelectionCount: multiSelectionCount,
+                pageCount: pageCount,
+                pageIndex: pageIndex,
                 onSelect: onSelect,
                 onToggleMultiSelection: onToggleMultiSelection,
                 onGroupSelection: onGroupSelection,
                 onExitGroup: onExitGroup,
                 onRenameCommit: onRenameCommit,
-                onRequestClose: onRequestClose
+                onRequestClose: onRequestClose,
+                onMoveToPage: onMoveToPage
             )
             .environment(\.colorScheme, colorScheme)
             Divider()

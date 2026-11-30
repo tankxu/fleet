@@ -98,6 +98,17 @@ struct FleetCanvasPageSetTests {
         #expect(single.removingPage(single.pages[0].id) == single)
     }
 
+    @Test("Moving a card to a new page adds the page without leaving this one")
+    func movingToNewPage() {
+        let pageSet = twoPages()
+        let newPageId = UUID()
+        let moved = pageSet.movingToNewPage(b, newPageId: newPageId)
+        #expect(moved.pages.map(\.id) == pageSet.pages.map(\.id) + [newPageId])
+        #expect(moved.pages[2].tree == .workspace(b))
+        #expect(moved.pages[0].tree == .workspace(a))
+        #expect(moved.selectedPageId == pageSet.selectedPageId)
+    }
+
     @Test("Adding a page selects an empty page")
     func addingPageSelectsIt() {
         let pageSet = twoPages()

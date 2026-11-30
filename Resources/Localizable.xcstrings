@@ -120128,6 +120128,35 @@
         }
       }
     },
+    "fleetCanvas.menu.moveToPage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページへ移動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动到页面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動到頁面"
+          }
+        }
+      }
+    },
     "fleetCanvas.pages.deletePage": {
       "extractionState": "manual",
       "localizations": {

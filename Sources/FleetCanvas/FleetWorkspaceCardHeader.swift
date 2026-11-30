@@ -14,12 +14,15 @@ struct FleetWorkspaceCardHeader: View {
     let isMultiSelected: Bool
     let isInGroup: Bool
     let multiSelectionCount: Int
+    let pageCount: Int
+    let pageIndex: Int
     let onSelect: () -> Void
     let onToggleMultiSelection: () -> Void
     let onGroupSelection: (FleetCanvasSplitAxis) -> Void
     let onExitGroup: () -> Void
     let onRenameCommit: (String?) -> Void
     let onRequestClose: () -> Void
+    let onMoveToPage: (Int?) -> Void
 
     @State private var draftTitle: String?
     @State private var isTitleHovered = false
@@ -154,6 +157,22 @@ struct FleetWorkspaceCardHeader: View {
                 }
                 Divider()
             }
+            Menu(String(localized: "fleetCanvas.menu.moveToPage", defaultValue: "Move to Page")) {
+                ForEach(0..<pageCount, id: \.self) { index in
+                    Button(String(
+                        format: String(localized: "fleetCanvas.pages.pageHelp", defaultValue: "Page %lld"),
+                        index + 1
+                    )) {
+                        onMoveToPage(index)
+                    }
+                    .disabled(index == pageIndex)
+                }
+                Divider()
+                Button(String(localized: "fleetCanvas.pages.newPage", defaultValue: "New Page")) {
+                    onMoveToPage(nil)
+                }
+            }
+            Divider()
             Button(String(localized: "contextMenu.renameWorkspace", defaultValue: "Rename Workspace…")) {
                 beginTitleEdit()
             }

@@ -50,6 +50,7 @@ struct FleetWorkspaceCardEquatableTests {
         isSelected: Bool = false,
         appearance: WindowAppearanceSnapshot? = nil,
         size: CGSize = CGSize(width: 400, height: 300),
+        pageCount: Int = 1,
         onSelect: @escaping () -> Void = {}
     ) -> FleetWorkspaceCard {
         FleetWorkspaceCard(
@@ -61,13 +62,23 @@ struct FleetWorkspaceCardEquatableTests {
             isMultiSelected: false,
             isInGroup: false,
             multiSelectionCount: 0,
+            pageCount: pageCount,
+            pageIndex: 0,
             onSelect: onSelect,
             onToggleMultiSelection: {},
             onGroupSelection: { _ in },
             onExitGroup: {},
             onRenameCommit: { _ in },
-            onRequestClose: {}
+            onRequestClose: {},
+            onMoveToPage: { _ in }
         )
+    }
+
+    @Test("Adding a page re-evaluates the card so Move to Page lists it")
+    func pageCountChangeIsNotEqual() {
+        let workspace = Workspace()
+
+        #expect(makeCard(workspace: workspace, pageCount: 1) != makeCard(workspace: workspace, pageCount: 2))
     }
 
     @Test("Rebuilt closures alone do not re-evaluate a card")

@@ -89,7 +89,9 @@ struct FleetCanvasBoardView: View {
                             selectedWorkspaceId: selectedWorkspaceId,
                             size: frame.rect.size,
                             dropEdge: groupEdge(in: intent, for: frame.workspaceId),
-                            isInGroup: tree?.isInsideGroup(frame.workspaceId) ?? false
+                            isInGroup: tree?.isInsideGroup(frame.workspaceId) ?? false,
+                            pageCount: pageSet.pages.count,
+                            pageIndex: pageSet.selectedPageIndex
                         )
                         .frame(width: frame.rect.width, height: frame.rect.height)
                         .offset(x: frame.rect.minX, y: frame.rect.minY)
@@ -286,7 +288,9 @@ struct FleetCanvasBoardView: View {
         selectedWorkspaceId: UUID?,
         size: CGSize,
         dropEdge: FleetCanvasLayoutEdge?,
-        isInGroup: Bool
+        isInGroup: Bool,
+        pageCount: Int,
+        pageIndex: Int
     ) -> some View {
         let workspaceId = workspace.id
         return FleetWorkspaceCard(
@@ -298,6 +302,8 @@ struct FleetCanvasBoardView: View {
             isMultiSelected: multiSelection.contains(workspaceId),
             isInGroup: isInGroup,
             multiSelectionCount: multiSelection.count,
+            pageCount: pageCount,
+            pageIndex: pageIndex,
             onSelect: { [weak workspace] in
                 guard let workspace else { return }
                 // A plain click is focus, so it also ends any grouping selection —
@@ -333,6 +339,15 @@ struct FleetCanvasBoardView: View {
                 // Same path as the sidebar close button and the close shortcut, so a
                 // pinned workspace still asks and a running process still warns.
                 tabManager.closeWorkspaceWithConfirmation(workspace)
+            },
+            onMoveToPage: { pageIndex in
+                let pageSet = currentPageSet()
+                if let pageIndex {
+                    guard pageSet.pages.indices.contains(pageIndex) else { return }
+                    moveWorkspace(workspaceId, in: pageSet, to: pageSet.moving(workspaceId, toPage: pageSet.pages[pageIndex].id))
+                } else {
+                    moveWorkspace(workspaceId, in: pageSet, to: pageSet.movingToNewPage(workspaceId))
+                }
             }
         )
         .equatable()
@@ -409,13 +424,20 @@ struct FleetCanvasBoardView: View {
                 focusVisibleWorkspace(in: updated)
             },
             onDropWorkspace: { workspaceId, pageId in
-                let updated = currentPageSet().moving(workspaceId, toPage: pageId)
                 endWorkspaceDragRegistration()
-                guard updated != currentPageSet() else { return }
-                store(updated)
-                focusVisibleWorkspace(in: updated)
+                let pageSet = currentPageSet()
+                moveWorkspace(workspaceId, in: pageSet, to: pageSet.moving(workspaceId, toPage: pageId))
             }
         )
+    }
+
+    /// Commits a card's move to another page. Shared by the page bar's drop
+    /// target and the card's Move to Page menu so both behave the same.
+    private func moveWorkspace(_ workspaceId: UUID, in pageSet: FleetCanvasPageSet, to updated: FleetCanvasPageSet) {
+        guard updated != pageSet else { return }
+        multiSelection.remove(workspaceId)
+        store(updated)
+        focusVisibleWorkspace(in: updated)
     }
 
     private func showPage(_ pageId: UUID) {

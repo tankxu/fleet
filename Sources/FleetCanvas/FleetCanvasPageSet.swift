@@ -103,12 +103,20 @@ struct FleetCanvasPageSet: Codable, Equatable {
         return selectingPage(pageId)
     }
 
-    /// Appends an empty page and selects it.
-    func addingPage(id: UUID = UUID()) -> FleetCanvasPageSet {
+    /// Appends an empty page, selected unless `selecting` is false.
+    func addingPage(id: UUID = UUID(), selecting: Bool = true) -> FleetCanvasPageSet {
         var updated = self
         updated.pages.append(FleetCanvasPage(id: id, tree: nil))
-        updated.selectedPageId = id
+        if selecting {
+            updated.selectedPageId = id
+        }
         return updated
+    }
+
+    /// Moves a workspace to a new page after the last one, staying on the
+    /// current page as ``moving(_:toPage:)`` does.
+    func movingToNewPage(_ workspaceId: UUID, newPageId: UUID = UUID()) -> FleetCanvasPageSet {
+        addingPage(id: newPageId, selecting: false).moving(workspaceId, toPage: newPageId)
     }
 
     /// Removes a page, moving its cards onto the page before it (or after it,
