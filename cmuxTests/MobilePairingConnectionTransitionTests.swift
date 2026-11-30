@@ -161,6 +161,16 @@ struct MobilePairingConnectionTransitionTests {
         }
     }
 
+    @Test("Virtual machine bridges are not advertised as local-network endpoints")
+    func virtualMachineInterfacesAreSkipped() {
+        for name in ["bridge100", "bridge101", "vmnet1", "vmnet8", "vnic0"] {
+            #expect(MobileLocalNetworkAddresses.isVirtualMachineInterface(name), "\(name)")
+        }
+        for name in ["en0", "en1", "bridge0", "utun4", "bridge"] {
+            #expect(!MobileLocalNetworkAddresses.isVirtualMachineInterface(name), "\(name)")
+        }
+    }
+
     private func irohRoute() throws -> CmxAttachRoute {
         try CmxAttachRoute(
             id: "iroh",

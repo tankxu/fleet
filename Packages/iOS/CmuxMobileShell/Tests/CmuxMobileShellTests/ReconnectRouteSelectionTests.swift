@@ -847,4 +847,15 @@ import Testing
         #expect(store.activeRoute == nil)
         #expect(factory.attemptedKinds().filter { $0 == .iroh }.count == 1)
     }
+
+    /// The Mac's reply is not signed, so reported routes are adopted only from
+    /// a connection that authenticates the Mac end to end (the sealed channel
+    /// or Iroh). A forged reply on a plaintext route must not rewrite them.
+    @Test func reportedSealedRoutesAreAdoptedOnlyOverAnAuthenticatedChannel() {
+        #expect(MobileShellComposite.adoptsReportedSealedRoutes(over: .lan))
+        #expect(MobileShellComposite.adoptsReportedSealedRoutes(over: .iroh))
+        for kind: CmxAttachTransportKind in [.tailscale, .websocket, .debugLoopback] {
+            #expect(!MobileShellComposite.adoptsReportedSealedRoutes(over: kind), "\(kind)")
+        }
+    }
 }
