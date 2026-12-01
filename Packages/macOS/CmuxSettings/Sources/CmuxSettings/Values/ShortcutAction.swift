@@ -147,6 +147,11 @@ public enum ShortcutAction: String, CaseIterable, Sendable, Hashable, SettingCod
     case canvasDistributeHorizontally
     case canvasDistributeVertically
 
+    // MARK: Fleet board pages
+    /// Selects board page 1…9 (9 = last), through one numbered binding.
+    case selectFleetPageByNumber
+    case newFleetPage
+
     // MARK: Browser & Find
     case openDiffViewer
     case saveFilePreview
@@ -223,7 +228,7 @@ extension ShortcutAction {
     /// range. All other actions match a single concrete keystroke.
     public var usesNumberedDigitMatching: Bool {
         switch self {
-        case .selectSurfaceByNumber, .selectWorkspaceByNumber:
+        case .selectSurfaceByNumber, .selectWorkspaceByNumber, .selectFleetPageByNumber:
             return true
         default:
             return false

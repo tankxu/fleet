@@ -97,6 +97,8 @@ Values for `shortcuts.bindings.<action>`:
 - `shortcuts.bindings.canvasEqualizeHeights`
 - `shortcuts.bindings.canvasDistributeHorizontally`
 - `shortcuts.bindings.canvasDistributeVertically`
+- `shortcuts.bindings.selectFleetPageByNumber`
+- `shortcuts.bindings.newFleetPage`
 
 ## Command palette
 

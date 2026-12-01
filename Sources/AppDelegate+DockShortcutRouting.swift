@@ -87,6 +87,7 @@ extension KeyboardShortcutSettings.Action {
              .nextSidebarTabInGroup, .prevSidebarTabInGroup,
              .moveWorkspaceUp, .moveWorkspaceDown,
              .selectWorkspaceByNumber,
+             .selectFleetPageByNumber, .newFleetPage,
              .renameWorkspace, .editWorkspaceDescription,
              .markWorkspaceDone, .cycleWorkspaceStatus,
              .closeWorkspace,

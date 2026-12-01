@@ -135,6 +135,10 @@ extension ShortcutAction {
             return ShortcutStroke(key: "↓", command: true, shift: true, option: true)
         case .selectSurfaceByNumber: return ShortcutStroke(key: "1", control: true)
         case .selectWorkspaceByNumber: return ShortcutStroke(key: "1", command: true)
+        // Ctrl+Cmd: Ctrl+digit already selects surfaces, and plain Ctrl chords
+        // belong to the terminal.
+        case .selectFleetPageByNumber: return ShortcutStroke(key: "1", command: true, control: true)
+        case .newFleetPage: return ShortcutStroke(key: "n", command: true, control: true)
         case .moveWorkspaceUp: return ShortcutStroke(key: "[", command: true, option: true, control: true)
         case .moveWorkspaceDown: return ShortcutStroke(key: "]", command: true, option: true, control: true)
         case .newSurface: return ShortcutStroke(key: "t", command: true)

@@ -55,14 +55,29 @@ struct FleetCanvasBoardView: View {
         let pageSet = resolvedPageSet(for: tabManager.tabs.map(\.id))
         board(pageSet: pageSet)
             // Floats over the cards in its own child window: the layout keeps
-            // every point it had before pages existed.
+            // every point it had before pages existed. A single page has
+            // nothing to page between, so the bar only appears with a second.
             .background {
-                FleetCanvasFloatingPanel(bottomInset: Self.pageBarBottomInset) {
-                    pageBar(pageSet: pageSet)
+                if pageSet.pages.count > 1 {
+                    FleetCanvasFloatingPanel(bottomInset: Self.pageBarBottomInset) {
+                        pageBar(pageSet: pageSet)
+                    }
                 }
             }
         .onChange(of: tabManager.selectedTabId) { _, selectedWorkspaceId in
             revealPage(containing: selectedWorkspaceId)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .fleetCanvasPageCommand, object: tabManager)) { notification in
+            switch FleetCanvasPageCommand.command(from: notification) {
+            case .select(let number):
+                let pageSet = currentPageSet()
+                guard let index = FleetCanvasPageCommand.pageIndex(forNumber: number, pageCount: pageSet.pages.count) else { return }
+                showPage(pageSet.pages[index].id)
+            case .newPage:
+                addPage()
+            case nil:
+                break
+            }
         }
     }
 
@@ -414,10 +429,7 @@ struct FleetCanvasBoardView: View {
             selectedPageId: pageSet.selectedPageId,
             colorScheme: appearance.chromeColorScheme,
             onSelect: { pageId in showPage(pageId) },
-            onAdd: {
-                multiSelection.removeAll()
-                store(currentPageSet().addingPage())
-            },
+            onAdd: { addPage() },
             onRemove: { pageId in
                 let updated = currentPageSet().removingPage(pageId)
                 store(updated)
@@ -438,6 +450,11 @@ struct FleetCanvasBoardView: View {
         multiSelection.remove(workspaceId)
         store(updated)
         focusVisibleWorkspace(in: updated)
+    }
+
+    private func addPage() {
+        multiSelection.removeAll()
+        store(currentPageSet().addingPage())
     }
 
     private func showPage(_ pageId: UUID) {

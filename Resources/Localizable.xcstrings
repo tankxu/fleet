@@ -214906,6 +214906,35 @@
         }
       }
     },
+    "shortcut.newFleetPage.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新規ページ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建页面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增頁面"
+          }
+        }
+      }
+    },
     "shortcut.newSurface.label": {
       "extractionState": "manual",
       "localizations": {
@@ -217130,6 +217159,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "レイアウトをテンプレートとして保存…"
+          }
+        }
+      }
+    },
+    "shortcut.selectFleetPageByNumber.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Page 1…9"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ1…9を選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择页面 1…9"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇頁面 1…9"
           }
         }
       }

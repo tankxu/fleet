@@ -134,6 +134,34 @@ struct FleetCanvasPageSetTests {
         #expect(FleetCanvasPageStore.visibleWorkspaceIds(storedPages: "", legacyTree: "", workspaceIds: [a, b]) == [a, b])
     }
 
+    @Test("Only a workspace opening onto an empty page is welcomed")
+    func welcomeOnlyOnEmptyPage() throws {
+        let suite = "FleetCanvasPageSetTests.welcome.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: FleetCanvasSettings.enabledKey)
+
+        let onEmptyPage = twoPages().addingPage()
+        defaults.set(FleetCanvasPageStore.encode(onEmptyPage), forKey: FleetCanvasPageStore.defaultsKey)
+        #expect(!FleetCanvasPageStore.selectedPageHasWorkspaces(in: defaults, workspaceIds: [a, b, c]))
+
+        let onFirstPage = twoPages()
+        defaults.set(FleetCanvasPageStore.encode(onFirstPage), forKey: FleetCanvasPageStore.defaultsKey)
+        #expect(FleetCanvasPageStore.selectedPageHasWorkspaces(in: defaults, workspaceIds: [a, b, c]))
+
+        defaults.set(false, forKey: FleetCanvasSettings.enabledKey)
+        #expect(!FleetCanvasPageStore.selectedPageHasWorkspaces(in: defaults, workspaceIds: [a, b, c]))
+    }
+
+    @Test("Page numbers select pages, with 9 meaning the last")
+    func pageNumbersMapToPages() {
+        #expect(FleetCanvasPageCommand.pageIndex(forNumber: 1, pageCount: 3) == 0)
+        #expect(FleetCanvasPageCommand.pageIndex(forNumber: 3, pageCount: 3) == 2)
+        #expect(FleetCanvasPageCommand.pageIndex(forNumber: 4, pageCount: 3) == nil)
+        #expect(FleetCanvasPageCommand.pageIndex(forNumber: 9, pageCount: 3) == 2)
+        #expect(FleetCanvasPageCommand.pageIndex(forNumber: 0, pageCount: 3) == nil)
+    }
+
     @Test("A card pulled onto this page from another leaves the other page")
     func replacingSelectedTreeTakesCardsOffOtherPages() {
         let pageSet = twoPages()

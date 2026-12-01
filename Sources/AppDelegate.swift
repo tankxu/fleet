@@ -14447,6 +14447,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return true
         }
 
+        // Fleet board pages. Off the board these fall through, so a rebinding
+        // that overlaps a terminal key still reaches the terminal there.
+        if let digit = routableNumberedConfiguredShortcutDigit(event: event, action: .selectFleetPageByNumber),
+           let manager = tabManagerForNumberedShortcut(event: event),
+           FleetCanvasPageCommand.post(.select(number: digit), to: manager) {
+            return true
+        }
+        if matchConfiguredShortcut(event: event, action: .newFleetPage),
+           let manager = tabManagerForNumberedShortcut(event: event),
+           FleetCanvasPageCommand.post(.newPage, to: manager) {
+            return true
+        }
+
         // Numeric shortcuts for visible workspace rows (9 = last visible row).
         // Always consume the event when the digit matches to prevent Ghostty's
         // goto_tab fallback from creating a new window when the index is out of bounds.
@@ -15896,7 +15909,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return false
         }
         guard routableNumberedConfiguredShortcutDigit(event: event, action: .selectWorkspaceByNumber) != nil ||
-            routableNumberedConfiguredShortcutDigit(event: event, action: .selectSurfaceByNumber) != nil else {
+            routableNumberedConfiguredShortcutDigit(event: event, action: .selectSurfaceByNumber) != nil ||
+            routableNumberedConfiguredShortcutDigit(event: event, action: .selectFleetPageByNumber) != nil else {
             return false
         }
         return handleCustomShortcut(event: event)

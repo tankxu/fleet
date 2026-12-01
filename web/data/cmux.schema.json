@@ -1703,6 +1703,8 @@
               "canvasEqualizeHeights",
               "canvasDistributeHorizontally",
               "canvasDistributeVertically",
+              "selectFleetPageByNumber",
+              "newFleetPage",
               "toggleFileExplorer",
               "fileExplorerOpenSelection",
               "fileExplorerOpenSelectionFinderAlias",
