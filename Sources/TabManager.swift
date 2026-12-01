@@ -1332,8 +1332,13 @@ class TabManager: ObservableObject {
             ])
 #endif
             // Once per launch, not once per install: see FleetWelcomeLaunchGate.
+            // On the board, only the first card on a page gets it.
             if autoWelcomeIfNeeded && select && initialSurface == .terminal
-                && FleetWelcomeLaunchGate.shouldShow {
+                && FleetWelcomeLaunchGate.shouldShow
+                && !FleetCanvasPageStore.selectedPageHasWorkspaces(
+                    in: .standard,
+                    workspaceIds: capturedTabs.map(\.id)
+                ) {
                 if let appDelegate = AppDelegate.shared {
                     appDelegate.sendWelcomeCommandWhenReady(to: newWorkspace, markShownOnSend: true)
                 } else {

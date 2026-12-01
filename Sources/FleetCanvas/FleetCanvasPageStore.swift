@@ -31,6 +31,17 @@ enum FleetCanvasPageStore {
         return pageSet.reconciled(with: workspaceIds).selectedPage.tree?.workspaceIds ?? []
     }
 
+    /// Whether a workspace created now would join a page that already has cards.
+    /// The welcome banner is for an empty page, not for every card added to one.
+    static func selectedPageHasWorkspaces(in defaults: UserDefaults, workspaceIds: [UUID]) -> Bool {
+        guard defaults.bool(forKey: FleetCanvasSettings.enabledKey) else { return false }
+        return !visibleWorkspaceIds(
+            storedPages: defaults.string(forKey: defaultsKey) ?? "",
+            legacyTree: defaults.string(forKey: FleetCanvasLayoutTreeStore.defaultsKey) ?? "",
+            workspaceIds: workspaceIds
+        ).isEmpty
+    }
+
     static func encode(_ pageSet: FleetCanvasPageSet) -> String {
         guard let data = try? JSONEncoder().encode(pageSet) else { return "" }
         return String(decoding: data, as: UTF8.self)
