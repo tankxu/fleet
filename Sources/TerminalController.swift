@@ -14465,6 +14465,8 @@ class TerminalController {
                 params: request.params,
                 executionContext: executionContext
             )
+        case let method where method.hasPrefix("mobile.speech."):
+            result = await v2MobileSpeechDispatch(method: method, params: request.params)
         case let method where method.hasPrefix("mobile.browser."):
             result = await v2MobileBrowserDispatch(
                 method: method,

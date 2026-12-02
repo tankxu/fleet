@@ -51,6 +51,7 @@ extension MobileHostService {
         "mobile.simulator.list",
         "mobile.simulator.stream.start",
         "mobile.simulator.stream.stop",
+        "mobile.speech.transcribe",
         "mobile.sync.fetch",
         "mobile.task.attachment.upload",
         "mobile.task.models.list",
@@ -216,6 +217,9 @@ extension MobileHostService {
             "chat.artifact.folders.v1",
             "chat.artifact.gallery.v1",
             "dogfood.v1",
+            // On-device speech-to-text (`mobile.speech.transcribe`) for paired
+            // devices that record audio but cannot recognize it themselves.
+            MobileSpeechTranscriptionLimits.capability,
             // The workspace list carries group sections (group_id per workspace +
             // a top-level groups array) and the host accepts
             // workspace.group.collapse/expand from mobile. iOS feature-detects

@@ -149,6 +149,35 @@
         }
       }
     },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet transcribes voice notes from your paired devices on this Mac. Audio never leaves the Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet は、ペアリングしたデバイスの音声メモをこの Mac 上で文字起こしします。音声が Mac の外に送られることはありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet 会在这台 Mac 上转写已配对设备发来的语音，音频不会离开这台 Mac。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet 會在這台 Mac 上轉寫已配對裝置傳來的語音，音訊不會離開這台 Mac。"
+          }
+        }
+      }
+    },
     "New $(PRODUCT_NAME) Workspace Here": {
       "extractionState": "manual",
       "localizations": {
