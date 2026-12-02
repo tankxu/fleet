@@ -19,6 +19,7 @@ struct WorkspaceGroupNumberedSelectionTests {
         )
         KeyboardShortcutSettings.resetAll()
         KeyboardShortcutSettings.clearShortcut(for: .selectSurfaceByNumber)
+        KeyboardShortcutSettings.clearShortcut(for: .selectFleetPageByNumber)
         KeyboardShortcutSettings.setShortcut(
             StoredShortcut(key: "1", command: false, shift: false, option: false, control: true),
             for: .selectWorkspaceByNumber

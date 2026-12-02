@@ -323,9 +323,9 @@ struct AppDelegateSurfaceShortcutRoutingTests {
             #expect(appDelegate.tabManager === firstManager)
 
             let digitEvents: [(digit: Int, event: NSEvent)] = [
-                (1, try #require(makeKeyDownEvent(key: "1", keyCode: 18, windowNumber: secondWindow.windowNumber))),
-                (2, try #require(makeKeyDownEvent(key: "2", keyCode: 19, windowNumber: secondWindow.windowNumber))),
-                (3, try #require(makeKeyDownEvent(key: "3", keyCode: 20, windowNumber: secondWindow.windowNumber)))
+                (1, try #require(makeKeyDownEvent(key: "1", modifiers: [.control, .command], keyCode: 18, windowNumber: secondWindow.windowNumber))),
+                (2, try #require(makeKeyDownEvent(key: "2", modifiers: [.control, .command], keyCode: 19, windowNumber: secondWindow.windowNumber))),
+                (3, try #require(makeKeyDownEvent(key: "3", modifiers: [.control, .command], keyCode: 20, windowNumber: secondWindow.windowNumber)))
             ]
 
             try withTemporaryShortcut(action: .selectSurfaceByNumber) {
@@ -485,6 +485,7 @@ struct AppDelegateSurfaceShortcutRoutingTests {
             let firstPanelId = try #require(workspace.focusedPanelId)
             let event = try #require(makeKeyDownEvent(
                 key: "2",
+                modifiers: [.control, .command],
                 keyCode: 19,
                 windowNumber: window.windowNumber
             ))
