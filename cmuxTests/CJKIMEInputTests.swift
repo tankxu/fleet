@@ -1218,7 +1218,7 @@ final class VietnameseIMEBackspaceRegressionTests: XCTestCase {
             )
             defer {
                 GhosttyNSView.debugGhosttySurfaceKeyEventObserver = nil
-                surface.releaseHostedSurfaceForTesting()
+                surface.releaseSurfaceForTesting()
                 window.orderOut(nil)
             }
 
