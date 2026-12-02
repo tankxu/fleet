@@ -276,4 +276,137 @@ struct ClaudeBackgroundWorkNotifyTests {
         #expect(statusLine(snapshot, value: "Needs input") != nil,
                 "Idle idle_prompt must still set the Needs input pill; saw \(snapshot)")
     }
+
+    @Test func preToolUseAfterStopDoesNotReopenRunningState() throws {
+        try assertToolUseAfterBoundary(boundary: "Stop", expectRunning: false)
+    }
+
+    @Test func notificationAfterStopKeepsHelperToolFromReopeningTurn() throws {
+        let session = "helper-after-stop-notification"
+        let harness = ClaudeHookSurfaceResolutionSwiftTests()
+        let context = try harness.makeClaudeHookContext(name: "helper-after-stop-notification")
+        defer { context.cleanup() }
+        let storeURL = context.root.appendingPathComponent("claude-hook-sessions.json")
+        let handled = harness.startClaudeSurfaceResolutionServer(
+            context: context,
+            surfaces: [(context.surfaceId, "surface:1", true)],
+            ttyName: "ttys-helper-after-stop-notification",
+            ttySurfaceId: context.surfaceId
+        )
+        let environment = harness.claudeHookEnvironment(
+            context: context,
+            surfaceId: context.surfaceId,
+            ttyName: "ttys-helper-after-stop-notification",
+            storeURL: storeURL
+        )
+        func runHook(_ subcommand: String, _ payload: String) {
+            let result = harness.runProcess(
+                executablePath: context.cliPath,
+                arguments: ["hooks", "claude", subcommand],
+                environment: environment,
+                standardInput: payload,
+                timeout: 5
+            )
+            #expect(handled.wait(timeout: .now() + 5) == .success)
+            harness.assertSuccessfulHook(result)
+        }
+        let prompt = #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"UserPromptSubmit","prompt":"finish this"}"#
+        let stop = #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"Stop","last_assistant_message":"done","background_tasks":[],"session_crons":[]}"#
+        let notification = #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"Notification","notification_type":"permission_prompt","message":"Claude needs your permission"}"#
+        let tool = #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"}}"#
+
+        runHook("prompt-submit", prompt)
+        runHook("stop", stop)
+        #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == "idle")
+        #expect(try sessionField(storeURL, session, "turnSettled") as? Bool == true)
+
+        runHook("notification", notification)
+        #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == "needsInput")
+        #expect(try sessionField(storeURL, session, "turnSettled") as? Bool == true)
+        let commandCountAfterNotification = context.state.snapshot().count
+
+        // The persisted turn boundary, not the last hook event, owns the guard.
+        runHook("pre-tool-use", tool)
+        let afterTool = Array(context.state.snapshot().dropFirst(commandCountAfterNotification))
+        #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == "needsInput")
+        #expect(statusLine(afterTool, value: "Running") == nil)
+
+        // The next real prompt clears the fence and allows its own tool call.
+        runHook("prompt-submit", prompt)
+        let commandCountAfterPrompt = context.state.snapshot().count
+        runHook("pre-tool-use", tool)
+        #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == "running")
+        #expect(try sessionField(storeURL, session, "turnSettled") as? Bool == false)
+        #expect(statusLine(Array(context.state.snapshot().dropFirst(commandCountAfterPrompt)), value: "Running") != nil)
+    }
+
+    @Test(arguments: ["SessionStart", "Notification"])
+    func toolUseWithoutCompletedTurnRemainsRunning(boundary: String) throws {
+        try assertToolUseAfterBoundary(boundary: boundary, expectRunning: true)
+    }
+
+    private func sessionField(_ storeURL: URL, _ session: String, _ key: String) throws -> Any? {
+        let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: storeURL)) as? [String: Any])
+        let sessions = try #require(object["sessions"] as? [String: Any])
+        let record = try #require(sessions[session] as? [String: Any])
+        return record[key]
+    }
+
+    private func assertToolUseAfterBoundary(boundary: String, expectRunning: Bool) throws {
+        let session = "helper-after-stop"
+        let harness = ClaudeHookSurfaceResolutionSwiftTests()
+        let context = try harness.makeClaudeHookContext(name: "helper-after-stop")
+        defer { context.cleanup() }
+        let storeURL = context.root.appendingPathComponent("claude-hook-sessions.json")
+        let handled = harness.startClaudeSurfaceResolutionServer(
+            context: context,
+            surfaces: [(context.surfaceId, "surface:1", true)],
+            ttyName: "ttys-helper-after-stop",
+            ttySurfaceId: context.surfaceId
+        )
+        let environment = harness.claudeHookEnvironment(
+            context: context,
+            surfaceId: context.surfaceId,
+            ttyName: "ttys-helper-after-stop",
+            storeURL: storeURL
+        )
+        func runHook(_ subcommand: String, _ payload: String) {
+            let result = harness.runProcess(
+                executablePath: context.cliPath,
+                arguments: ["hooks", "claude", subcommand],
+                environment: environment,
+                standardInput: payload,
+                timeout: 5
+            )
+            #expect(handled.wait(timeout: .now() + 5) == .success)
+            harness.assertSuccessfulHook(result)
+        }
+        let prompt = #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"UserPromptSubmit","prompt":"finish this"}"#
+        let tool = #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"}}"#
+        runHook("prompt-submit", prompt)
+        switch boundary {
+        case "SessionStart":
+            runHook("session-start", #"{"session_id":"\#(session)","hook_event_name":"SessionStart","source":"resume"}"#)
+        case "Notification":
+            runHook("notification", #"{"session_id":"\#(session)","hook_event_name":"Notification","notification_type":"permission_prompt","message":"Claude needs your permission"}"#)
+        default:
+            runHook("stop", #"{"session_id":"\#(session)","cwd":"/tmp/x","hook_event_name":"Stop","last_assistant_message":"done","background_tasks":[],"session_crons":[]}"#)
+            #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == "idle")
+        }
+        let commandCountAfterBoundary = context.state.snapshot().count
+
+        // This helper has no subagent marker or turn id (upstream #19781).
+        runHook("pre-tool-use", tool)
+        let afterTool = Array(context.state.snapshot().dropFirst(commandCountAfterBoundary))
+        #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == (expectRunning ? "running" : "idle"))
+        #expect((statusLine(afterTool, value: "Running") != nil) == expectRunning)
+        if !expectRunning {
+            // The completed-turn guard must release on the next user prompt.
+            runHook("prompt-submit", prompt)
+            let commandCountAfterPrompt = context.state.snapshot().count
+            runHook("pre-tool-use", tool)
+            #expect(try sessionField(storeURL, session, "agentLifecycle") as? String == "running")
+            #expect(statusLine(Array(context.state.snapshot().dropFirst(commandCountAfterPrompt)), value: "Running") != nil)
+        }
+    }
 }
