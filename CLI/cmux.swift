@@ -27771,7 +27771,18 @@ struct CMUXCLI {
     }
 
     private func codexMonitorOwnerState(workspaceId: String, surfaceId: String?, client: SocketClient) -> CodexMonitorOwnerState {
-        guard client.connectionAppearsOpen() else { return client.isRelayBacked ? .unknown : .gone }
+        if !client.connectionAppearsOpen() {
+            // A failed request closes the client, so a closed connection is
+            // not proof the pane is gone. Reconnect and ask; only an app that
+            // refuses the connection ends the monitor.
+            client.close()
+            guard !client.isRelayBacked else { return .unknown }
+            do {
+                try client.connect()
+            } catch {
+                return .gone
+            }
+        }
         guard let payload = try? client.sendV2(
             method: "surface.list",
             params: ["workspace_id": workspaceId],
@@ -31452,6 +31463,14 @@ export default CMUXSessionRestore;
 
         if def.name == "codex", subcommand == "monitor" {
             try runCodexTranscriptMonitor(commandArgs: hookArgs, client: client) { replay in
+                // The monitor held this connection for the whole turn. Replay
+                // the Stop on a fresh one so a connection the app dropped or
+                // stalled cannot delay the Idle projection by a response
+                // timeout per call. Relay clients reconnect on their next send.
+                client.close()
+                if !client.isRelayBacked {
+                    try client.connect()
+                }
                 try runGenericAgentHook(
                     def: def,
                     commandArgs: replay.commandArguments,
