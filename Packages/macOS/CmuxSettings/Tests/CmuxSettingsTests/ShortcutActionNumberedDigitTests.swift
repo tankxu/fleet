@@ -14,9 +14,13 @@ struct ShortcutActionNumberedDigitTests {
         }
     }
 
-    @Test func fleetPageDefaultsStayOffTerminalControlChords() {
+    @Test func fleetPageDigitsUseControlAndSurfacesMoveToControlCommand() {
         #expect(
             ShortcutAction.selectFleetPageByNumber.defaultShortcut
+                == StoredShortcut(first: ShortcutStroke(key: "1", control: true))
+        )
+        #expect(
+            ShortcutAction.selectSurfaceByNumber.defaultShortcut
                 == StoredShortcut(first: ShortcutStroke(key: "1", command: true, control: true))
         )
         #expect(

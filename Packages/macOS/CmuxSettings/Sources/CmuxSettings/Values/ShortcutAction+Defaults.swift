@@ -133,11 +133,11 @@ extension ShortcutAction {
             return ShortcutStroke(key: "↑", command: true, shift: true, option: true)
         case .moveSurfaceToPaneDown:
             return ShortcutStroke(key: "↓", command: true, shift: true, option: true)
-        case .selectSurfaceByNumber: return ShortcutStroke(key: "1", control: true)
+        // Fleet: Ctrl+digit switches board pages, the more frequent jump;
+        // surfaces move to Ctrl+Cmd+digit.
+        case .selectSurfaceByNumber: return ShortcutStroke(key: "1", command: true, control: true)
         case .selectWorkspaceByNumber: return ShortcutStroke(key: "1", command: true)
-        // Ctrl+Cmd: Ctrl+digit already selects surfaces, and plain Ctrl chords
-        // belong to the terminal.
-        case .selectFleetPageByNumber: return ShortcutStroke(key: "1", command: true, control: true)
+        case .selectFleetPageByNumber: return ShortcutStroke(key: "1", control: true)
         case .newFleetPage: return ShortcutStroke(key: "n", command: true, control: true)
         case .moveWorkspaceUp: return ShortcutStroke(key: "[", command: true, option: true, control: true)
         case .moveWorkspaceDown: return ShortcutStroke(key: "]", command: true, option: true, control: true)

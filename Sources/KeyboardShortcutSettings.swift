@@ -569,7 +569,8 @@ enum KeyboardShortcutSettings {
             case .moveSurfaceToPaneDown:
                 return StoredShortcut(key: "↓", command: true, shift: true, option: true, control: false)
             case .selectSurfaceByNumber:
-                return StoredShortcut(key: "1", command: false, shift: false, option: false, control: true)
+                // Fleet: Ctrl+digit belongs to board pages.
+                return StoredShortcut(key: "1", command: true, shift: false, option: false, control: true)
             case .newSurface:
                 return StoredShortcut(key: "t", command: true, shift: false, option: false, control: false)
             case .toggleTerminalCopyMode:
@@ -590,9 +591,8 @@ enum KeyboardShortcutSettings {
             case .selectWorkspaceByNumber:
                 return StoredShortcut(key: "1", command: true, shift: false, option: false, control: false)
             case .selectFleetPageByNumber:
-                // Ctrl+Cmd: Ctrl+digit already selects surfaces, and plain Ctrl
-                // chords belong to the terminal.
-                return StoredShortcut(key: "1", command: true, shift: false, option: false, control: true)
+                // Ctrl+digit: off the board the event falls through to the terminal.
+                return StoredShortcut(key: "1", command: false, shift: false, option: false, control: true)
             case .newFleetPage:
                 return StoredShortcut(key: "n", command: true, shift: false, option: false, control: true)
             case .moveWorkspaceUp: return StoredShortcut(key: "[", command: true, shift: false, option: true, control: true)
