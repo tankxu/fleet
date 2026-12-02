@@ -3559,8 +3559,9 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
         )
     }
 
-    static func focusLog(_ message: String) {
+    static func focusLog(_ message: @autoclosure () -> String) {
         guard focusDebugEnabled else { return }
+        let message = message()
         AppDelegate.shared?.focusLog.append(message)
         #if DEBUG
         NSLog("[FOCUSDBG] %@", message)

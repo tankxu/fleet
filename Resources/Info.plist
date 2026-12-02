@@ -156,6 +156,8 @@
 	<string></string>
 	<key>NSMainStoryboardFile</key>
 	<string></string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Fleet transcribes voice notes from your paired devices on this Mac. Audio never leaves the Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>A program running within cmux would like to use your microphone.</string>
 	<key>NSPrincipalClass</key>

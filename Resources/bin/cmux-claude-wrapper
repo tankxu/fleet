@@ -236,15 +236,49 @@ find_real_claude() {
     return 1
 }
 
+# CLI names an app bundle may ship next to this wrapper. Upstream cmux ships
+# `cmux`; the Fleet fork ships the same CLI as `fleet`. Checking only `cmux`
+# made every Fleet launch look like "no cmux here" and silently skip hooks.
+CMUX_WRAPPER_CLI_NAMES=(cmux fleet)
+
+# Print the first executable bundled CLI next to this wrapper.
+cmux_wrapper_sibling_cli() {
+    local self_dir name candidate
+    self_dir="$(cd "$(dirname "$0")" && pwd)"
+    for name in "${CMUX_WRAPPER_CLI_NAMES[@]}"; do
+        candidate="$self_dir/$name"
+        if [[ -f "$candidate" && -x "$candidate" ]]; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Print the first cmux-compatible CLI found on PATH.
+cmux_wrapper_path_cli() {
+    local name candidate
+    for name in "${CMUX_WRAPPER_CLI_NAMES[@]}"; do
+        candidate="$(command -v "$name" 2>/dev/null || true)"
+        if [[ -n "$candidate" ]]; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
 # Return 0 only when CMUX_SOCKET_PATH points to a live cmux socket.
 cmux_socket_available() {
     local socket="${CMUX_SOCKET_PATH:-}"
     [[ -n "$socket" && -S "$socket" ]] || return 1
 
-    local self_dir cmux_bin
-    self_dir="$(cd "$(dirname "$0")" && pwd)"
-    cmux_bin="$self_dir/cmux"
-    [[ -x "$cmux_bin" ]] || cmux_bin="$(command -v cmux || true)"
+    local cmux_bin
+    cmux_bin="$(cmux_wrapper_sibling_cli || true)"
+    if [[ -z "$cmux_bin" && -n "${CMUX_BUNDLED_CLI_PATH:-}" && -x "${CMUX_BUNDLED_CLI_PATH:-}" ]]; then
+        cmux_bin="$CMUX_BUNDLED_CLI_PATH"
+    fi
+    [[ -n "$cmux_bin" ]] || cmux_bin="$(cmux_wrapper_path_cli || true)"
     [[ -n "$cmux_bin" ]] || return 1
 
     # Keep stale/hung socket checks bounded so claude startup does not block
@@ -254,22 +288,19 @@ cmux_socket_available() {
 }
 
 resolve_hook_cmux_bin() {
-    local self_dir bundled_cli
+    local bundled_cli
     bundled_cli="${CMUX_BUNDLED_CLI_PATH:-}"
     if [[ -n "$bundled_cli" && -x "$bundled_cli" ]]; then
         printf '%s' "$bundled_cli"
         return 0
     fi
 
-    self_dir="$(cd "$(dirname "$0")" && pwd)"
-    bundled_cli="$self_dir/cmux"
-    if [[ -x "$bundled_cli" ]]; then
+    if bundled_cli="$(cmux_wrapper_sibling_cli)"; then
         printf '%s' "$bundled_cli"
         return 0
     fi
 
-    bundled_cli="$(command -v cmux || true)"
-    if [[ -n "$bundled_cli" ]]; then
+    if bundled_cli="$(cmux_wrapper_path_cli)"; then
         printf '%s' "$bundled_cli"
         return 0
     fi
