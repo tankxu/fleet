@@ -963,6 +963,10 @@ struct cmuxApp: App {
                     }
                 }
             }
+
+            splitCommandButton(title: String(localized: "menu.view.toggleChief", defaultValue: "Show or Hide Chief"), shortcut: menuShortcut(for: .toggleChief)) {
+                ChiefPanelController.shared.toggle()
+            }
             Divider()
             surfaceNavigationCommandButtons()
             splitCommandButton(title: String(localized: "menu.view.back", defaultValue: "Back"), shortcut: menuShortcut(for: .browserBack)) {

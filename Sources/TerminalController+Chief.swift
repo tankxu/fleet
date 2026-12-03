@@ -1,0 +1,299 @@
+import AppKit
+import CmuxChief
+import Foundation
+
+/// The `chief.*` socket methods behind `fleet chief …`.
+///
+/// Main-actor methods (`v2ChiefMainActor`) read and change app state:
+/// status, projects, started workspaces, tell, show, memory, reports.
+/// `chief.sessions` and `chief.resume` scan session files, so they run on
+/// the socket worker and hop to the main actor only to read or create
+/// workspaces.
+extension TerminalController {
+    func v2ChiefMainActor(method: String, params: [String: Any]) -> V2CallResult {
+        let service = ChiefService.shared
+        switch method {
+        case "chief.open":
+            ChiefPanelController.shared.show(activate: true)
+            return .ok(["open": true])
+
+        case "chief.status":
+            let workspaces = ChiefFleetSnapshot.workspaces(startedByChief: service.startedWorkspaceIDs)
+            let state = FleetChiefState(workspaces: workspaces, events: [])
+            return .ok([
+                "text": state.render(),
+                "workspaces": workspaces.map(Self.chiefWorkspaceDict),
+            ])
+
+        case "chief.projects":
+            let projects = service.projects()
+            if let name = v2RawString(params, "name") {
+                let resolved = ChiefFleetSnapshot.resolveProject(name, in: projects)
+                if let match = resolved.match {
+                    return .ok(["name": match.name, "path": match.path])
+                }
+                let candidates = resolved.candidates.prefix(8).map(\.name)
+                return .err(
+                    code: "not_found",
+                    message: candidates.isEmpty
+                        ? "No project matches \(name). Run `fleet chief projects` for the list."
+                        : "\(name) matches several projects: \(candidates.joined(separator: ", ")). Use the full name.",
+                    data: ["candidates": Array(candidates)]
+                )
+            }
+            return .ok(["projects": projects.map { ["name": $0.name, "path": $0.path] }])
+
+        case "chief.started":
+            guard let workspaceID = v2RawString(params, "workspace_id"), UUID(uuidString: workspaceID) != nil else {
+                return .err(code: "invalid_params", message: "workspace_id is required", data: nil)
+            }
+            service.noteStarted(
+                workspaceID: workspaceID,
+                agent: v2RawString(params, "agent") ?? "claude",
+                task: v2RawString(params, "task") ?? "",
+                kind: v2RawString(params, "kind") ?? "dispatch"
+            )
+            return .ok(["recorded": true])
+
+        case "chief.tell":
+            return v2ChiefTell(params: params)
+
+        case "chief.show":
+            guard let handle = v2RawString(params, "workspace"),
+                  let (workspace, _) = ChiefFleetSnapshot.resolveWorkspace(handle) else {
+                return .err(code: "not_found", message: "No workspace matches that handle", data: nil)
+            }
+            ChiefPanelController.shared.showWorkspace(workspace.id.uuidString)
+            return .ok(["workspace_id": workspace.id.uuidString, "workspace_ref": v2Ref(kind: .workspace, uuid: workspace.id)])
+
+        case "chief.ask":
+            guard let text = v2RawString(params, "text")?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+                return .err(code: "invalid_params", message: "text is required", data: nil)
+            }
+            service.send(text)
+            if v2Bool(params, "show") ?? true { ChiefPanelController.shared.show(activate: false) }
+            return .ok(["queued": true])
+
+        case "chief.send":
+            guard let text = v2RawString(params, "text")?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+                return .err(code: "invalid_params", message: "text is required", data: nil)
+            }
+            service.receiveReport(text, from: v2RawString(params, "from"))
+            return .ok(["queued": true])
+
+        case "chief.memory.add":
+            guard let text = v2RawString(params, "text") else {
+                return .err(code: "invalid_params", message: "text is required", data: nil)
+            }
+            do {
+                let fact = try service.rememberFact(text)
+                return .ok(["id": fact.id, "text": fact.text])
+            } catch {
+                return .err(code: "rejected", message: String(describing: error), data: nil)
+            }
+
+        case "chief.memory.list":
+            return .ok(["facts": service.memory.facts().map { ["id": $0.id, "text": $0.text] }])
+
+        case "chief.memory.forget":
+            guard let id = v2RawString(params, "id") else {
+                return .err(code: "invalid_params", message: "id is required", data: nil)
+            }
+            do {
+                let fact = try service.memory.forget(id)
+                return .ok(["id": fact.id])
+            } catch {
+                return .err(code: "not_found", message: String(describing: error), data: nil)
+            }
+
+        case "chief.memory.path":
+            let paths = service.memory.paths
+            return .ok([
+                "directory": paths.directory.path,
+                "person": paths.person.path,
+                "instructions": paths.instructions.path,
+                "facts": paths.facts.path,
+            ])
+
+        default:
+            return .err(code: "method_not_found", message: "Unknown method", data: nil)
+        }
+    }
+
+    private static func chiefWorkspaceDict(_ workspace: FleetChiefState.Workspace) -> [String: Any] {
+        [
+            "workspace_ref": workspace.ref,
+            "workspace_id": workspace.id,
+            "title": workspace.title,
+            "cwd": workspace.directory ?? NSNull(),
+            "selected": workspace.isSelected,
+            "started_by_chief": workspace.startedByChief,
+            "agents": workspace.agents.map { agent in
+                [
+                    "agent": agent.kind,
+                    "state": agent.state,
+                    "session_id": agent.sessionID ?? NSNull(),
+                    "last_message": agent.lastMessage ?? NSNull(),
+                ] as [String: Any]
+            },
+        ]
+    }
+
+    /// Types `text` into the agent of a workspace Chief started, then Return.
+    private func v2ChiefTell(params: [String: Any]) -> V2CallResult {
+        guard let handle = v2RawString(params, "workspace"),
+              let text = v2RawString(params, "text"), !text.isEmpty else {
+            return .err(code: "invalid_params", message: "workspace and text are required", data: nil)
+        }
+        guard let (workspace, _) = ChiefFleetSnapshot.resolveWorkspace(handle) else {
+            return .err(code: "not_found", message: "No workspace matches \(handle)", data: nil)
+        }
+        guard ChiefService.shared.isStartedByChief(workspace.id) else {
+            return .err(
+                code: "not_started_by_chief",
+                message: "Chief did not start this workspace. Ask the user; with their OK use `fleet send --workspace \(handle)` (it shows an approval card).",
+                data: nil
+            )
+        }
+        // The agent's terminal: a panel with an agent state, else the focused one.
+        let agentPanel = workspace.agentLifecycleStatesByPanelId.keys.first { workspace.panels[$0] is TerminalPanel }
+        guard let panelID = agentPanel ?? workspace.focusedPanelId else {
+            return .err(code: "not_found", message: "The workspace has no terminal", data: nil)
+        }
+        let submit = v2Bool(params, "enter") ?? true
+        let payload: [String: Any] = [
+            "id": UUID().uuidString,
+            "method": "surface.send_text",
+            "params": [
+                "workspace_id": workspace.id.uuidString,
+                "surface_id": panelID.uuidString,
+                "text": text + (submit ? "\r" : ""),
+            ],
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let line = String(data: data, encoding: .utf8) else {
+            return .err(code: "internal_error", message: "Could not encode the text", data: nil)
+        }
+        _ = handleSocketLine(line)
+        return .ok([
+            "workspace_id": workspace.id.uuidString,
+            "workspace_ref": v2Ref(kind: .workspace, uuid: workspace.id),
+            "surface_id": panelID.uuidString,
+        ])
+    }
+
+    // MARK: Worker lane
+
+    /// `chief.sessions`: recent Claude Code and Codex sessions on disk, newest
+    /// first, optionally filtered by text (title or folder) and folder.
+    nonisolated func v2ChiefSessions(params: [String: Any]) async -> V2CallResult {
+        let query = (params["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        let cwd = (params["cwd"] as? String).map { ($0 as NSString).standardizingPath }
+        let limit = min(max((params["limit"] as? Int) ?? 20, 1), 100)
+        let entries = await SessionIndexStore.loadInitialEntries()
+        let matches = entries.filter { entry in
+            if let cwd, !(entry.cwd.map { ($0 as NSString).standardizingPath.hasPrefix(cwd) } ?? false) { return false }
+            guard !query.isEmpty else { return true }
+            return entry.title.lowercased().contains(query)
+                || (entry.cwd?.lowercased().contains(query) ?? false)
+                || entry.sessionId.lowercased().hasPrefix(query)
+        }
+        let formatter = ISO8601DateFormatter()
+        return .ok(["sessions": matches.prefix(limit).map { entry in
+            [
+                "session_id": entry.sessionId,
+                "agent": entry.agent.rawValue,
+                "title": entry.title,
+                "cwd": entry.cwd ?? NSNull(),
+                "git_branch": entry.gitBranch ?? NSNull(),
+                "modified": formatter.string(from: entry.modified),
+            ] as [String: Any]
+        }])
+    }
+
+    /// `chief.resume`: the workspace where the session is open, or a new
+    /// workspace in its folder that resumes it.
+    nonisolated func v2ChiefResume(params: [String: Any]) async -> V2CallResult {
+        guard let sessionID = (params["session_id"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !sessionID.isEmpty else {
+            return .err(code: "invalid_params", message: "session_id is required", data: nil)
+        }
+        let focus = params["focus"] as? Bool ?? false
+        if let open = await MainActor.run(body: { Self.chiefOpenSession(sessionID, focus: focus) }) {
+            return .ok(open)
+        }
+        let entries = await SessionIndexStore.loadInitialEntries()
+        guard let entry = entries.first(where: { $0.sessionId == sessionID || $0.sessionId.hasPrefix(sessionID) }),
+              let launch = entry.resumeLaunch else {
+            return .err(
+                code: "not_found",
+                message: "No resumable session \(sessionID) among recent sessions. List them with `fleet chief sessions --json`.",
+                data: nil
+            )
+        }
+        return await MainActor.run {
+            Self.chiefStartResume(entry: entry, launch: launch, focus: focus)
+        }
+    }
+
+    /// The open workspace running `sessionID`, selected when `focus`.
+    private static func chiefOpenSession(_ sessionID: String, focus: Bool) -> [String: Any]? {
+        for manager in ChiefFleetSnapshot.tabManagers() {
+            for workspace in manager.tabs {
+                for panelID in workspace.panels.keys {
+                    guard let snapshot = SharedLiveAgentIndex.shared.snapshot(workspaceId: workspace.id, panelId: panelID),
+                          snapshot.sessionId == sessionID || snapshot.sessionId.hasPrefix(sessionID) else { continue }
+                    if focus { ChiefPanelController.shared.showWorkspace(workspace.id.uuidString) }
+                    ChiefService.shared.noteStarted(workspaceID: workspace.id.uuidString, agent: "claude",
+                                                    task: "", kind: "resume")
+                    return [
+                        "status": "already_open",
+                        "workspace_id": workspace.id.uuidString,
+                        "workspace_ref": TerminalController.shared.v2Ref(kind: .workspace, uuid: workspace.id),
+                        "surface_id": panelID.uuidString,
+                        "title": workspace.title,
+                    ]
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func chiefStartResume(entry: SessionEntry, launch: SessionEntryResumeLaunch, focus: Bool) -> V2CallResult {
+        guard let manager = ChiefFleetSnapshot.tabManagers().first else {
+            return .err(code: "unavailable", message: "No Fleet window is open", data: nil)
+        }
+        let title = ChiefDispatchTitle.title(for: entry.title, fallback: entry.cwd.map { URL(fileURLWithPath: $0).lastPathComponent })
+        let workspace = manager.addWorkspace(
+            title: title,
+            workingDirectory: launch.workingDirectory,
+            initialTerminalInput: launch.initialInput,
+            initialTerminalStartupRestoreAgent: launch.startupRestoreAgent,
+            select: focus,
+            eagerLoadTerminal: !focus
+        )
+        ChiefService.shared.noteStarted(workspaceID: workspace.id.uuidString, agent: entry.agent.rawValue,
+                                        task: entry.title, kind: "resume")
+        if focus { ChiefPanelController.shared.showWorkspace(workspace.id.uuidString) }
+        return .ok([
+            "status": "started",
+            "workspace_id": workspace.id.uuidString,
+            "workspace_ref": TerminalController.shared.v2Ref(kind: .workspace, uuid: workspace.id),
+            "surface_id": (workspace.focusedPanelId?.uuidString as Any?) ?? NSNull(),
+            "agent": entry.agent.rawValue,
+            "title": title,
+            "cwd": (launch.workingDirectory as Any?) ?? NSNull(),
+        ])
+    }
+}
+
+/// Short workspace titles from a session's first prompt.
+enum ChiefDispatchTitle {
+    static func title(for text: String, fallback: String?, limit: Int = 40) -> String {
+        let firstLine = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        let collapsed = firstLine.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if collapsed.isEmpty { return fallback ?? "agent" }
+        guard collapsed.count > limit else { return collapsed }
+        return String(collapsed.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+}

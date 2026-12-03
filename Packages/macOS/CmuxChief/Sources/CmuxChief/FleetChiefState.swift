@@ -136,7 +136,7 @@ public struct FleetChiefState: Sendable, Equatable {
     }
 
     /// `text` on one line, without the block's own tags, cut to `limit` characters.
-    static func oneLine(_ text: String, limit: Int) -> String {
+    public static func oneLine(_ text: String, limit: Int) -> String {
         var collapsed = text.split(whereSeparator: \.isNewline).joined(separator: " ")
         for tag in ["<fleet-state>", "</fleet-state>", "<fleet-events>", "</fleet-events>", "<memory-update>", "</memory-update>"] {
             collapsed = collapsed.replacingOccurrences(of: tag, with: "")

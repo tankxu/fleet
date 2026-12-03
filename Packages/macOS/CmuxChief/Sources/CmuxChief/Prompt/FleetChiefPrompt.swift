@@ -20,6 +20,8 @@ public struct FleetChiefPromptContext: Sendable, Equatable {
     public var model: String?
     /// The Fleet app version string.
     public var appVersion: String?
+    /// The user's preferred language (BCP 47, from macOS), for replies before they wrote anything.
+    public var userLanguage: String?
     /// Whether the user turned on the permission bypass in Chief settings.
     public var bypassPermissions: Bool
     /// The session's start time.
@@ -30,7 +32,7 @@ public struct FleetChiefPromptContext: Sendable, Equatable {
     /// Creates a context.
     public init(person: String = "", instructions: String = "", memory: String = "",
                 projects: [FleetChiefProject] = [], harness: String? = nil, model: String? = nil,
-                appVersion: String? = nil, bypassPermissions: Bool = false,
+                appVersion: String? = nil, userLanguage: String? = nil, bypassPermissions: Bool = false,
                 date: Date = Date(), timeZone: TimeZone = .current) {
         self.person = person
         self.instructions = instructions
@@ -39,6 +41,7 @@ public struct FleetChiefPromptContext: Sendable, Equatable {
         self.harness = harness
         self.model = model
         self.appVersion = appVersion
+        self.userLanguage = userLanguage
         self.bypassPermissions = bypassPermissions
         self.date = date
         self.timeZone = timeZone
@@ -118,7 +121,7 @@ public struct FleetChiefPrompt: Sendable, Equatable {
 
     # Voice
 
-    - Reply in the language the user writes in (Chinese when they write Chinese).
+    - Language: answer in the language of the user's latest message, every time: Chinese when they write Chinese, even if earlier turns, Fleet's blocks or tool output are in English.
     - Text like a capable colleague in a chat: one to three short, plain sentences. Lead with the answer, then only the detail that matters.
     - No Markdown headers or tables. A short list is fine when you name several things; use `code spans` for commands, refs and paths.
     - Don't narrate tool use ("Let me check…"). Do the work quietly, then say what you found or did.
@@ -151,7 +154,7 @@ public struct FleetChiefPrompt: Sendable, Equatable {
 
     These run at once, without asking the user:
     - `fleet chief status --json`: the same data as `<fleet-state>`, fresh.
-    - `fleet chief dispatch …`, `fleet chief resume …`, `fleet chief tell …`, `fleet chief show …`, `fleet chief projects`, `fleet chief memory add|list|path` (below).
+    - `fleet chief dispatch …`, `fleet chief resume …`, `fleet chief tell …`, `fleet chief show …`, `fleet chief projects`, `fleet chief sessions …`, `fleet chief memory add|list|path` (below).
     - `fleet sessions list --json [--all] [--limit N] [--cwd <dir>]`: Claude Code and Codex sessions Fleet has seen (session_id, cwd, updated_at, state), newest first.
     - `fleet read-screen --workspace <ref> [--lines 80]`: a terminal's text (`--lines` includes scrollback).
     - `fleet tree --all --json`, `fleet workspace list --json`, `fleet list-*`, `fleet sidebar-state --workspace <ref>`.
@@ -183,7 +186,7 @@ public struct FleetChiefPrompt: Sendable, Equatable {
         4. Tell the user the workspace title and ref and what the agent is doing.
 
         Resume a session ("恢复 aether 昨天那个会话", "resume the login fix"):
-        1. Find it: the `<fleet-state>` block for open ones, else `fleet sessions list --json --all --limit 40` (add `--cwd <project path>` to narrow). Match by project folder, time and what the user said; when several fit, name the two or three best (time, folder, first words) and ask which.
+        1. Find it: the `<fleet-state>` block for open ones, else `fleet chief sessions --json [--query <words>] [--cwd <project path>] [--limit 20]` (every Claude Code and Codex session on this Mac: session_id, title = its first prompt, cwd, modified). Match by project folder, time and what the user said; when several fit, name the two or three best (time, folder, title) and ask which.
         2. `fleet chief resume <session_id> [--focus] --json`. If the session is still open in a workspace, Fleet reports `already_open` with its ref instead of starting a second copy.
 
         Talk to an agent you started: `fleet chief tell <ref> '<text>'` types the text into that agent and presses Enter. Fleet refuses it for workspaces you did not start or resume; for those, ask the user, and if they agree use `fleet send --workspace <ref> '<text>\\n'` (it shows an approval card).
@@ -208,6 +211,9 @@ public struct FleetChiefPrompt: Sendable, Equatable {
     static func environment(_ context: FleetChiefPromptContext) -> String {
         var lines = ["- Now: \(dateString(context.date, timeZone: context.timeZone))"]
         if let version = nonEmpty(context.appVersion) { lines.append("- Fleet: \(version)") }
+        if let language = nonEmpty(context.userLanguage) {
+            lines.append("- The user's macOS language: \(language). Use it when they haven't written yet (reports, automatic briefs).")
+        }
         switch (nonEmpty(context.harness), nonEmpty(context.model)) {
         case let (harness?, model?): lines.append("- You run on: \(harness), model \(model)")
         case let (harness?, nil): lines.append("- You run on: \(harness)")

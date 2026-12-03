@@ -151,6 +151,8 @@ public enum ShortcutAction: String, CaseIterable, Sendable, Hashable, SettingCod
     /// Selects board page 1…9 (9 = last), through one numbered binding.
     case selectFleetPageByNumber
     case newFleetPage
+    /// Shows or hides Fleet's Chief chat window.
+    case toggleChief
 
     // MARK: Browser & Find
     case openDiffViewer

@@ -1576,6 +1576,14 @@ class TerminalController {
                 ])
             }
 #endif
+        case "chief.sessions":
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
+                await self.v2ChiefSessions(params: request.params)
+            }
+        case "chief.resume":
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
+                await self.v2ChiefResume(params: request.params)
+            }
         case let method where method.hasPrefix("vm."):
             return socketWorkerCloudVMResponse(method: method, id: request.id, params: request.params)
         case let method where method.hasPrefix("remotes."):
@@ -2642,6 +2650,10 @@ class TerminalController {
         // switch in processCommand) so its inter-tick Thread.sleep never blocks
         // the main actor.
 
+            case let method where method.hasPrefix("chief."):
+                // Fleet's Chief (`fleet chief …`); chief.sessions/resume run on the worker.
+                return v2Result(id: id, self.v2ChiefMainActor(method: method, params: params))
+
             default:
                 return v2Error(id: id, code: "method_not_found", message: "Unknown method")
             }
@@ -2724,6 +2736,20 @@ class TerminalController {
             "window.displays",
             "window.display",
             "workspace.list",
+            "chief.open",
+            "chief.status",
+            "chief.projects",
+            "chief.started",
+            "chief.tell",
+            "chief.show",
+            "chief.send",
+            "chief.ask",
+            "chief.sessions",
+            "chief.resume",
+            "chief.memory.add",
+            "chief.memory.list",
+            "chief.memory.forget",
+            "chief.memory.path",
             "workspace.create",
             "workspace.cloud_vm_open",
             "workspace.cloud_vm_terminal_ready",

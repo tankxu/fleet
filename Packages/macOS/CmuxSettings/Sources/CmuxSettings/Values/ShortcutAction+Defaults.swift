@@ -139,6 +139,7 @@ extension ShortcutAction {
         case .selectWorkspaceByNumber: return ShortcutStroke(key: "1", command: true)
         case .selectFleetPageByNumber: return ShortcutStroke(key: "1", control: true)
         case .newFleetPage: return ShortcutStroke(key: "n", command: true, control: true)
+        case .toggleChief: return ShortcutStroke(key: "c", command: true, shift: true)
         case .moveWorkspaceUp: return ShortcutStroke(key: "[", command: true, option: true, control: true)
         case .moveWorkspaceDown: return ShortcutStroke(key: "]", command: true, option: true, control: true)
         case .newSurface: return ShortcutStroke(key: "t", command: true)

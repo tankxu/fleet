@@ -158,7 +158,7 @@ enum ChiefToolPolicy {
             ["settings", "path"], ["settings", "docs"],
             ["config", "get"], ["config", "path"], ["config", "paths"], ["config", "docs"],
             ["config", "check"], ["config", "validate"],
-            ["sessions", "list"], ["chief", "projects"],
+            ["sessions", "list"], ["chief", "projects"], ["chief", "sessions"],
             ["chief", "status"], ["chief", "read"], ["chief", "conversations"], ["chief", "home"],
             ["chief", "memory", "list"], ["chief", "memory", "path"],
             // A saved fact shows in the transcript as "Chief will remember · Undo"

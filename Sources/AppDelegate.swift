@@ -1611,6 +1611,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             sentryStartMemoryContextRefresh()
         }
         SystemWideHotkeyController.shared.start()
+        if !isRunningUnderXCTest {
+            ChiefService.shared.start()
+            ChiefPanelController.shared.restoreIfNeeded()
+        }
         AgentHibernationController.shared.start()
         RendererRealizationController.shared.start()
         NSApp.servicesProvider = self
@@ -2243,6 +2247,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if !isRunningUnderXCTest(ProcessInfo.processInfo.environment) {
+            ChiefPanelController.shared.rememberOpenStateForQuit()
+            ChiefService.shared.shutdown()
+        }
         StartupBreadcrumbLog.append("appDelegate.willTerminate.begin")
         // Backstop for any terminate path that did not route through
         // prepareForConfirmedAppTermination(). Normal confirmed termination has already
@@ -14457,6 +14465,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if matchConfiguredShortcut(event: event, action: .newFleetPage),
            let manager = tabManagerForNumberedShortcut(event: event),
            FleetCanvasPageCommand.post(.newPage, to: manager) {
+            return true
+        }
+        if matchConfiguredShortcut(event: event, action: .toggleChief) {
+            ChiefPanelController.shared.toggle()
             return true
         }
 
