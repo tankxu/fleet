@@ -158,6 +158,7 @@ enum ChiefToolPolicy {
             ["settings", "path"], ["settings", "docs"],
             ["config", "get"], ["config", "path"], ["config", "paths"], ["config", "docs"],
             ["config", "check"], ["config", "validate"],
+            ["sessions", "list"], ["chief", "projects"],
             ["chief", "status"], ["chief", "read"], ["chief", "conversations"], ["chief", "home"],
             ["chief", "memory", "list"], ["chief", "memory", "path"],
             // A saved fact shows in the transcript as "Chief will remember · Undo"
@@ -189,7 +190,8 @@ enum ChiefToolPolicy {
         guard let program = words.first else { return false }
         let args = Array(words.dropFirst())
         switch program {
-        case "cmux":
+        case "cmux", "fleet":
+            // Fleet ships the same CLI as `fleet`; both names are the app's own CLI.
             return autoAllowsCmux(args)
         case _ where plainReadOnlyPrograms.contains(program):
             return autoAllowsPlainReadOnly(program, args: args, home: home, inputFromPipe: inputFromPipe)
@@ -341,6 +343,9 @@ enum ChiefToolPolicy {
     /// A read-only `cmux` command (``cmuxReadOnlyCommands``) with no word that asks.
     private static func autoAllowsCmux(_ args: [String]) -> Bool {
         if args.starts(with: ["workspace", "create"]) { return autoAllowsWorkspaceCreate(Array(args.dropFirst(2))) }
+        if args.first == "chief", let rule = fleetChiefRules.first(where: { args.dropFirst().starts(with: $0.command) }) {
+            return autoAllowsFleetChief(Array(args.dropFirst(1 + rule.command.count)), rule: rule)
+        }
         guard let command = cmuxReadOnlyCommands.first(where: { args.starts(with: $0) }) else { return false }
         return !args.dropFirst(command.count).contains(where: cmuxWordAsks)
     }
@@ -371,6 +376,63 @@ enum ChiefToolPolicy {
             }
         }
         return !args.contains(where: cmuxWordAsks)
+    }
+
+    /// One of Fleet Chief's own commands that run without an approval card:
+    /// the flags it may carry, and whether free text (a task or a message)
+    /// may follow. That text is the agent's input, handed over as one argv
+    /// word, so ``cmuxWordAsks(_:)`` does not apply to it.
+    struct FleetChiefRule: Sendable {
+        let command: [String]
+        let valueFlags: Set<String>
+        let switches: Set<String>
+        /// How many positional words (a ref, a session id) may come before the text.
+        let positionals: Int
+        /// Whether free text may follow the positionals (`--` first is optional).
+        let allowsText: Bool
+    }
+
+    /// `fleet chief dispatch|resume|tell|show|memory add` (Fleet's dispatcher
+    /// verbs). They start agents in new workspaces, type into workspaces Chief
+    /// itself started (the app refuses others), focus a workspace or save a
+    /// memory fact: the user turned Chief on to do exactly this.
+    static let fleetChiefRules: [FleetChiefRule] = [
+        FleetChiefRule(command: ["dispatch"],
+                       valueFlags: ["--project", "--cwd", "--agent", "--name", "--timeout"],
+                       switches: ["--focus", "--no-focus", "--json", "--no-wait"], positionals: 0, allowsText: true),
+        FleetChiefRule(command: ["resume"], valueFlags: ["--timeout"],
+                       switches: ["--focus", "--no-focus", "--json", "--no-wait"], positionals: 1, allowsText: false),
+        FleetChiefRule(command: ["tell"], valueFlags: [], switches: ["--json", "--no-enter"], positionals: 1, allowsText: true),
+        FleetChiefRule(command: ["show"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: false),
+        FleetChiefRule(command: ["memory", "add"], valueFlags: [], switches: ["--json"], positionals: 0, allowsText: true),
+    ]
+
+    private static func autoAllowsFleetChief(_ args: [String], rule: FleetChiefRule) -> Bool {
+        var index = 0
+        var positionals = 0
+        while index < args.count {
+            let arg = args[index]
+            index += 1
+            if arg == "--" { return rule.allowsText && positionals == rule.positionals }
+            if arg.hasPrefix("-") {
+                let key = arg.split(separator: "=", maxSplits: 1).first.map(String.init) ?? arg
+                if rule.switches.contains(arg) { continue }
+                guard rule.valueFlags.contains(key) else { return false }
+                if !arg.contains("=") {
+                    // A value that looks like a flag could be parsed as one (`--name --cwd x`).
+                    guard index < args.count, !args[index].hasPrefix("-") else { return false }
+                    index += 1
+                }
+                continue
+            }
+            if positionals < rule.positionals {
+                positionals += 1
+                continue
+            }
+            // Text without `--`: the rest is the task or message.
+            return rule.allowsText && positionals == rule.positionals
+        }
+        return positionals == rule.positionals
     }
 
     /// `sort` with only ordering flags: GNU sort takes any unambiguous

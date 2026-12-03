@@ -19,6 +19,9 @@ extension TerminalController {
         let title: String?
         let description: String?
         let initialCommand: String?
+        /// Text typed into the first terminal's shell once it starts (`initial_input`),
+        /// so the shell stays after the command exits.
+        let initialInput: String?
         let initialEnvironment: [String: String]
         let workspaceEnvironment: [String: String]
         let workingDirectory: String?
@@ -47,6 +50,7 @@ extension TerminalController {
                 ? nil
                 : WorkspaceInitialCommandLoginShell.wrap($0)
         }
+        let initialInput = v2RawString(params, "initial_input").flatMap { $0.isEmpty ? nil : $0 }
         let initialEnvironment = sanitizedInitialEnvironment(v2StringMap(params, "initial_env") ?? [:])
         let workspaceEnvironment = Workspace.sanitizedWorkspaceEnvironment(
             v2StringMap(params, "workspace_env") ?? [:]
@@ -165,6 +169,7 @@ extension TerminalController {
             title: title,
             description: description,
             initialCommand: initialCommand,
+            initialInput: initialInput,
             initialEnvironment: initialEnvironment,
             workspaceEnvironment: workspaceEnvironment,
             workingDirectory: cwd,

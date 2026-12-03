@@ -138,7 +138,8 @@ import Testing
         "cmux vm wait brave-otter --wake=true",
         "cmux cloud new --size 8g",
         "cmux vm fork brave-otter",
-        "cmux chief dispatch --agent codex --name fix 'fix the bug'",
+        // Fleet runs `chief dispatch` without a card (FleetChiefPolicyTests); a bypass flag still asks.
+        "cmux chief dispatch --agent codex --agent-arg --yolo -- 'fix the bug'",
         "cmux workspace rename workspace:2 --title \"API server\"",
         "cmux workspace env workspace:2",
         "cmux workspace status set auto",
