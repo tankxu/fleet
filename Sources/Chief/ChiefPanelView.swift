@@ -20,6 +20,8 @@ struct ChiefPanelView: View {
             composer
         }
         .background(.regularMaterial)
+        // The panel's title bar is hidden; the header sits where it would be.
+        .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: ChiefPanelController.minimumSize.width, minHeight: ChiefPanelController.minimumSize.height)
     }
 

@@ -255,6 +255,17 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
         return rect
     }
 
+#if DEBUG
+    var debugFrame: NSRect { panel?.frame ?? .zero }
+
+    func debugSnapshotPNG() -> Data? {
+        guard let view = panel?.contentView, panel?.isVisible == true else { return nil }
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep.representation(using: .png, properties: [:])
+    }
+#endif
+
     // MARK: Actions from the view
 
     /// Selects a workspace in its window and brings that window forward.

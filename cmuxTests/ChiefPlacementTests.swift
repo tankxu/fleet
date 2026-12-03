@@ -1,7 +1,11 @@
 import AppKit
 import CmuxChief
 import Testing
+#if canImport(cmux_DEV)
+@testable import cmux_DEV
+#elseif canImport(cmux)
 @testable import cmux
+#endif
 
 @Suite struct ChiefPlacementTests {
     private let window = NSRect(x: 0, y: 0, width: 1600, height: 1000)

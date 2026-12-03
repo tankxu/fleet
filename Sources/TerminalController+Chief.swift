@@ -106,6 +106,21 @@ extension TerminalController {
                 return .err(code: "not_found", message: String(describing: error), data: nil)
             }
 
+#if DEBUG
+        case "chief.debug.snapshot":
+            // Renders the Chief window into a PNG (dogfood checks without screen recording).
+            guard let path = v2RawString(params, "path"),
+                  let data = ChiefPanelController.shared.debugSnapshotPNG() else {
+                return .err(code: "unavailable", message: "Chief window is not open", data: nil)
+            }
+            do {
+                try data.write(to: URL(fileURLWithPath: path))
+                return .ok(["path": path, "frame": NSStringFromRect(ChiefPanelController.shared.debugFrame)])
+            } catch {
+                return .err(code: "io_error", message: String(describing: error), data: nil)
+            }
+#endif
+
         case "chief.memory.path":
             let paths = service.memory.paths
             return .ok([
@@ -191,7 +206,10 @@ extension TerminalController {
         let cwd = (params["cwd"] as? String).map { ($0 as NSString).standardizingPath }
         let limit = min(max((params["limit"] as? Int) ?? 20, 1), 100)
         let entries = await SessionIndexStore.loadInitialEntries()
+        let chiefHome = ChiefHome.resolve().root.path
         let matches = entries.filter { entry in
+            // Chief's own conversations are not the user's sessions.
+            if entry.cwd?.hasPrefix(chiefHome) == true { return false }
             if let cwd, !(entry.cwd.map { ($0 as NSString).standardizingPath.hasPrefix(cwd) } ?? false) { return false }
             guard !query.isEmpty else { return true }
             return entry.title.lowercased().contains(query)
@@ -203,7 +221,7 @@ extension TerminalController {
             [
                 "session_id": entry.sessionId,
                 "agent": entry.agent.rawValue,
-                "title": entry.title,
+                "title": ChiefDispatchTitle.title(for: entry.title, fallback: "", limit: 160),
                 "cwd": entry.cwd ?? NSNull(),
                 "git_branch": entry.gitBranch ?? NSNull(),
                 "modified": formatter.string(from: entry.modified),
@@ -231,9 +249,64 @@ extension TerminalController {
                 data: nil
             )
         }
+        // Another Fleet window or build may run it: two agents on one conversation corrupt it.
+        if let pid = Self.chiefLiveSessionProcess(entry.sessionId) {
+            return .err(
+                code: "running_elsewhere",
+                message: "Session \(entry.sessionId) is still running (pid \(pid)), outside this window. Don't resume it again; tell the user it is open in \(entry.cwd ?? "another window").",
+                data: ["pid": Int(pid), "cwd": entry.cwd ?? ""]
+            )
+        }
         return await MainActor.run {
             Self.chiefStartResume(entry: entry, launch: launch, focus: focus)
         }
+    }
+
+    /// The pid of a live agent process on `sessionID`, if any: a running
+    /// `claude`/`codex` whose arguments name the session, else one that an
+    /// agent hook store (this build's or the default `~/.cmuxterm`) records.
+    nonisolated static func chiefLiveSessionProcess(_ sessionID: String) -> Int32? {
+        if let pid = chiefProcessNamingSession(sessionID) { return pid }
+        let stores = Set([RestorableAgentKind.claude, .codex].flatMap { kind in
+            [kind.hookStoreFileURL(), kind.hookStoreFileURL(environment: [:])]
+        })
+        for store in stores {
+            guard let data = try? Data(contentsOf: store),
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let sessions = root["sessions"] as? [String: Any] else { continue }
+            for (key, value) in sessions {
+                guard let record = value as? [String: Any] else { continue }
+                let id = record["sessionId"] as? String ?? key
+                guard id == sessionID, let pid = record["pid"] as? Int, pid > 1 else { continue }
+                if kill(pid_t(pid), 0) == 0 { return pid_t(pid) }
+            }
+        }
+        return nil
+    }
+
+    /// A running `claude`/`codex` whose command line carries `sessionID`
+    /// (`--resume <id>`, `--session-id <id>`, `resume <id>`).
+    nonisolated static func chiefProcessNamingSession(_ sessionID: String) -> Int32? {
+        guard sessionID.count >= 8 else { return nil }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/ps")
+        process.arguments = ["-axo", "pid=,args="]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return nil }
+        let output = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        for line in String(decoding: output, as: UTF8.self).split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard let space = trimmed.firstIndex(of: " "), let pid = Int32(trimmed[..<space]) else { continue }
+            let words = trimmed[space...].split(separator: " ")
+            guard let program = words.first.map({ URL(fileURLWithPath: String($0)).lastPathComponent }),
+                  program == "claude" || program == "codex",
+                  words.contains(where: { $0 == sessionID }) else { continue }
+            return pid
+        }
+        return nil
     }
 
     /// The open workspace running `sessionID`, selected when `focus`.
