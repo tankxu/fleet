@@ -2659,6 +2659,11 @@ class TerminalController {
                 // Fleet's Chief (`fleet chief …`); chief.sessions/resume run on the worker.
                 return v2Result(id: id, self.v2ChiefMainActor(method: method, params: params))
 
+#if DEBUG
+            case "fleet.debug.click":
+                return v2Result(id: id, self.v2FleetDebugClick(params: params))
+#endif
+
             case let method where method.hasPrefix("device."):
                 // The device bridge (`fleet device …`); scan/add/doctor/find_port run on the worker.
                 return v2Result(id: id, self.v2DeviceMainActor(method: method, params: params))
