@@ -276,6 +276,9 @@ struct DeviceBridgeAddSheet: View {
     @State private var peer = ""
     @State private var manualAddress = ""
     @State private var name = ""
+    /// What the sheet filled in itself: those follow the picked device until the user edits them.
+    @State private var autoName = ""
+    @State private var autoPeer = ""
     @State private var error: String?
     @State private var saving = false
 
@@ -348,14 +351,23 @@ struct DeviceBridgeAddSheet: View {
             }
             TextField(String(localized: "deviceBridge.add.manual", defaultValue: "Or its address on another mesh VPN"),
                       text: $manualAddress)
-            TextField(String(localized: "deviceBridge.add.name", defaultValue: "Name"), text: $name)
+            HStack {
+                Text(String(localized: "deviceBridge.add.name", defaultValue: "Name"))
+                TextField(String(localized: "deviceBridge.add.name", defaultValue: "Name"), text: $name)
+            }
         }
     }
 
     private func follow(_ discovery: DeviceBridgeDiscovery) {
         guard let candidate = discovery.candidates.first(where: { $0.instance == picked }) else { return }
-        if let match = candidate.peer { peer = match.name }
-        if name.isEmpty { name = candidate.host }
+        if peer.isEmpty || peer == autoPeer {
+            autoPeer = candidate.peer?.name ?? ""
+            peer = autoPeer
+        }
+        if name.isEmpty || name == autoName {
+            autoName = candidate.host
+            name = autoName
+        }
     }
 
     private func scan() {
