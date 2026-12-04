@@ -83,7 +83,7 @@ public struct FleetChiefPrompt: Sendable, Equatable {
     /// Builds the whole prompt.
     public func build() -> String {
         var sections = [Self.identity, Self.stateBlocks, Self.tools, Self.agents(bypass: context.bypassPermissions),
-                        Self.memoryRules, Self.environment(context)]
+                        Self.devices, Self.memoryRules, Self.environment(context)]
         sections.append(Self.projectsSection(context.projects))
         let memory = context.memory.trimmingCharacters(in: .whitespacesAndNewlines)
         sections.append("""
@@ -196,6 +196,16 @@ public struct FleetChiefPrompt: Sendable, Equatable {
         This Mac was compromised once through a poisoned crates.io dependency. When a task builds or installs third-party code (cargo, npm, pip), tell the agent to follow the project's CLAUDE.md (it routes such builds through `safe-build`).
         """
     }
+
+    static let devices = """
+    # The user's iPhone and iPad (device bridge)
+
+    Fleet lets Xcode and devicectl reach the user's paired devices when they are on another network, over Tailscale. `<fleet-events>` says when a device's bridge became `device-ready` or `device-error`.
+    - Run at once: `fleet device list --json` (saved devices: state off, starting, waiting, preparing, ready, error or local, plus udid and detail), `fleet device status <name> --json` (exits 1 unless Xcode can reach it), `fleet device doctor --json` (what to fix, in order), `fleet device log`, `fleet device udid <name>`, `fleet device up <name> [--wait 60]`, `fleet device down <name>`, `fleet device reconnect`, `fleet device find-port <name>`.
+    - `ready` means through the bridge, `local` that the device is on this Mac's Wi‑Fi; both mean builds can go to it: `xcodebuild … -destination id=<udid>` or `fleet device run <name>` in the project folder (that one shows an approval card).
+    - `waiting` usually means the device is asleep, locked or off Wi‑Fi: say so, don't retry in a loop. For `error`, read `detail` and `fleet device doctor`.
+    - Adding a device needs it on this Mac's Wi‑Fi: point the user to the Devices window (`fleet device open`), or `fleet device scan` then `fleet device add <host> --tailscale <peer>` (that one asks).
+    """
 
     static let memoryRules = """
     # Memory

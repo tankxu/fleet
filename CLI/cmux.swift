@@ -5519,6 +5519,9 @@ struct CMUXCLI {
         case "chief":
             try runChiefCommand(commandArgs, client: client, jsonOutput: jsonOutput, windowOverride: windowId)
 
+        case "device", "devices":
+            try runDeviceCommand(commandArgs, client: client, jsonOutput: jsonOutput)
+
         case "read-screen":
             let (wsArg, rem0) = parseOption(commandArgs, name: "--workspace")
             let (sfArg, rem1) = parseOption(rem0, name: "--surface")
@@ -16250,6 +16253,7 @@ struct CMUXCLI {
             """)
         case "sessions", "session-debug": return sessionsUsage()
         case "chief": return Self.chiefUsage + "\n\n" + Self.chiefDispatchUsage
+        case "device", "devices": return Self.deviceUsage
         case "feedback":
             return """
             Usage: fleet feedback

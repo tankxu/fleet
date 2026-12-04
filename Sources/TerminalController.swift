@@ -1584,6 +1584,11 @@ class TerminalController {
             return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
                 await self.v2ChiefResume(params: request.params)
             }
+        case "device.scan", "device.add", "device.doctor", "device.find_port":
+            // The device bridge: these wait on the network (find_port up to two minutes).
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: request.method == "device.find_port" ? 150 : 60) {
+                await self.v2DeviceWorker(method: request.method, params: request.params)
+            }
         case let method where method.hasPrefix("vm."):
             return socketWorkerCloudVMResponse(method: method, id: request.id, params: request.params)
         case let method where method.hasPrefix("remotes."):
@@ -2654,6 +2659,10 @@ class TerminalController {
                 // Fleet's Chief (`fleet chief …`); chief.sessions/resume run on the worker.
                 return v2Result(id: id, self.v2ChiefMainActor(method: method, params: params))
 
+            case let method where method.hasPrefix("device."):
+                // The device bridge (`fleet device …`); scan/add/doctor/find_port run on the worker.
+                return v2Result(id: id, self.v2DeviceMainActor(method: method, params: params))
+
             default:
                 return v2Error(id: id, code: "method_not_found", message: "Unknown method")
             }
@@ -2750,6 +2759,19 @@ class TerminalController {
             "chief.memory.list",
             "chief.memory.forget",
             "chief.memory.path",
+            "device.list",
+            "device.open",
+            "device.resolve",
+            "device.up",
+            "device.down",
+            "device.reconnect",
+            "device.remove",
+            "device.rename",
+            "device.log",
+            "device.scan",
+            "device.add",
+            "device.doctor",
+            "device.find_port",
             "workspace.create",
             "workspace.cloud_vm_open",
             "workspace.cloud_vm_terminal_ready",

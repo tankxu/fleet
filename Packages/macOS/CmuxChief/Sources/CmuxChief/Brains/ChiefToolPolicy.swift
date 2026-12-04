@@ -161,6 +161,11 @@ enum ChiefToolPolicy {
             ["sessions", "list"], ["chief", "projects"], ["chief", "sessions"],
             ["chief", "status"], ["chief", "read"], ["chief", "conversations"], ["chief", "home"],
             ["chief", "memory", "list"], ["chief", "memory", "path"],
+            // The device bridge: reading it, and switching a saved device's bridge on or off.
+            // Building, installing and launching on the device (`run`, `install`, …) ask.
+            ["device", "list"], ["device", "status"], ["device", "doctor"], ["device", "log"],
+            ["device", "udid"], ["device", "scan"],
+            ["device", "up"], ["device", "down"], ["device", "reconnect"], ["device", "find-port"],
             // A saved fact shows in the transcript as "Chief will remember · Undo"
             // and passes the secret filter and size cap, so it needs no card.
             ["chief", "memory", "add"],

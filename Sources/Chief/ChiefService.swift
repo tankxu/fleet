@@ -437,6 +437,15 @@ final class ChiefService: ObservableObject {
         if startedByChief, ChiefSettings.autoBrief { scheduleBrief() }
     }
 
+    /// A device bridge became ready or needs attention: context for Chief's next turn.
+    func deviceBridgeChanged(name: String, state: String, detail: String) {
+        pendingEvents.append(FleetChiefState.Event(date: Date(), kind: "device-\(state)", workspaceRef: nil,
+                                                   workspaceTitle: name, text: detail.isEmpty ? nil : detail))
+        if pendingEvents.count > FleetChiefState.maxEvents * 2 {
+            pendingEvents.removeFirst(pendingEvents.count - FleetChiefState.maxEvents * 2)
+        }
+    }
+
     /// After agents Chief started finish or ask something, let Chief tell the
     /// user what happened (once per burst of events).
     private func scheduleBrief() {

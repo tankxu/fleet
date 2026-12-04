@@ -1614,6 +1614,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if !isRunningUnderXCTest {
             ChiefService.shared.start()
             ChiefPanelController.shared.restoreIfNeeded()
+            DeviceBridgeService.shared.start()
         }
         AgentHibernationController.shared.start()
         RendererRealizationController.shared.start()
@@ -2250,6 +2251,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if !isRunningUnderXCTest(ProcessInfo.processInfo.environment) {
             ChiefPanelController.shared.rememberOpenStateForQuit()
             ChiefService.shared.shutdown()
+            DeviceBridgeService.shared.shutdown()
         }
         StartupBreadcrumbLog.append("appDelegate.willTerminate.begin")
         // Backstop for any terminate path that did not route through

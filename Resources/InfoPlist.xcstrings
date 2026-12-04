@@ -36,6 +36,35 @@
         }
       }
     },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet finds your paired iPhone and iPad on this network and stands in for them here, so Xcode reaches them over Tailscale when they are away."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet はこのネットワーク上のペアリング済み iPhone・iPad を見つけて代わりに応答し、離れた場所にあっても Tailscale 経由で Xcode から接続できるようにします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet 会在这个网络上找到你已配对的 iPhone 和 iPad 并在这里代替它们，这样它们不在身边时 Xcode 也能通过 Tailscale 连上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet 會在這個網路上找到你已配對的 iPhone 和 iPad 並在這裡代替它們，這樣它們不在身邊時 Xcode 也能透過 Tailscale 連上。"
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "extractionState": "manual",
       "localizations": {

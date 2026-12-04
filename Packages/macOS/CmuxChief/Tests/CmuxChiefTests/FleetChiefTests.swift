@@ -32,6 +32,24 @@ import Testing
         #expect(!allows("fleet chief dispatch --name --cwd /tmp -- 'x'"))
     }
 
+    @Test func deviceBridgeReadsAndSwitchesRunButBuildsAsk() {
+        #expect(allows("fleet device list --json"))
+        #expect(allows("fleet device status 'Tanks Air' --json"))
+        #expect(allows("fleet device up iphone --wait 60"))
+        #expect(allows("fleet device down iphone"))
+        #expect(allows("fleet device doctor --json"))
+        #expect(!allows("fleet device run iphone --scheme App"))
+        #expect(!allows("fleet device install iphone /tmp/App.ipa"))
+        #expect(!allows("fleet device add Tanks-Air --tailscale iphone184"))
+        #expect(!allows("fleet device remove iphone"))
+    }
+
+    @Test func promptNamesTheDeviceCommands() {
+        let prompt = FleetChiefPrompt(context: FleetChiefPromptContext()).build()
+        #expect(prompt.contains("fleet device list --json"))
+        #expect(prompt.contains("device-ready"))
+    }
+
     @Test func resumeTellShowAndMemoryTakeTheirShape() {
         #expect(allows("fleet chief resume 6f1c2b7a-1111-2222-3333-444455556666 --focus --json"))
         #expect(!allows("fleet chief resume a b"))

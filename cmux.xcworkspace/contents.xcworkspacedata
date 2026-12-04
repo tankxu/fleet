@@ -136,6 +136,9 @@
          location = "group:CMUXDebugLog">
       </FileRef>
       <FileRef
+         location = "group:CmuxDeviceBridge">
+      </FileRef>
+      <FileRef
          location = "group:CmuxDiffComments">
       </FileRef>
       <FileRef
