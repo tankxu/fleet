@@ -457,9 +457,7 @@ struct WorkspaceContentView: View {
     /// selecting the workspace lands on it rather than on whichever pane had
     /// focus last.
     private func requestWorkspaceInput(focusing panelId: UUID) {
-        if workspace.panels[panelId] != nil {
-            workspace.focusPanel(panelId)
-        }
+        workspace.focusPanelForPendingSelection(panelId)
         onWorkspaceInputRequested?()
     }
 
