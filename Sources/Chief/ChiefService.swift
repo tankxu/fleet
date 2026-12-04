@@ -427,14 +427,19 @@ final class ChiefService: ObservableObject {
         if pendingEvents.count > FleetChiefState.maxEvents * 2 {
             pendingEvents.removeFirst(pendingEvents.count - FleetChiefState.maxEvents * 2)
         }
-        // Starts are only context for the model; the chat shows finishes and questions.
-        guard kind != "started" else { return }
-        let startedByChief = isStartedByChief(workspaceID)
+        // Starts are only context for the model, and so is every agent Chief didn't start
+        // (the user's own sessions): the chat shows its own agents' finishes and questions.
+        guard kind != "started", isStartedByChief(workspaceID) else { return }
         let summary = message.map { FleetChiefState.oneLine($0, limit: 200) }
+        // A turn's end often reports both "finished" and "needs-input": one row per turn.
+        if let last = entries.last, last.kind == .event, last.workspaceID == workspaceID.uuidString,
+           Date().timeIntervalSince(last.date) < 5 {
+            entries.removeLast()
+        }
         append(ChiefEntry(kind: .event, text: summary ?? "", detail: workspace.title, status: kind,
                           workspaceID: workspaceID.uuidString),
-               countsAsUnread: startedByChief || kind == "needs-input")
-        if startedByChief, ChiefSettings.autoBrief { scheduleBrief() }
+               countsAsUnread: true)
+        if ChiefSettings.autoBrief { scheduleBrief() }
     }
 
     /// A device bridge became ready or needs attention: context for Chief's next turn.

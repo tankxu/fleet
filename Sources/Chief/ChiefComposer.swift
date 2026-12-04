@@ -16,7 +16,7 @@ struct ChiefComposer: NSViewRepresentable {
     /// Esc: an `NSTextView` would otherwise open word completion.
     var onEscape: () -> Void = {}
 
-    static let minHeight: CGFloat = 22
+    static let minHeight: CGFloat = 24
     static let maxHeight: CGFloat = 120
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -32,7 +32,7 @@ struct ChiefComposer: NSViewRepresentable {
         textView.isRichText = false
         textView.allowsUndo = true
         textView.drawsBackground = false
-        textView.font = .systemFont(ofSize: NSFont.systemFontSize)
+        textView.font = .systemFont(ofSize: 14)
         textView.textContainerInset = NSSize(width: 0, height: 2)
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
@@ -119,7 +119,7 @@ final class ChiefComposerTextView: NSTextView {
         super.draw(dirtyRect)
         guard string.isEmpty, !hasMarkedText() else { return }
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize),
+            .font: font ?? NSFont.systemFont(ofSize: 14),
             .foregroundColor: NSColor.placeholderTextColor,
         ]
         let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5),

@@ -28,46 +28,38 @@ struct ChiefPanelView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .foregroundStyle(.tint)
-            Text(String(localized: "chief.title", defaultValue: "Chief"))
-                .font(.headline)
-            Text(service.isRunning
-                 ? String(localized: "chief.status.working", defaultValue: "Working…")
-                 : service.harnessDisplayName)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+            ChiefBadge(isWorking: service.isRunning)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(String(localized: "chief.title", defaultValue: "Chief"))
+                    .font(ChiefType.title)
+                Text(service.isRunning
+                     ? String(localized: "chief.status.working", defaultValue: "Working…")
+                     : service.harnessDisplayName)
+                    .font(ChiefType.meta)
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
-            Button {
+            ChiefHeaderButton(symbol: "square.and.pencil",
+                              help: String(localized: "chief.button.newChat", defaultValue: "New Chat")) {
                 service.newConversation()
-            } label: {
-                Image(systemName: "square.and.pencil")
             }
-            .buttonStyle(.borderless)
-            .help(String(localized: "chief.button.newChat", defaultValue: "New Chat"))
-            Button {
+            ChiefHeaderButton(symbol: "gearshape",
+                              help: String(localized: "chief.button.settings", defaultValue: "Chief Settings")) {
                 showsSettings.toggle()
-            } label: {
-                Image(systemName: "gearshape")
             }
-            .buttonStyle(.borderless)
-            .help(String(localized: "chief.button.settings", defaultValue: "Chief Settings"))
             .popover(isPresented: $showsSettings, arrowEdge: .bottom) {
                 ChiefSettingsView(memoryDirectory: service.memory.paths.directory,
                                   instructionsFile: service.memory.paths.instructions)
             }
-            Button {
+            ChiefHeaderButton(symbol: "xmark",
+                              help: String(localized: "chief.button.hide", defaultValue: "Hide (Esc)")) {
                 controller.hide()
-            } label: {
-                Image(systemName: "xmark")
             }
-            .buttonStyle(.borderless)
-            .help(String(localized: "chief.button.hide", defaultValue: "Hide (Esc)"))
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
     }
 
     // MARK: Transcript
@@ -80,7 +72,7 @@ struct ChiefPanelView: View {
         )
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 8) {
+                LazyVStack(alignment: .leading, spacing: 10) {
                     if service.entries.isEmpty, service.draft.isEmpty {
                         ChiefEmptyState()
                     }
@@ -93,7 +85,7 @@ struct ChiefPanelView: View {
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
-                .padding(12)
+                .padding(14)
             }
             .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
             .onChange(of: service.entries.count) { _ in
@@ -124,21 +116,21 @@ struct ChiefPanelView: View {
                 Button {
                     service.stop()
                 } label: {
-                    Image(systemName: "stop.circle.fill").font(.title2)
+                    Image(systemName: "stop.circle.fill").font(.system(size: 24))
                 }
                 .buttonStyle(.borderless)
                 .help(String(localized: "chief.button.stop", defaultValue: "Stop"))
             } else {
                 Button(action: submit) {
-                    Image(systemName: "arrow.up.circle.fill").font(.title2)
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
                 }
                 .buttonStyle(.borderless)
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .help(String(localized: "chief.button.send", defaultValue: "Send"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 
     private func submit() {
@@ -161,16 +153,16 @@ private struct ChiefEmptyState: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "chief.empty.title", defaultValue: "Tell Chief what you want done."))
-                .font(.headline)
+                .font(ChiefType.title)
             Text(String(
                 localized: "chief.empty.body",
                 defaultValue: "Chief starts coding agents in their own workspaces, resumes old sessions and tells you when agents finish or need you. Try:"
             ))
-            .font(.callout)
+            .font(ChiefType.body)
             .foregroundStyle(.secondary)
             ForEach(ChiefEmptyState.examples, id: \.self) { example in
                 Text("“\(example)”")
-                    .font(.callout)
+                    .font(ChiefType.body)
                     .foregroundStyle(.secondary)
             }
         }
@@ -197,17 +189,19 @@ private struct ChiefRow: View {
             HStack {
                 Spacer(minLength: 40)
                 Text(entry.text)
+                    .font(ChiefType.body)
+                    .lineSpacing(ChiefType.lineSpacing)
                     .textSelection(.enabled)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(Color.accentColor.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.accentColor.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .foregroundStyle(.white)
             }
         case .chief:
             ChiefMessageText(text: entry.text)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .tool:
             ChiefToolRow(entry: entry)
@@ -218,32 +212,33 @@ private struct ChiefRow: View {
         case .report:
             VStack(alignment: .leading, spacing: 3) {
                 Text(String(format: String(localized: "chief.report.from", defaultValue: "From %@"), entry.detail ?? ""))
-                    .font(.caption)
+                    .font(ChiefType.meta)
                     .foregroundStyle(.secondary)
                 Text(entry.text)
+                    .font(ChiefType.body)
                     .textSelection(.enabled)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         case .memory:
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "brain")
                     .foregroundStyle(.secondary)
                 Text(String(format: String(localized: "chief.memory.saved", defaultValue: "Chief will remember: %@"), entry.text))
-                    .font(.caption)
+                    .font(ChiefType.meta)
                     .foregroundStyle(.secondary)
                     .strikethrough(entry.status == "forgotten")
                 Spacer(minLength: 4)
                 if entry.status != "forgotten" {
                     Button(String(localized: "chief.memory.undo", defaultValue: "Undo")) { actions.forget(entry.id) }
                         .buttonStyle(.link)
-                        .font(.caption)
+                        .font(ChiefType.meta)
                 }
             }
         case .error:
             Label(entry.text, systemImage: "exclamationmark.triangle")
-                .font(.callout)
+                .font(ChiefType.body)
                 .foregroundStyle(.red)
                 .textSelection(.enabled)
         }
@@ -256,6 +251,8 @@ private struct ChiefMessageText: View {
 
     var body: some View {
         Text(Self.attributed(text))
+            .font(ChiefType.body)
+            .lineSpacing(ChiefType.lineSpacing)
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -274,15 +271,15 @@ private struct ChiefDraftRow: View {
             if text.isEmpty {
                 ProgressView().controlSize(.small)
                 Text(String(localized: "chief.status.thinking", defaultValue: "Thinking…"))
-                    .font(.callout)
+                    .font(ChiefType.body)
                     .foregroundStyle(.secondary)
             } else {
                 ChiefMessageText(text: text)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -298,18 +295,22 @@ private struct ChiefToolRow: View {
                 default: Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 14)
-            Text(entry.text)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let detail = entry.detail, !detail.isEmpty {
-                Text(detail)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            .frame(width: 16)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.text)
+                    .font(ChiefType.meta)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                if let detail = entry.detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
             }
         }
+        .padding(.leading, 4)
     }
 }
 
@@ -320,9 +321,9 @@ private struct ChiefApprovalRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(String(localized: "chief.approval.title", defaultValue: "Chief wants to run"), systemImage: "hand.raised")
-                .font(.caption.weight(.semibold))
+                .font(ChiefType.emphasis)
             Text(entry.text)
-                .font(.caption.monospaced())
+                .font(ChiefType.code)
                 .textSelection(.enabled)
                 .lineLimit(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -340,15 +341,15 @@ private struct ChiefApprovalRow: View {
                         )) { answer(entry.id, always) }
                     }
                 }
-                .controlSize(.small)
+                .controlSize(.regular)
             } else {
                 Text(statusText)
-                    .font(.caption)
+                    .font(ChiefType.meta)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(10)
-        .background(Color.yellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .padding(12)
+        .background(Color.yellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var statusText: String {
@@ -364,39 +365,118 @@ private struct ChiefEventRow: View {
     let entry: ChiefEntry
     let show: (String) -> Void
 
+    private var needsInput: Bool { entry.status == "needs-input" }
+    private var tint: Color { needsInput ? .orange : .green }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: entry.status == "needs-input" ? "questionmark.bubble.fill" : "checkmark.circle.fill")
-                .foregroundStyle(entry.status == "needs-input" ? Color.orange : Color.green)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(headline)
-                    .font(.caption.weight(.semibold))
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: needsInput ? "hand.raised.fill" : "checkmark")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 24, height: 24)
+                .background(tint.opacity(0.16), in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(entry.detail ?? "")
+                        .font(ChiefType.emphasis)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Text(statusLabel)
+                        .font(ChiefType.tag)
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(tint.opacity(0.14), in: Capsule())
+                        .fixedSize()
+                }
                 if !entry.text.isEmpty {
                     Text(entry.text)
-                        .font(.caption)
+                        .font(ChiefType.secondary)
                         .foregroundStyle(.secondary)
+                        .lineSpacing(ChiefType.lineSpacing)
                         .lineLimit(3)
                         .textSelection(.enabled)
                 }
             }
             Spacer(minLength: 4)
             if let workspaceID = entry.workspaceID {
-                Button(String(localized: "chief.event.show", defaultValue: "Show")) { show(workspaceID) }
-                    .buttonStyle(.link)
-                    .font(.caption)
+                Button {
+                    show(workspaceID)
+                } label: {
+                    Image(systemName: "arrow.up.forward.square")
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help(String(localized: "chief.event.show", defaultValue: "Show"))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.06)))
     }
 
-    private var headline: String {
-        let title = entry.detail ?? ""
-        if entry.status == "needs-input" {
-            return String(format: String(localized: "chief.event.needsInput", defaultValue: "%@ needs you"), title)
+    private var statusLabel: String {
+        needsInput
+            ? String(localized: "chief.event.tag.needsInput", defaultValue: "Needs you")
+            : String(localized: "chief.event.tag.finished", defaultValue: "Done")
+    }
+}
+
+/// Chief's type scale: one place, a step above the system's small sizes, since the
+/// panel is read at a glance beside a terminal.
+enum ChiefType {
+    static let title = Font.system(size: 15, weight: .semibold)
+    static let body = Font.system(size: 14)
+    static let emphasis = Font.system(size: 13.5, weight: .semibold)
+    static let secondary = Font.system(size: 13)
+    static let meta = Font.system(size: 12)
+    static let tag = Font.system(size: 11, weight: .semibold)
+    static let code = Font.system(size: 12, design: .monospaced)
+    static let lineSpacing: CGFloat = 2.5
+}
+
+/// The header's mark: a small gradient tile, gently pulsing while Chief works.
+private struct ChiefBadge: View {
+    let isWorking: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(LinearGradient(colors: [Color(red: 0.42, green: 0.45, blue: 1.0), Color(red: 0.70, green: 0.36, blue: 0.98)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .frame(width: 28, height: 28)
+            .overlay(
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .symbolEffect(.pulse, isActive: isWorking)
+            )
+            .shadow(color: Color(red: 0.5, green: 0.4, blue: 1.0).opacity(0.35), radius: 4, y: 1)
+    }
+}
+
+/// A header icon button with a hover background and a steady hit area.
+private struct ChiefHeaderButton: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(hovering ? .primary : .secondary)
+                .frame(width: 28, height: 28)
+                .background(Color.primary.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .contentShape(Rectangle())
         }
-        return String(format: String(localized: "chief.event.finished", defaultValue: "%@ finished"), title)
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(help)
     }
 }
 
