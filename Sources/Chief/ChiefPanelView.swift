@@ -514,7 +514,7 @@ private struct ChiefBadge: View {
 }
 
 /// A four-point star with concave sides.
-private struct ChiefStar: Shape {
+struct ChiefStar: Shape {
     /// How far the sides bow in, as a share of the radius: smaller is a slimmer star.
     var pinch: CGFloat = 0.16
 

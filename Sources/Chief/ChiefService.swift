@@ -28,7 +28,11 @@ final class ChiefService: ObservableObject {
     @Published private(set) var draft = ""
     @Published private(set) var isRunning = false
     /// Rows added while the window was hidden.
-    @Published private(set) var unreadCount = 0
+    @Published private(set) var unreadCount = 0 {
+        didSet { ChiefUnreadIndicator.shared.update(count: unreadCount, newest: newestUnread) }
+    }
+    /// The newest row counted in ``unreadCount``, for the board badge's preview.
+    private var newestUnread: ChiefEntry?
     /// Whether the window is on screen (set by the panel controller).
     var isVisible = false {
         didSet { if isVisible { unreadCount = 0 } }
@@ -50,9 +54,6 @@ final class ChiefService: ObservableObject {
     private var saveTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
     private var started = false
-    /// The running turn was not typed by the user (a brief or a report).
-    private var turnIsAutomatic = false
-    private var turnStartEntryCount = 0
 
     private struct PendingTurn {
         var text: String
@@ -121,8 +122,6 @@ final class ChiefService: ObservableObject {
         let brain = currentBrain()
         isRunning = true
         draft = ""
-        turnIsAutomatic = !turn.visible
-        turnStartEntryCount = entries.count
         let freshSession = hostState.brainSession == nil
         let resumeSession = hostState.brainSession
         let state = FleetChiefState(
@@ -213,12 +212,10 @@ final class ChiefService: ObservableObject {
             entries[index].status = "expired"
         }
         scheduleSave()
-        // Chief spoke up on its own (an agent finished, a report came in): let the user see it.
-        if turnIsAutomatic, !isVisible,
-           entries.dropFirst(turnStartEntryCount).contains(where: { $0.kind == .chief }) {
-            ChiefPanelController.shared.show(activate: false)
-        }
-        turnIsAutomatic = false
+        // Chief spoke up on its own (an agent finished, a report came in). It no
+        // longer pops the window over the user's work: the rows count as unread
+        // and the board's Chief badge shows them. Approval cards still come
+        // forward, because they wait on the user.
         startNextTurnIfIdle()
     }
 
@@ -482,7 +479,10 @@ final class ChiefService: ObservableObject {
         if entries.count > ChiefTranscriptStore.maxEntries + 100 {
             entries.removeFirst(entries.count - ChiefTranscriptStore.maxEntries)
         }
-        if countsAsUnread, !isVisible, entry.kind != .user { unreadCount += 1 }
+        if countsAsUnread, !isVisible, entry.kind != .user {
+            newestUnread = entry
+            unreadCount += 1
+        }
         scheduleSave()
     }
 

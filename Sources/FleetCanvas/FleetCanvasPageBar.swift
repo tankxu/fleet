@@ -26,7 +26,7 @@ struct FleetCanvasPageBar: View {
 
     /// Resting opacity: the bar sits over live terminals, so it stays faint until
     /// the pointer comes to it.
-    private static let restingOpacity: Double = 0.4
+    static let restingOpacity: Double = 0.4
 
     @State private var isHovered = false
 
@@ -68,7 +68,7 @@ struct FleetCanvasPageBar: View {
 
 /// Liquid glass behind the page bar, so it floats over the board instead of
 /// reading as a toolbar row.
-private struct FleetCanvasPageBarGlass: View {
+struct FleetCanvasPageBarGlass: View {
     let colorScheme: ColorScheme
 
     var body: some View {

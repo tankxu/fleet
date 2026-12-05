@@ -41,6 +41,10 @@ struct FleetCanvasBoardView: View {
 
     @State private var pageSetCache = FleetCanvasPageSetDecodeCache()
 
+    /// Chief's unread badge beside the page bar. Narrow on purpose: it changes
+    /// only with the count, never with Chief's streaming text.
+    @ObservedObject private var chiefUnread = ChiefUnreadIndicator.shared
+
     private static let endThickness: CGFloat = 24
 
     /// Height of a card's own chrome: its header plus the pane's tab/action bar.
@@ -56,11 +60,12 @@ struct FleetCanvasBoardView: View {
         board(pageSet: pageSet)
             // Floats over the cards in its own child window: the layout keeps
             // every point it had before pages existed. A single page has
-            // nothing to page between, so the bar only appears with a second.
+            // nothing to page between, so the bar only appears with a second;
+            // Chief's unread badge brings the panel up on its own.
             .background {
-                if pageSet.pages.count > 1 {
+                if pageSet.pages.count > 1 || chiefUnread.count > 0 {
                     FleetCanvasFloatingPanel(bottomInset: Self.pageBarBottomInset) {
-                        pageBar(pageSet: pageSet)
+                        bottomBar(pageSet: pageSet)
                     }
                 }
             }
@@ -421,6 +426,32 @@ struct FleetCanvasBoardView: View {
             .controlSize(.regular)
         }
         .environment(\.colorScheme, appearance.chromeColorScheme)
+    }
+
+    /// The page bar, centered, with Chief's unread badge to its right. An
+    /// invisible copy of the badge on the left keeps the page bar exactly where
+    /// it sits without one; with a single page the badge is centered alone.
+    @ViewBuilder
+    private func bottomBar(pageSet: FleetCanvasPageSet) -> some View {
+        let badge = chiefUnread.count > 0 ? chiefBadge : nil
+        HStack(spacing: 8) {
+            if pageSet.pages.count > 1 {
+                if let badge {
+                    badge.hidden().accessibilityHidden(true)
+                }
+                pageBar(pageSet: pageSet)
+            }
+            if let badge { badge }
+        }
+    }
+
+    private var chiefBadge: FleetChiefUnreadBadge {
+        FleetChiefUnreadBadge(
+            count: chiefUnread.count,
+            preview: chiefUnread.preview,
+            colorScheme: appearance.chromeColorScheme,
+            onOpen: { ChiefPanelController.shared.show(activate: true) }
+        )
     }
 
     private func pageBar(pageSet: FleetCanvasPageSet) -> some View {

@@ -538,6 +538,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */; };
 		C61D393B75C0B598A5DEDEE6 /* Chief/ChiefSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */; };
 		D7845B7E11D362E3EA6AB024 /* Chief/ChiefTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */; };
+		B78C2CD221E8ED65FF84AFFA /* Chief/ChiefUnreadIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 844062727E2DD20F7E9E30CF /* Chief/ChiefUnreadIndicator.swift */; };
 		BBB051953B573A8105E34D8A /* ChiefDispatchPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B72A33DA3B46DF08108A6DB /* ChiefDispatchPlan.swift */; };
 		8206FD5130D7AFF2E38C56F4 /* ChiefPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD4D6FF36D173B70EF681804 /* ChiefPlacementTests.swift */; };
 		F3000000A1B2C3D4E5F60718 /* CJKIMEInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3000001A1B2C3D4E5F60718 /* CJKIMEInputTests.swift */; };
@@ -3494,6 +3495,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefService.swift; sourceTree = "<group>"; };
 		E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefSettings.swift; sourceTree = "<group>"; };
 		D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefTranscript.swift; sourceTree = "<group>"; };
+		844062727E2DD20F7E9E30CF /* Chief/ChiefUnreadIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefUnreadIndicator.swift; sourceTree = "<group>"; };
 		2B72A33DA3B46DF08108A6DB /* ChiefDispatchPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChiefDispatchPlan.swift; sourceTree = "<group>"; };
 		BD4D6FF36D173B70EF681804 /* ChiefPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChiefPlacementTests.swift; sourceTree = "<group>"; };
 		F3000001A1B2C3D4E5F60718 /* CJKIMEInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CJKIMEInputTests.swift; sourceTree = "<group>"; };
@@ -6971,6 +6973,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */,
 				B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */,
 				C1C9D24E1ED4EB35646C1606 /* Chief/ChiefChoiceButtons.swift */,
+				844062727E2DD20F7E9E30CF /* Chief/ChiefUnreadIndicator.swift */,
 				E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */,
 				4A4698A4742AE123387E04B9 /* TerminalController+Chief.swift */,
 				3D4DD8650FBA4C050806312D /* DeviceBridgeWindow.swift */,
@@ -9647,6 +9650,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */,
 				C61D393B75C0B598A5DEDEE6 /* Chief/ChiefSettings.swift in Sources */,
 				D7845B7E11D362E3EA6AB024 /* Chief/ChiefTranscript.swift in Sources */,
+				B78C2CD221E8ED65FF84AFFA /* Chief/ChiefUnreadIndicator.swift in Sources */,
 				C7A533000000000000000002 /* ClaudeSessionCanonicalizationContext.swift in Sources */,
 				A9F200000000000000000015 /* ClaudeStreamJSONAccumulator.swift in Sources */,
 				C46790000000000000000003 /* CLIForwardingLaunchRouter.swift in Sources */,

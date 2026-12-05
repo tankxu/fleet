@@ -161,6 +161,18 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
 
     // MARK: NSWindowDelegate
 
+    /// Unread counting and the board's Chief badge follow whether the window
+    /// is really on screen, not just whether ``show`` or ``hide`` ran last: the
+    /// system also hides it (Fleet deactivated while unpinned, another Space,
+    /// a restore that never reached the screen).
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        guard let panel else { return }
+        let onScreen = panel.isVisible && panel.occlusionState.contains(.visible)
+        if ChiefService.shared.isVisible != onScreen {
+            ChiefService.shared.isVisible = onScreen
+        }
+    }
+
     func windowDidMove(_ notification: Notification) {
         recordUserFrame()
     }
