@@ -149,7 +149,15 @@ right now.
 ```
 
 Tailscale addresses come first (they work at home and away), then private LAN
-and WireGuard addresses. The list changes when the Mac changes networks or its
+and WireGuard addresses, then the Mac's Bonjour name (`<name>.local`, which
+keeps resolving after a DHCP change). The pairing QR's `l=` items follow the
+same order. The order is a preference, not a reachability promise: a
+Tailscale address on a device whose Tailscale is off, or a home LAN address
+away from home, usually drops packets until the connect timeout instead of
+failing fast. Fleet for iPhone therefore probes every address with a short
+TCP connect before dialing and dials the ones that answer first; a device
+that dials strictly in order should at least keep its connect timeout short.
+The list changes when the Mac changes networks or its
 DHCP lease changes, so after each signed status a device should put these
 ahead of its saved addresses instead of dialing the QR's addresses forever
 (keeping a recent previous address or two as a fallback helps a device that

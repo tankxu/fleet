@@ -1533,10 +1533,16 @@ final class MobileHostService {
         return tailscale + localNetworkEndpoints(port: listenerPort)
     }
 
-    /// The Mac's private LAN/WireGuard addresses on the live listener port.
+    /// The Mac's private LAN/WireGuard addresses on the live listener port,
+    /// then its Bonjour `.local` name while it has a LAN address at all.
     nonisolated static func localNetworkEndpoints(port: Int?) -> [CmxManualPairingEntry] {
         guard let port else { return [] }
-        return MobileLocalNetworkAddresses().hosts().map { CmxManualPairingEntry(host: $0, port: port) }
+        let addresses = MobileLocalNetworkAddresses()
+        var hosts = addresses.hosts()
+        if !hosts.isEmpty, let bonjourHost = addresses.bonjourHost() {
+            hosts.append(bonjourHost)
+        }
+        return hosts.map { CmxManualPairingEntry(host: $0, port: port) }
     }
 
     private static func filteredRoutes(
