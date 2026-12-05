@@ -21,6 +21,8 @@ extension WorkspaceShellView {
             usesCompactStack ? compactNavigationPath.last : selectedWorkspaceID
         case .notifications:
             notificationNavigationPath.last
+        case .chief:
+            nil
         case .search:
             switch searchScope {
             case .workspaces:

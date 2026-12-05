@@ -254,7 +254,8 @@ struct WorkspaceShellView: View {
                 notificationUnreadCount: presentation.notificationUnreadCount,
                 taskComposerAction: usesCompactStack && !compactNavigationPath.isEmpty
                     ? nil
-                    : taskComposerAction
+                    : taskComposerAction,
+                chief: AnyView(ChiefChatView(store: store))
             ) {
                 workspaceTabContent(
                     canCreateWorkspaceForSelection: presentation.canCreateWorkspaceForSelection
@@ -924,7 +925,7 @@ struct WorkspaceShellView: View {
             if notificationNavigationPath.last != workspaceID {
                 notificationNavigationPath = [workspaceID]
             }
-        case .search:
+        case .chief, .search:
             break
         }
     }
@@ -989,6 +990,7 @@ struct WorkspaceShellView: View {
         switch tab {
         case .workspaces: .workspaces
         case .notifications: .notifications
+        case .chief: .chief
         case .search: .search
         }
     }
