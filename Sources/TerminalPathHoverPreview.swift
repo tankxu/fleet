@@ -149,6 +149,13 @@ final class TerminalPathHoverPreviewController {
         generation &+= 1
         hoverTask?.cancel()
         hoverTask = nil
+        hidePresentation()
+    }
+
+    /// Takes the underline and popover down but keeps a pending lookup: the
+    /// pointer may already rest on the next path of a list, and that lookup is
+    /// what shows its preview.
+    private func hidePresentation() {
         dismissTask?.cancel()
         dismissTask = nil
         active = nil
@@ -256,6 +263,8 @@ final class TerminalPathHoverPreviewController {
         // everything else keeps Ghostty's built-in link behavior.
         guard candidate.isImage || match.isWrapped,
               let current = hoveredCell, candidate.contains(current) else { return }
+        // The previous path's popover may still be in its grace period.
+        hidePresentation()
         active = candidate
         refreshUnderline()
         if let info { showPopover(info: info, active: candidate) }
@@ -291,12 +300,14 @@ final class TerminalPathHoverPreviewController {
         let anchorSpan = active.match.spans.first { span in
             hoveredCell.map { span.contains(row: $0.row - active.firstRow, column: $0.column) } ?? false
         } ?? active.match.spans[0]
-        let anchor = active.grid.rect(
+        // On the hovered row, but as wide as the whole path, so a popover beside
+        // it never covers a longer row of the same wrapped path.
+        let spanRect = active.grid.rect(
             row: anchorSpan.row + active.firstRow,
-            startColumn: anchorSpan.startColumn,
-            endColumn: anchorSpan.endColumn
+            startColumn: active.match.spans.map(\.startColumn).min() ?? anchorSpan.startColumn,
+            endColumn: active.match.spans.map(\.endColumn).max() ?? anchorSpan.endColumn
         ).intersection(hostView.bounds)
-        guard !anchor.isNull, !anchor.isEmpty else { return }
+        guard !spanRect.isNull, !spanRect.isEmpty else { return }
 
         let content = TerminalImagePreviewPopoverViewController(
             info: info,
@@ -314,7 +325,30 @@ final class TerminalPathHoverPreviewController {
         popover.contentViewController = content
         self.popover?.close()
         self.popover = popover
-        popover.show(relativeTo: anchor, of: hostView, preferredEdge: .maxY)
+        let placement = Self.popoverPlacement(for: spanRect, in: hostView, contentSize: content.view.fittingSize)
+        popover.show(relativeTo: placement.anchor, of: hostView, preferredEdge: placement.edge)
+    }
+
+    /// Beside the path when the screen has room, else above it. A popover
+    /// above or below would cover the neighbouring rows, which is where the
+    /// next path of a list sits, and keep the pointer from reaching it.
+    private static func popoverPlacement(
+        for span: NSRect,
+        in view: NSView,
+        contentSize: NSSize
+    ) -> (anchor: NSRect, edge: NSRectEdge) {
+        guard let window = view.window, let screen = window.screen ?? NSScreen.main else { return (span, .maxY) }
+        let onScreen = window.convertToScreen(view.convert(span, to: nil))
+        let visible = screen.visibleFrame
+        // Popover chrome and arrow add a little to the content width.
+        let needed = contentSize.width + 24
+        if visible.maxX - onScreen.maxX >= needed {
+            return (NSRect(x: span.maxX, y: span.minY, width: 1, height: span.height), .maxX)
+        }
+        if onScreen.minX - visible.minX >= needed {
+            return (NSRect(x: span.minX - 1, y: span.minY, width: 1, height: span.height), .minX)
+        }
+        return (span, .maxY)
     }
 
     private func perform(_ action: () -> Void) {
@@ -337,7 +371,7 @@ final class TerminalPathHoverPreviewController {
         if popover != nil {
             scheduleDismiss()
         } else {
-            dismiss()
+            hidePresentation()
         }
     }
 
@@ -349,7 +383,7 @@ final class TerminalPathHoverPreviewController {
             self.dismissTask = nil
             if self.popoverPointerInside { return }
             if let cell = self.hoveredCell, let active = self.active, active.contains(cell) { return }
-            self.dismiss()
+            self.hidePresentation()
         }
     }
 
