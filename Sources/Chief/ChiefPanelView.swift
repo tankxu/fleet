@@ -76,7 +76,8 @@ struct ChiefPanelView: View {
         let actions = ChiefRowActions(
             answer: { [weak service] id, choice in service?.answer(id, choice: choice) },
             show: { [weak controller] workspaceID in controller?.showWorkspace(workspaceID) },
-            forget: { [weak service] id in service?.forgetFact(entryID: id) }
+            forget: { [weak service] id in service?.forgetFact(entryID: id) },
+            choose: { [weak service] id, option in service?.choose(entryID: id, option: option) }
         )
         return ScrollViewReader { proxy in
             ScrollView {
@@ -84,8 +85,10 @@ struct ChiefPanelView: View {
                     if service.entries.isEmpty, service.draft.isEmpty {
                         ChiefEmptyState()
                     }
-                    ForEach(service.entries) { entry in
-                        ChiefRow(entry: entry, actions: actions)
+                    // Choice buttons close once the user has written anything after them.
+                    let lastUserIndex = service.entries.lastIndex { $0.kind == .user } ?? -1
+                    ForEach(Array(service.entries.enumerated()), id: \.element.id) { index, entry in
+                        ChiefRow(entry: entry, isAnswered: index < lastUserIndex, actions: actions)
                             .id(entry.id)
                     }
                     if service.isRunning {
@@ -155,6 +158,7 @@ struct ChiefRowActions {
     var answer: (UUID, String) -> Void
     var show: (String) -> Void
     var forget: (UUID) -> Void
+    var choose: (UUID, String) -> Void
 }
 
 private struct ChiefEmptyState: View {
@@ -189,6 +193,8 @@ private struct ChiefEmptyState: View {
 /// One chat row (a value: the entry and the actions it may take).
 private struct ChiefRow: View {
     let entry: ChiefEntry
+    /// A later user message exists, so this reply's choice buttons are closed.
+    let isAnswered: Bool
     let actions: ChiefRowActions
 
     var body: some View {
@@ -209,9 +215,20 @@ private struct ChiefRow: View {
                 }
             }
         case .chief:
+            let parsed = ChiefChoices.parse(entry.text)
             VStack(alignment: .leading, spacing: 8) {
-                ChiefMessageText(text: entry.text)
-                ChiefInlineImages(text: entry.text)
+                if !parsed.body.isEmpty {
+                    ChiefMessageText(text: parsed.body)
+                }
+                ChiefInlineImages(text: parsed.body)
+                if !parsed.options.isEmpty {
+                    ChiefChoiceButtons(
+                        options: parsed.options,
+                        chosen: entry.choice,
+                        isClosed: isAnswered,
+                        choose: { option in actions.choose(entry.id, option) }
+                    )
+                }
             }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
@@ -302,7 +319,8 @@ private struct ChiefDraftRow: View {
                     .font(ChiefType.body)
                     .foregroundStyle(.secondary)
             } else {
-                ChiefMessageText(text: text)
+                // A ```choices block turns into buttons once the reply lands.
+                ChiefMessageText(text: ChiefChoices.parse(text).body)
             }
         }
         .padding(.horizontal, 12)

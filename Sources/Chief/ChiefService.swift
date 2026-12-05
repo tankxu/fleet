@@ -386,6 +386,15 @@ final class ChiefService: ObservableObject {
     }
 
     /// Undo of a memory row.
+    /// The user picked one of a reply's choice buttons: remember which, so the
+    /// buttons show it, and send its text as the user's next message.
+    func choose(entryID: UUID, option: String) {
+        guard let index = entries.firstIndex(where: { $0.id == entryID }),
+              entries[index].kind == .chief, entries[index].choice == nil else { return }
+        entries[index].choice = option
+        send(option)
+    }
+
     func forgetFact(entryID: UUID) {
         guard let index = entries.firstIndex(where: { $0.id == entryID }), let id = entries[index].detail else { return }
         _ = try? memory.forget(id)

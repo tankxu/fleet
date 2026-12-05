@@ -81,6 +81,14 @@ import Testing
         #expect(!prompt.contains("cmux vm"))
     }
 
+    @Test func promptTeachesTheChoicesBlockTheChatParses() throws {
+        let prompt = FleetChiefPrompt(context: FleetChiefPromptContext()).build()
+        let start = try #require(prompt.range(of: "Open the fix in"))
+        let example = String(prompt[start.lowerBound...].prefix(120))
+        let parsed = ChiefChoices.parse(example.components(separatedBy: "\n").prefix(5).joined(separator: "\n"))
+        #expect(parsed.options == ["Claude", "Codex"])
+    }
+
     @Test func theDispatchExamplePassesThePolicy() {
         #expect(ChiefToolPolicy.autoAllowsCommand(FleetChiefPrompt.dispatchExample, home: "/Users/me"))
     }

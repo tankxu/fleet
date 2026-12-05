@@ -32,6 +32,8 @@ struct ChiefEntry: Identifiable, Codable, Equatable {
     var options: [String]?
     /// The workspace an event or report is about (UUID string), for Show.
     var workspaceID: String?
+    /// The option the user picked from a reply's choice buttons.
+    var choice: String?
 }
 
 /// Chief's chat and host state on disk, under the Chief home's `state`
