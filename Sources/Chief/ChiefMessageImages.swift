@@ -371,8 +371,8 @@ final class ChiefImageViewerController: NSObject, NSWindowDelegate {
         panel.titlebarAppearsTransparent = true
         panel.titleVisibility = .hidden
         panel.isMovableByWindowBackground = true
-        // Above Chief's floating panel, which opened it.
-        panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+        // Above Chief's panel, which opened it, pinned or not.
+        panel.level = NSWindow.Level(rawValue: ChiefPanelController.pinnedLevel.rawValue + 1)
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]

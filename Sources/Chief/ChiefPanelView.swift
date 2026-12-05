@@ -10,6 +10,7 @@ struct ChiefPanelView: View {
     @State private var text = ""
     @State private var composerHeight = ChiefComposer.minHeight
     @State private var showsSettings = false
+    @AppStorage(ChiefSettings.pinnedKey) private var pinned = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,6 +44,13 @@ struct ChiefPanelView: View {
             ChiefHeaderButton(symbol: "square.and.pencil",
                               help: String(localized: "chief.button.newChat", defaultValue: "New Chat")) {
                 service.newConversation()
+            }
+            ChiefHeaderButton(symbol: pinned ? "pin.fill" : "pin",
+                              help: pinned
+                                  ? String(localized: "chief.button.unpin", defaultValue: "Unpin (stop staying in front)")
+                                  : String(localized: "chief.button.pin", defaultValue: "Pin (stay in front of every app and Space)"),
+                              isOn: pinned) {
+                controller.setPinned(!pinned)
             }
             ChiefHeaderButton(symbol: "gearshape",
                               help: String(localized: "chief.button.settings", defaultValue: "Chief Settings")) {
@@ -514,6 +522,8 @@ private struct ChiefStar: Shape {
 private struct ChiefHeaderButton: View {
     let symbol: String
     let help: String
+    /// A toggle that is on draws in the accent color on a tinted tile.
+    var isOn = false
     let action: () -> Void
     @State private var hovering = false
 
@@ -521,14 +531,19 @@ private struct ChiefHeaderButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(hovering ? .primary : .secondary)
+                .foregroundStyle(isOn ? AnyShapeStyle(cmuxAccentColor()) : AnyShapeStyle(hovering ? .primary : .secondary))
                 .frame(width: 28, height: 28)
-                .background(Color.primary.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(
+                    isOn ? cmuxAccentColor().opacity(hovering ? 0.22 : 0.15) : Color.primary.opacity(hovering ? 0.08 : 0),
+                    in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(help)
+        .accessibilityLabel(help)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

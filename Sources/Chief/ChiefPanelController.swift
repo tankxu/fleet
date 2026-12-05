@@ -101,11 +101,9 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.isMovableByWindowBackground = true
-        panel.level = .floating
-        panel.hidesOnDeactivate = true
         panel.isReleasedWhenClosed = false
         panel.becomesKeyOnlyIfNeeded = false
-        panel.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        Self.applyPinState(ChiefSettings.pinned, to: panel)
         panel.minSize = Self.minimumSize
         panel.animationBehavior = .utilityWindow
         panel.delegate = self
@@ -133,6 +131,33 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
         let area = NSApp.mainWindow?.frame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         return NSRect(x: area.maxX - size.width - 20, y: area.minY + 20, width: size.width, height: size.height)
     }
+
+    // MARK: Pin
+
+    /// Pins or unpins the window and remembers the choice across launches.
+    func setPinned(_ pinned: Bool) {
+        UserDefaults.standard.set(pinned, forKey: ChiefSettings.pinnedKey)
+        guard let panel else { return }
+        Self.applyPinState(pinned, to: panel)
+        if pinned, panel.isVisible { panel.orderFrontRegardless() }
+    }
+
+    /// Unpinned, the window floats over Fleet only: it hides when Fleet is not
+    /// the active app and follows the user to the active Space. Pinned, it
+    /// stays in front everywhere: it survives Fleet being hidden (`canHide`) or
+    /// deactivated, shows on every Space and over full-screen apps, and sits
+    /// still during Mission Control.
+    static func applyPinState(_ pinned: Bool, to panel: NSWindow) {
+        panel.level = pinned ? pinnedLevel : .floating
+        panel.hidesOnDeactivate = !pinned
+        panel.canHide = !pinned
+        panel.collectionBehavior = pinned
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            : [.fullScreenAuxiliary, .moveToActiveSpace]
+    }
+
+    /// Above other apps' floating panels; the image viewer Chief opens sits one higher.
+    nonisolated static let pinnedLevel = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
 
     // MARK: NSWindowDelegate
 
@@ -257,6 +282,20 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
 
 #if DEBUG
     var debugFrame: NSRect { panel?.frame ?? .zero }
+
+    var debugPinState: [String: Any] {
+        [
+            "pinned": ChiefSettings.pinned,
+            "visible": panel?.isVisible ?? false,
+            "on_active_space": panel?.isOnActiveSpace ?? false,
+            "level": panel?.level.rawValue ?? NSNull(),
+            "hides_on_deactivate": panel?.hidesOnDeactivate ?? NSNull(),
+            "can_hide": panel?.canHide ?? NSNull(),
+            "joins_all_spaces": panel?.collectionBehavior.contains(.canJoinAllSpaces) ?? false,
+            "full_screen_auxiliary": panel?.collectionBehavior.contains(.fullScreenAuxiliary) ?? false,
+            "window_number": panel?.windowNumber ?? NSNull(),
+        ]
+    }
 
     func debugSnapshotPNG() -> Data? {
         guard let view = panel?.contentView, panel?.isVisible == true else { return nil }

@@ -23,6 +23,9 @@ enum ChiefSettings {
     static let frameKey = "chief.panelFrame"
     /// Whether the window was open when the app quit.
     static let wasOpenKey = "chief.wasOpen"
+    /// The window stays in front of everything: other apps, every Space,
+    /// full-screen apps, and Fleet itself hidden or deactivated.
+    static let pinnedKey = "chief.pinned"
 
     static let defaultProjectRoots = "~/LocalDev"
 
@@ -36,6 +39,7 @@ enum ChiefSettings {
             globalHotkeyKey: true,
             projectRootsKey: defaultProjectRoots,
             autoBriefKey: true,
+            pinnedKey: false,
         ])
     }
 
@@ -46,6 +50,7 @@ enum ChiefSettings {
     static var autoAvoid: Bool { UserDefaults.standard.bool(forKey: autoAvoidKey) }
     static var globalHotkey: Bool { UserDefaults.standard.bool(forKey: globalHotkeyKey) }
     static var autoBrief: Bool { UserDefaults.standard.bool(forKey: autoBriefKey) }
+    static var pinned: Bool { UserDefaults.standard.bool(forKey: pinnedKey) }
 
     /// The project roots as absolute, standardized paths.
     static var projectRoots: [String] {
