@@ -1,0 +1,154 @@
+name: Fleet iOS app
+
+# Builds Fleet for iPhone (com.tankxu.fleet.ios, Release, team S5R32HP6LZ) and
+# uploads a development-signed .ipa for devicectl installs.
+#
+# Same split as fleet-macos.yml: `build` compiles offline with no secrets;
+# `sign` gets only the built bundle plus the certificate and profile.
+#
+# Install the result locally with scripts/fleet-ci/install-latest.sh --ios.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - ci/cloud-build
+      - feat/fleet-no-accounts
+      - feat/fleet-device-bridge
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "web/**"
+      - "Sources/**"
+      - "Native/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLEET_XCODE_APP: ${{ vars.FLEET_XCODE_APP }}
+
+jobs:
+  build:
+    runs-on: ${{ vars.FLEET_MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/fleet-setup
+
+      - name: Cache Swift packages
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: .spm-cache-ios
+          key: fleet-spm-ios-${{ hashFiles('ios/cmux.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: fleet-spm-ios-
+
+      - name: Resolve Swift packages (online)
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/sanitize-xcode-source-packages-cache.py .spm-cache-ios
+          xcodebuild -resolvePackageDependencies \
+            -workspace ios/cmux.xcworkspace -scheme cmux-ios \
+            -clonedSourcePackagesDirPath .spm-cache-ios
+
+      - name: Build Fleet for iPhone (offline, unsigned)
+        run: |
+          set -euo pipefail
+          ./scripts/fleet-ci/offline.sh xcodebuild \
+            -workspace ios/cmux.xcworkspace -scheme cmux-ios -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            -clonedSourcePackagesDirPath .spm-cache-ios \
+            -disableAutomaticPackageResolution \
+            -skipMacroValidation -skipPackagePluginValidation \
+            DEVELOPMENT_TEAM=S5R32HP6LZ \
+            PRODUCT_BUNDLE_IDENTIFIER=com.tankxu.fleet.ios \
+            CMUX_GIT_SHA="${GITHUB_SHA::9}" \
+            EXCLUDED_SOURCE_FILE_NAMES=Info.plist \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned app
+        run: |
+          set -euo pipefail
+          APP=build/ios/Build/Products/Release-iphoneos/cmux.app
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+          [[ "$BUNDLE_ID" == com.tankxu.fleet.ios ]] || { echo "unexpected bundle id $BUNDLE_ID" >&2; exit 1; }
+          tar -C "$(dirname "$APP")" -cf Fleet-ios-unsigned.tar cmux.app
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Fleet-ios-unsigned
+          path: Fleet-ios-unsigned.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ${{ vars.FLEET_MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 20
+    env:
+      HAS_SIGNING: ${{ secrets.FLEET_SIGNING_CERT_P12_BASE64 != '' && secrets.FLEET_IOS_PROFILE_BASE64 != '' }}
+    steps:
+      - name: Skip without signing secrets
+        if: env.HAS_SIGNING != 'true'
+        run: |
+          echo "::warning::FLEET_SIGNING_CERT_P12_BASE64 / FLEET_IOS_PROFILE_BASE64 are not set; only the unsigned build (Fleet-ios-unsigned, kept 1 day) is available and it cannot be installed on a device."
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        if: env.HAS_SIGNING == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/fleet-ci
+            scripts/apple-developer-id-certs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: env.HAS_SIGNING == 'true'
+        with:
+          name: Fleet-ios-unsigned
+
+      - name: Import signing certificate and profile
+        if: env.HAS_SIGNING == 'true'
+        env:
+          FLEET_SIGNING_CERT_P12_BASE64: ${{ secrets.FLEET_SIGNING_CERT_P12_BASE64 }}
+          FLEET_SIGNING_CERT_PASSWORD: ${{ secrets.FLEET_SIGNING_CERT_PASSWORD }}
+          FLEET_IOS_PROFILE_BASE64: ${{ secrets.FLEET_IOS_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          ./scripts/fleet-ci/import-signing-cert.sh
+          umask 077
+          printf '%s' "$FLEET_IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/fleet-ios.mobileprovision"
+
+      - name: Sign and package .ipa
+        if: env.HAS_SIGNING == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          tar -C out -xf Fleet-ios-unsigned.tar
+          ./scripts/fleet-ci/sign-ios-app.sh out/cmux.app "$RUNNER_TEMP/fleet-ios.mobileprovision" Fleet-ios.ipa
+          printf '%s\n' "${GITHUB_SHA}" > build-sha.txt
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: env.HAS_SIGNING == 'true'
+        with:
+          name: Fleet-ios
+          path: |
+            Fleet-ios.ipa
+            build-sha.txt
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Delete signing keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: ./scripts/fleet-ci/delete-signing-keychain.sh
