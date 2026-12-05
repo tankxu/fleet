@@ -459,6 +459,23 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         await routePinger.ping(route)
     }
 
+    /// `routes` with the ones that answer a TCP probe right now first (see
+    /// ``CmxRouteReachabilityRanker``). One pairing QR carries every address
+    /// the Mac has (Tailscale, LAN, Bonjour), and which of them work depends
+    /// on the network the phone is on; this is where the phone picks. Routes
+    /// are only reordered, never dropped. A preview store without a runtime
+    /// dials nothing and skips the probe.
+    func reachabilityRankedRoutes(_ routes: [CmxAttachRoute]) async -> [CmxAttachRoute] {
+        guard runtime != nil, CmxRouteReachabilityRanker.canRank(routes) else { return routes }
+        let ranked = await CmxRouteReachabilityRanker(pinger: routePinger).rank(routes)
+        if ranked.first?.id != routes.first?.id, let first = ranked.first {
+            mobileShellLog.info(
+                "route probe preferred kind=\(first.kind.rawValue, privacy: .public) id=\(first.id, privacy: .public) over id=\(routes.first?.id ?? "", privacy: .public)"
+            )
+        }
+        return ranked
+    }
+
     /// Device-local collapse state for workspace groups (per-device UI preference:
     /// collapsing on the phone must not collapse on the Mac). Seeded once from the
     /// Mac, then phone-owned. `@ObservationIgnored` (views read `workspaceGroups`);
@@ -8814,12 +8831,23 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         terminalInputRPCPipeline.clear()
         resumeRawTerminalInputDrainWaiters()
         let supportedKinds = runtime?.supportedRouteKinds ?? []
-        let supportedRoutes = supportedRoutes(
+        let priorityOrderedRoutes = supportedRoutes(
             for: ticket,
             supportedKinds: supportedKinds,
             legacyTailscaleRoutes: legacyTailscaleRoutes,
             userTailscalePairingAuthorizations: userTailscalePairingAuthorizations
         )
+        // The routes are dialed one at a time and a black-holed address only
+        // fails at the connect timeout, so dial what answers now first.
+        // A single endpoint (an Iroh peer, one address) has nothing to rank
+        // and keeps the connect path free of an extra suspension point.
+        let supportedRoutes: [CmxAttachRoute]
+        if runtime != nil, CmxRouteReachabilityRanker.canRank(priorityOrderedRoutes) {
+            supportedRoutes = await reachabilityRankedRoutes(priorityOrderedRoutes)
+            guard isConnectCurrent() else { return nil }
+        } else {
+            supportedRoutes = priorityOrderedRoutes
+        }
         guard let firstRoute = supportedRoutes.first else {
             // No route kind this build can dial: set the specific category;
             // the caller records the matching analytics reason from it.

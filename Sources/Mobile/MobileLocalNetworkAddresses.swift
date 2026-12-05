@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import SystemConfiguration
 
 /// The Mac's private IPv4 addresses on non-Tailscale interfaces (LAN,
 /// WireGuard), advertised in the pairing QR as `l=` endpoints for devices that
@@ -38,6 +39,32 @@ struct MobileLocalNetworkAddresses {
             }
         }
         return hosts
+    }
+
+    /// The Mac's Bonjour name (`<LocalHostName>.local`), or `nil` when it has
+    /// none or the name needs escaping in a pairing URL.
+    ///
+    /// Advertised after the numeric addresses: it keeps resolving when DHCP
+    /// hands the Mac a new LAN address while the phone is away, so a paired
+    /// phone can still find the Mac on the LAN without rescanning. The phone
+    /// resolves it inside its time-boxed route probe and connect, never with
+    /// a blocking lookup.
+    func bonjourHost() -> String? {
+        guard let name = SCDynamicStoreCopyLocalHostName(nil) as String? else { return nil }
+        return Self.bonjourHost(localHostName: name)
+    }
+
+    /// `<localHostName>.local` when `localHostName` is a plain DNS label.
+    static func bonjourHost(localHostName: String) -> String? {
+        let label = localHostName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !label.isEmpty, label.utf8.count <= 63,
+              label.utf8.allSatisfy({ byte in
+                  (48...57).contains(byte) || (65...90).contains(byte)
+                      || (97...122).contains(byte) || byte == UInt8(ascii: "-")
+              }) else {
+            return nil
+        }
+        return "\(label).local"
     }
 
     /// Whether `name` is a host-side virtual machine network (UTM and

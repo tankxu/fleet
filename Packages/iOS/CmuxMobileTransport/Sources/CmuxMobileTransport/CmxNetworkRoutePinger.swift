@@ -27,14 +27,29 @@ public struct CmxNetworkRoutePinger: CmxRoutePinging {
     ) async -> CmxRoutePingResult {
         let transport: any CmxByteTransport
         do {
-            let request = CmxByteTransportRequest(
-                route: route,
-                expectedPeerDeviceID: nil,
-                authorizationMode: .stackBearer
-            )
-            var factory = transportFactory
-            factory.connectTimeoutNanoseconds = max(1, timeoutNanoseconds)
-            transport = try factory.makeTransport(for: request)
+            switch (route.kind, route.endpoint) {
+            case let (.tailscale, .hostPort(host, port)), let (.lan, .hostPort(host, port)):
+                // A bare TCP connect that is closed before any byte is sent
+                // carries no credential, so it needs no authorization intent;
+                // the sealed channel or the Tailscale grant still gates the
+                // real dial. This is what lets the phone tell which of a Mac's
+                // addresses answer on the current network.
+                try route.validate()
+                transport = try CmxNetworkByteTransport(
+                    host: host,
+                    port: port,
+                    connectTimeoutNanoseconds: max(1, timeoutNanoseconds)
+                )
+            default:
+                let request = CmxByteTransportRequest(
+                    route: route,
+                    expectedPeerDeviceID: nil,
+                    authorizationMode: .stackBearer
+                )
+                var factory = transportFactory
+                factory.connectTimeoutNanoseconds = max(1, timeoutNanoseconds)
+                transport = try factory.makeTransport(for: request)
+            }
         } catch {
             // Empty host, bad port, unsupported endpoint, or unavailable
             // Raw Tailscale TCP cannot prove peer identity before bearer use.

@@ -161,6 +161,15 @@ struct MobilePairingConnectionTransitionTests {
         }
     }
 
+    @Test("The Bonjour name is advertised only when it is a plain DNS label")
+    func bonjourHostName() {
+        #expect(MobileLocalNetworkAddresses.bonjourHost(localHostName: "MBP") == "MBP.local")
+        #expect(MobileLocalNetworkAddresses.bonjourHost(localHostName: "Tanks-MacBook-Pro") == "Tanks-MacBook-Pro.local")
+        for name in ["", "  ", "Tank's Mac", "mac.local", "名字", String(repeating: "a", count: 64)] {
+            #expect(MobileLocalNetworkAddresses.bonjourHost(localHostName: name) == nil, "\(name)")
+        }
+    }
+
     @Test("Virtual machine bridges are not advertised as local-network endpoints")
     func virtualMachineInterfacesAreSkipped() {
         for name in ["bridge100", "bridge101", "vmnet1", "vmnet8", "vnic0"] {
