@@ -183,6 +183,19 @@ struct MobilePrimaryTabScaffold<
 
     @TabContentBuilder<MobilePrimaryTab>
     private var primaryTabs: some TabContent<MobilePrimaryTab> {
+        // Fleet's Chief is the first destination.
+        if let chief {
+            Tab(value: MobilePrimaryTab.chief) {
+                chief
+            } label: {
+                Label(
+                    L10n.string("mobile.tabs.chief", defaultValue: "Chief"),
+                    systemImage: "sparkles"
+                )
+                .accessibilityIdentifier("MobilePrimaryTabChief")
+            }
+        }
+
         Tab(value: MobilePrimaryTab.workspaces) {
             workspaces
         } label: {
@@ -203,18 +216,6 @@ struct MobilePrimaryTabScaffold<
             .accessibilityIdentifier("MobilePrimaryTabNotifications")
         }
         .badge(notificationUnreadCount)
-
-        if let chief {
-            Tab(value: MobilePrimaryTab.chief) {
-                chief
-            } label: {
-                Label(
-                    L10n.string("mobile.tabs.chief", defaultValue: "Chief"),
-                    systemImage: "sparkles"
-                )
-                .accessibilityIdentifier("MobilePrimaryTabChief")
-            }
-        }
     }
 }
 

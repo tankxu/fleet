@@ -171,7 +171,8 @@ struct WorkspaceShellView: View {
     @State var compactNavigationPath: [MobileWorkspacePreview.ID] = []
     @State var pendingCompactCreateNavigationWorkspaceIDs: Set<MobileWorkspacePreview.ID>?
     #if os(iOS)
-    @State private var selectedPrimaryTab: MobilePrimaryTab = .workspaces
+    /// Fleet opens on Chief, its first tab.
+    @State private var selectedPrimaryTab: MobilePrimaryTab = .chief
     @State private var notificationNavigationPath: [MobileWorkspacePreview.ID] = []
     @State private var notificationSearchNavigationPath: [MobileWorkspacePreview.ID] = []
     @State private var workspaceSearchNavigationPath: [MobileWorkspacePreview.ID] = []
