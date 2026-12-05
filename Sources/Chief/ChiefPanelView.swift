@@ -188,17 +188,23 @@ private struct ChiefRow: View {
         case .user:
             HStack {
                 Spacer(minLength: 40)
-                Text(entry.text)
-                    .font(ChiefType.body)
-                    .lineSpacing(ChiefType.lineSpacing)
-                    .textSelection(.enabled)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color.accentColor.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .foregroundStyle(.white)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(entry.text)
+                        .font(ChiefType.body)
+                        .lineSpacing(ChiefType.lineSpacing)
+                        .textSelection(.enabled)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color.accentColor.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .foregroundStyle(.white)
+                    ChiefInlineImages(text: entry.text)
+                }
             }
         case .chief:
-            ChiefMessageText(text: entry.text)
+            VStack(alignment: .leading, spacing: 8) {
+                ChiefMessageText(text: entry.text)
+                ChiefInlineImages(text: entry.text)
+            }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
                 .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -217,6 +223,8 @@ private struct ChiefRow: View {
                 Text(entry.text)
                     .font(ChiefType.body)
                     .textSelection(.enabled)
+                ChiefInlineImages(text: entry.text)
+                    .padding(.top, 5)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
@@ -241,6 +249,18 @@ private struct ChiefRow: View {
                 .font(ChiefType.body)
                 .foregroundStyle(.red)
                 .textSelection(.enabled)
+        }
+    }
+}
+
+/// The images a message's text mentions (local paths, image URLs), as thumbnails.
+private struct ChiefInlineImages: View {
+    let text: String
+
+    var body: some View {
+        let references = ChiefImageReferences.extract(from: text)
+        if !references.isEmpty {
+            ChiefMessageImages(references: references)
         }
     }
 }

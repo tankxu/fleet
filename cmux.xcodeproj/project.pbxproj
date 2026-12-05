@@ -531,6 +531,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		5079D936DE7D45C680DD3BF2 /* Chief/ChiefComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CE96705A05B4F32762D6786 /* Chief/ChiefComposer.swift */; };
 		6D737C85DBCF0C0EAD01BF9A /* Chief/ChiefFleetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */; };
 		E597CDB777CD454D0C5A2E24 /* Chief/ChiefGlobalHotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20FFCC80C6CF3DCA173F9E0C /* Chief/ChiefGlobalHotKey.swift */; };
+		26038857052C3FE16032DE69 /* Chief/ChiefMessageImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */; };
 		1EFAED8398EA96F9F42585C2 /* Chief/ChiefPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CB20FD76D367D919FC57DA /* Chief/ChiefPanelController.swift */; };
 		2FA7FEA39667CEC35315058B /* Chief/ChiefPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 456CD7FB83B37550E991CFD5 /* Chief/ChiefPanelView.swift */; };
 		541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */; };
@@ -2395,6 +2396,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		8777C0018777C0018777C001 /* TerminalController+DockControlTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8777C0028777C0028777C002 /* TerminalController+DockControlTopology.swift */; };
 		8672D0038672D0038672D003 /* TerminalController+FeedAcknowledgment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8672D0048672D0048672D004 /* TerminalController+FeedAcknowledgment.swift */; };
 		AF592D6EDE10205E7B434C4E /* TerminalController+FleetDebugClick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B69B1C5FEA8B908D484398B /* TerminalController+FleetDebugClick.swift */; };
+		E53B6C79D3779A5B21F44A9A /* TerminalController+FleetDebugHover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903BC0D2E0B2F3D2589CBA9F /* TerminalController+FleetDebugHover.swift */; };
 		A7C0F0020000000000000002 /* TerminalController+MobileAttachTicket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0F0020000000000000001 /* TerminalController+MobileAttachTicket.swift */; };
 		F2100000000000000000000E /* TerminalController+MobileBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1100000000000000000000E /* TerminalController+MobileBrowser.swift */; };
 		ACA7C4A7000000000000000D /* TerminalController+MobileChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA7C4A7000000000000000E /* TerminalController+MobileChat.swift */; };
@@ -2551,7 +2553,6 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		AA11BB22CC33DD44EE55F002 /* TerminalWindowPortalLayoutPassRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55F001 /* TerminalWindowPortalLayoutPassRefreshTests.swift */; };
 		C95BAC3D37A6111B487582DC /* TerminalWindowPortalLifecycleHiddenRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43DB195131CD53CCCCEEEB79 /* TerminalWindowPortalLifecycleHiddenRefreshTests.swift */; };
 		D86862000000000000000001 /* TerminalWorkingDirectoryResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D86862000000000000000002 /* TerminalWorkingDirectoryResolver.swift */; };
-		F1A7B0C0FFEE000000000003 /* TerminalWrappedPathFinderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A7B0C0FFEE000000000004 /* TerminalWrappedPathFinderTests.swift */; };
 		B7758A010000000000000001 /* TerminationWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7758A010000000000000002 /* TerminationWatchdog.swift */; };
 		B7758A030000000000000001 /* TerminationWatchdogAtomic.c in Sources */ = {isa = PBXBuildFile; fileRef = B7758A030000000000000002 /* TerminationWatchdogAtomic.c */; };
 		B7758A020000000000000001 /* TerminationWatchdogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7758A020000000000000002 /* TerminationWatchdogTests.swift */; };
@@ -3483,6 +3484,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		8CE96705A05B4F32762D6786 /* Chief/ChiefComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefComposer.swift; sourceTree = "<group>"; };
 		5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefFleetSnapshot.swift; sourceTree = "<group>"; };
 		20FFCC80C6CF3DCA173F9E0C /* Chief/ChiefGlobalHotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefGlobalHotKey.swift; sourceTree = "<group>"; };
+		B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefMessageImages.swift; sourceTree = "<group>"; };
 		E7CB20FD76D367D919FC57DA /* Chief/ChiefPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefPanelController.swift; sourceTree = "<group>"; };
 		456CD7FB83B37550E991CFD5 /* Chief/ChiefPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefPanelView.swift; sourceTree = "<group>"; };
 		E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefService.swift; sourceTree = "<group>"; };
@@ -5255,6 +5257,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		8777C0028777C0028777C002 /* TerminalController+DockControlTopology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+DockControlTopology.swift"; sourceTree = "<group>"; };
 		8672D0048672D0048672D004 /* TerminalController+FeedAcknowledgment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FeedAcknowledgment.swift"; sourceTree = "<group>"; };
 		5B69B1C5FEA8B908D484398B /* TerminalController+FleetDebugClick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FleetDebugClick.swift"; sourceTree = "<group>"; };
+		903BC0D2E0B2F3D2589CBA9F /* TerminalController+FleetDebugHover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FleetDebugHover.swift"; sourceTree = "<group>"; };
 		A7C0F0020000000000000001 /* TerminalController+MobileAttachTicket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileAttachTicket.swift"; sourceTree = "<group>"; };
 		F1100000000000000000000E /* TerminalController+MobileBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileBrowser.swift"; sourceTree = "<group>"; };
 		ACA7C4A7000000000000000E /* TerminalController+MobileChat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileChat.swift"; sourceTree = "<group>"; };
@@ -5410,7 +5413,6 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		AA11BB22CC33DD44EE55F001 /* TerminalWindowPortalLayoutPassRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalWindowPortalLayoutPassRefreshTests.swift; sourceTree = "<group>"; };
 		43DB195131CD53CCCCEEEB79 /* TerminalWindowPortalLifecycleHiddenRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalWindowPortalLifecycleHiddenRefreshTests.swift; sourceTree = "<group>"; };
 		D86862000000000000000002 /* TerminalWorkingDirectoryResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalWorkingDirectoryResolver.swift; sourceTree = "<group>"; };
-		F1A7B0C0FFEE000000000004 /* TerminalWrappedPathFinderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalWrappedPathFinderTests.swift; sourceTree = "<group>"; };
 		B7758A010000000000000002 /* TerminationWatchdog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminationWatchdog.swift; sourceTree = "<group>"; };
 		B7758A030000000000000002 /* TerminationWatchdogAtomic.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = TerminationWatchdogAtomic.c; sourceTree = "<group>"; };
 		B7758A040000000000000002 /* TerminationWatchdogAtomic.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TerminationWatchdogAtomic.h; sourceTree = "<group>"; };
@@ -6961,12 +6963,14 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */,
 				5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */,
 				D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */,
+				B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */,
 				E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */,
 				4A4698A4742AE123387E04B9 /* TerminalController+Chief.swift */,
 				3D4DD8650FBA4C050806312D /* DeviceBridgeWindow.swift */,
 				470F686949221EDD9B138D8C /* DeviceBridgeService.swift */,
 				345573A4E7743312C1813630 /* TerminalController+DeviceBridge.swift */,
 				5B69B1C5FEA8B908D484398B /* TerminalController+FleetDebugClick.swift */,
+				903BC0D2E0B2F3D2589CBA9F /* TerminalController+FleetDebugHover.swift */,
 				D1A70000000000000000000B /* TerminalController+WorkspaceCreateExecutionPreparation.swift */,
 				C0DE00000000000000000E90 /* TerminalController+WorkspaceCreateIdempotencyCache.swift */,
 				C0DE00000000000000000EA4 /* TerminalController+WorkspaceCreateIdempotencyDefaultsStore.swift */,
@@ -8437,7 +8441,6 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				C06552030000000000000002 /* TabManagerTitleUpdateStalenessTests.swift */,
 				C06552020000000000000002 /* TabManagerTitleUpdateTests.swift */,
 				42092CDB2109E250F7F2A76E /* TabManagerUnitTests.swift */,
-				F1A7B0C0FFEE000000000004 /* TerminalWrappedPathFinderTests.swift */,
 				BD4D6FF36D173B70EF681804 /* ChiefPlacementTests.swift */,
 				FCC8D3E10D190252E05A616B /* WorkspaceClickFocusTests.swift */,
 				9492CAFE0000000000000001 /* LastTerminalChildExitRecoveryTests.swift */,
@@ -9628,6 +9631,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				5079D936DE7D45C680DD3BF2 /* Chief/ChiefComposer.swift in Sources */,
 				6D737C85DBCF0C0EAD01BF9A /* Chief/ChiefFleetSnapshot.swift in Sources */,
 				E597CDB777CD454D0C5A2E24 /* Chief/ChiefGlobalHotKey.swift in Sources */,
+				26038857052C3FE16032DE69 /* Chief/ChiefMessageImages.swift in Sources */,
 				1EFAED8398EA96F9F42585C2 /* Chief/ChiefPanelController.swift in Sources */,
 				2FA7FEA39667CEC35315058B /* Chief/ChiefPanelView.swift in Sources */,
 				541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */,
@@ -10740,6 +10744,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				8777C0018777C0018777C001 /* TerminalController+DockControlTopology.swift in Sources */,
 				8672D0038672D0038672D003 /* TerminalController+FeedAcknowledgment.swift in Sources */,
 				AF592D6EDE10205E7B434C4E /* TerminalController+FleetDebugClick.swift in Sources */,
+				E53B6C79D3779A5B21F44A9A /* TerminalController+FleetDebugHover.swift in Sources */,
 				A7C0F0020000000000000002 /* TerminalController+MobileAttachTicket.swift in Sources */,
 				F2100000000000000000000E /* TerminalController+MobileBrowser.swift in Sources */,
 				ACA7C4A7000000000000000D /* TerminalController+MobileChat.swift in Sources */,
@@ -11968,7 +11973,6 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				B5EE1F85425A4223B017226C /* TerminalWindowPortalEngineDivergenceTests.swift in Sources */,
 				AA11BB22CC33DD44EE55F002 /* TerminalWindowPortalLayoutPassRefreshTests.swift in Sources */,
 				C95BAC3D37A6111B487582DC /* TerminalWindowPortalLifecycleHiddenRefreshTests.swift in Sources */,
-				F1A7B0C0FFEE000000000003 /* TerminalWrappedPathFinderTests.swift in Sources */,
 				B7758A020000000000000001 /* TerminationWatchdogTests.swift in Sources */,
 				C0DE86250000000000000001 /* TextBoxIMECompositionLayoutTests.swift in Sources */,
 				5330A0015330A0015330A001 /* TextBoxInlineAttachmentRenderingTests.swift in Sources */,

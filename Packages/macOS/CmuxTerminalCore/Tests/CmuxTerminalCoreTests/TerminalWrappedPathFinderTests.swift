@@ -121,6 +121,54 @@ struct TerminalWrappedPathFinderTests {
         #expect(Self.finder(existing: ["/tmp/a.png"]).findPath(rows: rows, row: 0, column: 3, cwd: nil) == nil)
     }
 
+    @Test("CJK text and full-width punctuation glued to a path are not part of it")
+    func separatesGluedCJKText() throws {
+        let finder = Self.finder(existing: ["/tmp/a.png", "/tmp/b.png"])
+        for (row, column) in [("截图已保存：/tmp/a.png，请查看", 15), ("保存到/tmp/a.png里", 10), ("file=/tmp/a.png", 8)] {
+            let match = try #require(finder.findPath(rows: [row], row: 0, column: column, cwd: nil), "\(row)")
+            #expect(match.path == "/tmp/a.png")
+        }
+        let glued = try #require(finder.findPath(rows: ["保存到/tmp/a.png里"], row: 0, column: 10, cwd: nil))
+        #expect(glued.spans == [TerminalWrappedPathSpan(row: 0, startColumn: 6, endColumn: 16)])
+    }
+
+    @Test("Each of several image paths in one output resolves on its own")
+    func resolvesEveryPathOfAList() throws {
+        let paths = ["/tmp/shots/one.png", "/tmp/shots/two.png", "/tmp/shots/three.png"]
+        let finder = Self.finder(existing: Set(paths))
+        let rows = [
+            "⏺ 截图：/tmp/shots/one.png、/tmp/shots/two.png",
+            "  - /tmp/shots/three.png",
+        ]
+        let first = try #require(finder.findPath(rows: rows, row: 0, column: 12, cwd: nil))
+        #expect(first.path == paths[0])
+        let second = try #require(finder.findPath(rows: rows, row: 0, column: 32, cwd: nil))
+        #expect(second.path == paths[1])
+        let third = try #require(finder.findPath(rows: rows, row: 1, column: 8, cwd: nil))
+        #expect(third.path == paths[2])
+        #expect(!first.isWrapped && !second.isWrapped && !third.isWrapped)
+    }
+
+    @Test("A path with spaces on one row resolves from any of its words")
+    func joinsSpacesWithinRow() throws {
+        let path = "/Users/me/Desktop/Screenshot 2026-12-05 at 10.00.00.png"
+        let finder = Self.finder(existing: [path])
+        let row = "Saved \(path) just now"
+        for column in [8, 36, 44, 52] {
+            let match = try #require(finder.findPath(rows: [row], row: 0, column: column, cwd: nil), "column \(column)")
+            #expect(match.path == path)
+            #expect(match.spans == [TerminalWrappedPathSpan(row: 0, startColumn: 6, endColumn: 6 + path.count)])
+        }
+        #expect(finder.findPath(rows: [row], row: 0, column: 1, cwd: nil) == nil)
+    }
+
+    @Test("A hovered token that exists alone wins over a space-joined reading")
+    func prefersTokenOverSpaceJoin() throws {
+        let finder = Self.finder(existing: ["/tmp/a.png", "/tmp/a.png /tmp/b.png"])
+        let match = try #require(finder.findPath(rows: ["/tmp/a.png /tmp/b.png"], row: 0, column: 3, cwd: nil))
+        #expect(match.path == "/tmp/a.png")
+    }
+
     @Test(
         "Image classification follows the file extension",
         arguments: [

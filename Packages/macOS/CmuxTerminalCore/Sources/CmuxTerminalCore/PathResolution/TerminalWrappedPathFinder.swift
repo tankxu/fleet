@@ -142,13 +142,32 @@ public struct TerminalWrappedPathFinder: Sendable {
         }
 
         for fragments in combinations {
-            let rawText = fragments.map(\.token.text).joined()
+            if let match = resolve(fragments, cwd: cwd) { return match }
+        }
+
+        // A path with spaces on one row ("…/Screenshot 2026-12-05 at 10.00.00.png").
+        // Tried only after every space-free reading failed, so a real file named
+        // by the hovered token alone always wins.
+        for token in tokenized[row].spaceJoinedTokens(around: anchorIndex, maximumNeighbors: Self.maximumSpaceJoinedNeighbors)
+        where token.text.contains("/") {
+            if let match = resolve([Fragment(row: row, token: token)], cwd: cwd) { return match }
+        }
+        return nil
+    }
+
+    /// How many same-row tokens on each side a path with spaces may span.
+    static let maximumSpaceJoinedNeighbors = 4
+
+    /// The first reading of `fragments` that names an existing file.
+    private func resolve(_ fragments: [Fragment], cwd: String?) -> TerminalWrappedPathMatch? {
+        for reading in Self.readings(of: fragments) {
+            let rawText = reading.map(\.token.text).joined()
             guard rawText.count <= Self.maximumPathLength else { continue }
             guard let path = resolver.resolveQuicklookPath(rawText, cwd: cwd) else { continue }
             return TerminalWrappedPathMatch(
                 rawText: rawText,
                 path: path,
-                spans: fragments.map {
+                spans: reading.map {
                     TerminalWrappedPathSpan(
                         row: $0.row,
                         startColumn: $0.token.startColumn,
@@ -158,6 +177,25 @@ public struct TerminalWrappedPathFinder: Sendable {
             )
         }
         return nil
+    }
+
+    /// `fragments` as written, then without text glued to the path's start
+    /// ("保存到/tmp/a.png", "file=/tmp/a.png"), its end ("/tmp/a.png里"), or both.
+    private static func readings(of fragments: [Fragment]) -> [[Fragment]] {
+        guard !fragments.isEmpty else { return [] }
+        let lastIndex = fragments.count - 1
+        func replacing(_ fragments: [Fragment], at index: Int, with token: TerminalRowTokens.Token?) -> [Fragment]? {
+            guard let token else { return nil }
+            var copy = fragments
+            copy[index] = Fragment(row: fragments[index].row, token: token)
+            return copy
+        }
+        let noPrefix = replacing(fragments, at: 0, with: fragments[0].token.droppingNonPathPrefix())
+        let noSuffix = replacing(fragments, at: lastIndex, with: fragments[lastIndex].token.droppingNonASCIISuffix())
+        let neither = noPrefix.flatMap {
+            replacing($0, at: lastIndex, with: $0[lastIndex].token.droppingNonASCIISuffix())
+        }
+        return [fragments] + [noPrefix, noSuffix, neither].compactMap { $0 }
     }
 
     private struct Fragment {
@@ -172,6 +210,39 @@ struct TerminalRowTokens {
         let text: String
         let startColumn: Int
         let endColumn: Int
+        /// Whether exactly one space separates this token from the previous one.
+        var followsSingleSpace = false
+
+        /// The token without a leading run that cannot belong to an absolute
+        /// path, when the rest starts one: "保存到/tmp/a.png" → "/tmp/a.png",
+        /// "file=/tmp/a.png" → "/tmp/a.png". A prefix ending in an ASCII
+        /// letter, digit, path punctuation ("dir/a.png"), or a space is kept.
+        func droppingNonPathPrefix() -> Token? {
+            let characters = Array(text)
+            guard let start = characters.indices.first(where: { index in
+                characters[index] == "/" ||
+                    (characters[index] == "~" && index + 1 < characters.count && characters[index + 1] == "/")
+            }), start > 0 else { return nil }
+            let last = characters[start - 1]
+            if last.isWhitespace || (last.isASCII && (last.isLetter || last.isNumber || "._-~/\\".contains(last))) {
+                return nil
+            }
+            let width = characters[..<start].reduce(0) { $0 + $1.terminalCellWidth }
+            return Token(text: String(characters[start...]), startColumn: startColumn + width, endColumn: endColumn)
+        }
+
+        /// The token without trailing non-ASCII text, such as CJK words or
+        /// full-width punctuation glued to the end of a path.
+        func droppingNonASCIISuffix() -> Token? {
+            var characters = Array(text)
+            var width = 0
+            while let last = characters.last, !last.isASCII {
+                width += last.terminalCellWidth
+                characters.removeLast()
+            }
+            guard width > 0, !characters.isEmpty else { return nil }
+            return Token(text: String(characters), startColumn: startColumn, endColumn: endColumn - width)
+        }
     }
 
     let tokens: [Token]
@@ -181,21 +252,49 @@ struct TerminalRowTokens {
         var current = ""
         var currentStart = 0
         var column = 0
+        var gap = ""
+        func finish(at column: Int) {
+            var token = Token(text: current, startColumn: currentStart, endColumn: column)
+            token.followsSingleSpace = !tokens.isEmpty && gap == " "
+            tokens.append(token)
+            current = ""
+            gap = ""
+        }
         for character in text {
             let width = character.terminalCellWidth
             if character.isTerminalPathTokenCharacter {
                 if current.isEmpty { currentStart = column }
                 current.append(character)
-            } else if !current.isEmpty {
-                tokens.append(Token(text: current, startColumn: currentStart, endColumn: column))
-                current = ""
+            } else {
+                if !current.isEmpty { finish(at: column) }
+                gap.append(character)
             }
             column += width
         }
-        if !current.isEmpty {
-            tokens.append(Token(text: current, startColumn: currentStart, endColumn: column))
-        }
+        if !current.isEmpty { finish(at: column) }
         self.tokens = tokens
+    }
+
+    /// Tokens made by joining the token at `index` with up to
+    /// `maximumNeighbors` single-space-separated neighbors on each side,
+    /// longest first. The token itself alone is not included.
+    func spaceJoinedTokens(around index: Int, maximumNeighbors: Int) -> [Token] {
+        guard tokens.indices.contains(index) else { return [] }
+        var lower = index
+        while lower > 0, index - lower < maximumNeighbors, tokens[lower].followsSingleSpace { lower -= 1 }
+        var upper = index
+        while upper + 1 < tokens.count, upper - index < maximumNeighbors, tokens[upper + 1].followsSingleSpace { upper += 1 }
+        var joined: [Token] = []
+        for start in lower...index {
+            for end in index...upper where start != end {
+                joined.append(Token(
+                    text: tokens[start...end].map(\.text).joined(separator: " "),
+                    startColumn: tokens[start].startColumn,
+                    endColumn: tokens[end].endColumn
+                ))
+            }
+        }
+        return joined.sorted { $0.text.count > $1.text.count }
     }
 }
 
@@ -206,6 +305,8 @@ extension Character {
     private static let pathTokenDelimiters: Set<Character> = [
         "\"", "'", "`", "<", ">", "|", "(", ")", "[", "]", "{", "}",
         "“", "”", "‘", "’", "«", "»", "⎿", "⏺", "●", "•", "│", "┃", "╎",
+        // Full-width punctuation that CJK prose puts right against a path.
+        "、", "，", "。", "：", "；", "！", "？", "（", "）", "【", "】", "「", "」", "『", "』", "《", "》", "〈", "〉",
     ]
 
     var isTerminalPathTokenCharacter: Bool {
