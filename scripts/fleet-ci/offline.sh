@@ -28,7 +28,6 @@ mkdir -p "$FILE_COMMANDS_DIR"
 FILE_COMMANDS_DIR="$(cd "$FILE_COMMANDS_DIR" && pwd -P)"
 
 SHIM_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/fleet-xcodebuild-shim.XXXXXX")"
-trap 'rm -rf "$SHIM_DIR"' EXIT
 cat > "$SHIM_DIR/xcodebuild" <<'SHIM'
 #!/bin/bash
 exec /usr/bin/xcodebuild -IDEPackageSupportDisableManifestSandbox=YES "$@" 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox'
@@ -37,12 +36,22 @@ chmod +x "$SHIM_DIR/xcodebuild"
 
 # cargo runs inside Xcode script phases with a scrubbed environment
 # (scripts/run-diff-sidecar-cargo.sh), so CARGO_NET_OFFLINE would not reach it;
-# the CARGO_HOME config does.
+# the CARGO_HOME config does. Only for this command: later online steps
+# (cargo fetch) must not inherit it.
 CARGO_CONFIG="${CARGO_HOME:-$HOME/.cargo}/config.toml"
+CARGO_CONFIG_BACKUP="$SHIM_DIR/cargo-config.toml"
 mkdir -p "$(dirname "$CARGO_CONFIG")"
-if ! grep -q '^offline = true' "$CARGO_CONFIG" 2>/dev/null; then
-  printf '\n[net]\noffline = true\n' >> "$CARGO_CONFIG"
-fi
+if [[ -f "$CARGO_CONFIG" ]]; then cp "$CARGO_CONFIG" "$CARGO_CONFIG_BACKUP"; fi
+printf '\n[net]\noffline = true\n' >> "$CARGO_CONFIG"
+restore() {
+  if [[ -f "$CARGO_CONFIG_BACKUP" ]]; then
+    cp "$CARGO_CONFIG_BACKUP" "$CARGO_CONFIG"
+  else
+    rm -f "$CARGO_CONFIG"
+  fi
+  rm -rf "$SHIM_DIR"
+}
+trap restore EXIT
 
 echo "==> offline: $*"
 PATH="$SHIM_DIR:$PATH" /usr/bin/sandbox-exec \
