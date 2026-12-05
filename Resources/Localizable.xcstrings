@@ -36724,6 +36724,41 @@
         }
       }
     },
+    "chief.settings.reportAllWorkspaces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also report agents in workspaces I started myself"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分で開いたワークスペースのエージェントも報告する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내가 연 워크스페이스의 에이전트도 보고"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我自己开的 workspace 里的 agent 也汇报"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我自己開的 workspace 裡的 agent 也匯報"
+          }
+        }
+      }
+    },
     "chief.status.thinking": {
       "extractionState": "manual",
       "localizations": {

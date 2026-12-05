@@ -576,6 +576,7 @@ private struct ChiefSettingsView: View {
     @AppStorage(ChiefSettings.autoAvoidKey) private var autoAvoid = true
     @AppStorage(ChiefSettings.globalHotkeyKey) private var globalHotkey = true
     @AppStorage(ChiefSettings.autoBriefKey) private var autoBrief = true
+    @AppStorage(ChiefSettings.reportAllWorkspacesKey) private var reportAllWorkspaces = true
     @AppStorage(ChiefSettings.bypassPermissionsKey) private var bypass = false
     @AppStorage(ChiefSettings.projectRootsKey) private var projectRoots = ChiefSettings.defaultProjectRoots
 
@@ -610,6 +611,8 @@ private struct ChiefSettingsView: View {
                    isOn: $globalHotkey)
             Toggle(String(localized: "chief.settings.autoBrief", defaultValue: "Report when agents Chief started finish or need me"),
                    isOn: $autoBrief)
+            Toggle(String(localized: "chief.settings.reportAllWorkspaces", defaultValue: "Also report agents in workspaces I started myself"),
+                   isOn: $reportAllWorkspaces)
             Toggle(String(localized: "chief.settings.bypass", defaultValue: "Run all of Chief's commands without asking"),
                    isOn: $bypass)
             if bypass {

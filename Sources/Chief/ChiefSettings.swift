@@ -19,6 +19,9 @@ enum ChiefSettings {
     static let projectRootsKey = "chief.projectRoots"
     /// Chief writes a short reply when an agent it started finishes or needs input.
     static let autoBriefKey = "chief.autoBrief"
+    /// Agents in every workspace (not only those Chief started or resumed)
+    /// report finishing or needing input to Chief's chat.
+    static let reportAllWorkspacesKey = "chief.reportAllWorkspaces"
     /// The window's last frame, as `NSStringFromRect`.
     static let frameKey = "chief.panelFrame"
     /// Whether the window was open when the app quit.
@@ -40,6 +43,7 @@ enum ChiefSettings {
             projectRootsKey: defaultProjectRoots,
             autoBriefKey: true,
             pinnedKey: false,
+            reportAllWorkspacesKey: true,
         ])
     }
 
@@ -51,6 +55,7 @@ enum ChiefSettings {
     static var globalHotkey: Bool { UserDefaults.standard.bool(forKey: globalHotkeyKey) }
     static var autoBrief: Bool { UserDefaults.standard.bool(forKey: autoBriefKey) }
     static var pinned: Bool { UserDefaults.standard.bool(forKey: pinnedKey) }
+    static var reportAllWorkspaces: Bool { UserDefaults.standard.bool(forKey: reportAllWorkspacesKey) }
 
     /// The project roots as absolute, standardized paths.
     static var projectRoots: [String] {

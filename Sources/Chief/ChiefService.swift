@@ -50,6 +50,8 @@ final class ChiefService: ObservableObject {
     private var queue: [PendingTurn] = []
     /// Events since the last turn, for `<fleet-events>`.
     private var pendingEvents: [FleetChiefState.Event] = []
+    /// Which agent events become chat rows (dedupe and rate limit).
+    private var eventThrottle = ChiefEventThrottle()
     private var briefTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
@@ -433,10 +435,14 @@ final class ChiefService: ObservableObject {
         if pendingEvents.count > FleetChiefState.maxEvents * 2 {
             pendingEvents.removeFirst(pendingEvents.count - FleetChiefState.maxEvents * 2)
         }
-        // Starts are only context for the model, and so is every agent Chief didn't start
-        // (the user's own sessions): the chat shows its own agents' finishes and questions.
-        guard kind != "started", isStartedByChief(workspaceID) else { return }
+        // Starts are only context for the model. Finishes and questions become chat rows
+        // for the agents Chief started or resumed, and with "report all workspaces" (the
+        // default) for the user's own sessions too, throttled so a busy fleet cannot
+        // flood the chat; a dropped event still reaches Chief as context.
+        guard kind != "started",
+              isStartedByChief(workspaceID) || ChiefSettings.reportAllWorkspaces else { return }
         let summary = message.map { FleetChiefState.oneLine($0, limit: 200) }
+        guard eventThrottle.admit(workspaceID: workspaceID.uuidString, kind: kind, text: summary ?? "") else { return }
         // A turn's end often reports both "finished" and "needs-input": one row per turn.
         if let last = entries.last, last.kind == .event, last.workspaceID == workspaceID.uuidString,
            Date().timeIntervalSince(last.date) < 5 {
@@ -466,7 +472,7 @@ final class ChiefService: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             guard !self.queue.contains(where: { !$0.visible && $0.text.hasPrefix("[fleet]") }) else { return }
             self.enqueue(PendingTurn(
-                text: "[fleet] Agents you started changed state (see <fleet-events>). In one or two sentences, tell the user what finished or what is waiting for them, and the next step if any. Don't run commands unless something failed.",
+                text: "[fleet] Agents changed state (see <fleet-events>). In one or two sentences, tell the user what finished or what is waiting for them, and the next step if any. Don't run commands unless something failed.",
                 visible: false
             ))
         }
