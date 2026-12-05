@@ -90,7 +90,10 @@ runs:
       if: steps.zig.outputs.needed == 'true'
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
-        path: ~/.cache/zig
+        # Zig 0.16 keeps fetched packages in the project (ghostty/zig-pkg).
+        path: |
+          ~/.cache/zig
+          ghostty/zig-pkg
         key: fleet-zig-packages-${{ hashFiles('ghostty/build.zig.zon', 'ghostty/build.zig.zon.json') }}
         restore-keys: fleet-zig-packages-
 
@@ -104,6 +107,9 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
+        # Zig 0.16 unpacks zip dependencies (unicode.org's UCD.zip) through
+        # <global cache>/tmp and fails with FileNotFound when it is missing.
+        mkdir -p "${ZIG_GLOBAL_CACHE_DIR:-$HOME/.cache/zig}/tmp"
         cd ghostty
         zig build --fetch=all
 
