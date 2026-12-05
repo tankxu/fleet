@@ -5,6 +5,9 @@
 # SwiftPM's manifest sandbox and the compiler's macro-plugin sandbox cannot be
 # nested inside an outer Seatbelt profile (sandbox_apply: Operation not
 # permitted), so `xcodebuild` is shimmed to turn those two inner sandboxes off.
+# Explicit-module builds of SDK interfaces (SwiftUI, AppKit) start their macro
+# plugins without OTHER_SWIFT_FLAGS, so they are turned off too; the compiler
+# then builds those modules in-process, where -disable-sandbox applies.
 # The outer profile still blocks the network for everything they run.
 set -euo pipefail
 
@@ -30,7 +33,7 @@ FILE_COMMANDS_DIR="$(cd "$FILE_COMMANDS_DIR" && pwd -P)"
 SHIM_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/fleet-xcodebuild-shim.XXXXXX")"
 cat > "$SHIM_DIR/xcodebuild" <<'SHIM'
 #!/bin/bash
-exec /usr/bin/xcodebuild -IDEPackageSupportDisableManifestSandbox=YES "$@" 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox'
+exec /usr/bin/xcodebuild -IDEPackageSupportDisableManifestSandbox=YES "$@" 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' SWIFT_ENABLE_EXPLICIT_MODULES=NO
 SHIM
 chmod +x "$SHIM_DIR/xcodebuild"
 

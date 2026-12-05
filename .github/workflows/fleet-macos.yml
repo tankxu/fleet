@@ -88,6 +88,8 @@ jobs:
       - name: Build Fleet.app (offline)
         run: |
           set -euo pipefail
+          mkdir -p build
+          status=0
           CMUX_SKIP_ZIG_BUILD=1 ./scripts/fleet-ci/offline.sh xcodebuild \
             -project cmux.xcodeproj -scheme cmux -configuration Release \
             -destination 'generic/platform=macOS' \
@@ -99,7 +101,15 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CMUX_SKIP_ZIG_BUILD=1 \
             STRIP_INSTALLED_PRODUCT=YES COPY_PHASE_STRIP=YES \
-            build
+            build > build/mac-build.log 2>&1 || status=$?
+          if [[ "$status" != 0 ]]; then
+            # The full log overflows the step log; show the errors and the tail,
+            # the whole thing is uploaded as an artifact.
+            grep -nE ' error: |^error:|sandbox_apply|BUILD FAILED|following build commands failed' build/mac-build.log | head -150 || true
+            tail -80 build/mac-build.log
+            exit "$status"
+          fi
+          tail -5 build/mac-build.log
 
       - name: Assemble bundle
         run: |
@@ -113,6 +123,15 @@ jobs:
           lipo -archs "$APP/Contents/MacOS/Fleet"
           # tar keeps the framework symlinks and exec bits a plain artifact upload loses.
           tar -C "$(dirname "$APP")" -cf Fleet-unsigned.tar Fleet.app
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mac-build-log
+          path: build/mac-build.log
+          retention-days: 3
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
