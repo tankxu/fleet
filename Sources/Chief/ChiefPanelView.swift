@@ -439,22 +439,54 @@ enum ChiefType {
     static let lineSpacing: CGFloat = 2.5
 }
 
-/// The header's mark: a small tile in Fleet's accent, gently pulsing while Chief works.
+/// The header's mark: a four-point star in Fleet's accent on a neutral tile that matches
+/// the header buttons, so only the star carries color. It breathes while Chief works.
 private struct ChiefBadge: View {
     let isWorking: Bool
+    @State private var breathing = false
 
     var body: some View {
-        let accent = cmuxAccentColor()
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(accent.gradient)
-            .frame(width: 28, height: 28)
-            .overlay(
-                Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .symbolEffect(.pulse, isActive: isWorking)
-            )
-            .shadow(color: accent.opacity(0.35), radius: 4, y: 1)
+        ZStack {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color.primary.opacity(0.08))
+            ChiefStar(pinch: 0.12)
+                .fill(cmuxAccentColor())
+                .frame(width: 14, height: 14)
+                .opacity(isWorking && breathing ? 0.4 : 1)
+        }
+        .frame(width: 26, height: 26)
+        .onChange(of: isWorking) { working in
+            withAnimation(working ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true) : .default) {
+                breathing = working
+            }
+        }
+        .onAppear {
+            guard isWorking else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { breathing = true }
+        }
+    }
+}
+
+/// A four-point star with concave sides.
+private struct ChiefStar: Shape {
+    /// How far the sides bow in, as a share of the radius: smaller is a slimmer star.
+    var pinch: CGFloat = 0.16
+
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let r = min(rect.width, rect.height) / 2
+        let pinch = r * self.pinch
+        let tips = [CGPoint(x: c.x, y: c.y - r), CGPoint(x: c.x + r, y: c.y),
+                    CGPoint(x: c.x, y: c.y + r), CGPoint(x: c.x - r, y: c.y)]
+        let controls = [CGPoint(x: c.x + pinch, y: c.y - pinch), CGPoint(x: c.x + pinch, y: c.y + pinch),
+                        CGPoint(x: c.x - pinch, y: c.y + pinch), CGPoint(x: c.x - pinch, y: c.y - pinch)]
+        var path = Path()
+        path.move(to: tips[0])
+        for i in 0..<4 {
+            path.addQuadCurve(to: tips[(i + 1) % 4], control: controls[i])
+        }
+        path.closeSubpath()
+        return path
     }
 }
 
