@@ -439,14 +439,14 @@ enum ChiefType {
     static let lineSpacing: CGFloat = 2.5
 }
 
-/// The header's mark: a small gradient tile, gently pulsing while Chief works.
+/// The header's mark: a small tile in Fleet's accent, gently pulsing while Chief works.
 private struct ChiefBadge: View {
     let isWorking: Bool
 
     var body: some View {
+        let accent = cmuxAccentColor()
         RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(LinearGradient(colors: [Color(red: 0.42, green: 0.45, blue: 1.0), Color(red: 0.70, green: 0.36, blue: 0.98)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(accent.gradient)
             .frame(width: 28, height: 28)
             .overlay(
                 Image(systemName: "sparkles")
@@ -454,7 +454,7 @@ private struct ChiefBadge: View {
                     .foregroundStyle(.white)
                     .symbolEffect(.pulse, isActive: isWorking)
             )
-            .shadow(color: Color(red: 0.5, green: 0.4, blue: 1.0).opacity(0.35), radius: 4, y: 1)
+            .shadow(color: accent.opacity(0.35), radius: 4, y: 1)
     }
 }
 
