@@ -43,6 +43,9 @@ struct cmuxApp: App {
             discoveryCompatibilityPolicy: buildCompatibilityPolicy,
             diagnosticLog: diagnosticLog
         )
+        // Fleet runs no Iroh relay or trust broker: the phone reaches the Mac
+        // only over LAN and Tailscale, so Iroh never starts or logs.
+        iroh.disable()
         let connectivityInvalidationServiceURL = PresenceClient.resolvedServiceBaseURL()
         let connectivityInvalidationBaseURL = connectivityInvalidationServiceURL
             .flatMap { URL(string: $0) }
@@ -81,10 +84,6 @@ struct cmuxApp: App {
             await devicePairingCredentials.credential(forMacDeviceID: macDeviceID)
         }
         let registrations = [
-            CmxRouteTransportFactoryRegistration(
-                kind: .iroh,
-                factory: iroh.transportFactory
-            ),
             CmxRouteTransportFactoryRegistration(
                 kind: .lan,
                 factory: localChannelFactory
@@ -167,7 +166,7 @@ struct cmuxApp: App {
             mobileRootScene
             #endif
         }
-        .environment(\.irohSettingsController, Self.root.iroh)
+        // No Networking (Iroh relay) settings page: Fleet runs no Iroh.
         .environment(
             \.dogfoodAttachPreparation,
             DogfoodAttachPreparation {
