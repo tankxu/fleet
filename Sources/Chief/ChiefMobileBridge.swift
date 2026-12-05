@@ -120,14 +120,8 @@ final class ChiefMobileBridge {
             status: entry.status,
             options: entry.options,
             workspaceID: entry.workspaceID,
-            choice: recordedChoice(of: entry)
+            choice: entry.choice
         )
-    }
-
-    /// The choice-button option recorded on the row, read by label so this
-    /// file needs no change once `ChiefEntry` gains its `choice` field.
-    private static func recordedChoice(of entry: ChiefEntry) -> String? {
-        Mirror(reflecting: entry).children.first { $0.label == "choice" }?.value as? String
     }
 
     private static func clipped(_ text: String, to limit: Int) -> String {

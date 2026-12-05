@@ -28,9 +28,16 @@ extension TerminalController {
                   !text.isEmpty else {
                 return .err(code: "invalid_params", message: "text is required", data: nil)
             }
-            // `choice_entry_id` marks a tapped choice button. Recording the pick
-            // on that reply belongs to ChiefService's choice support; until then
-            // the option is sent as an ordinary message, which is its effect.
+            // `choice_entry_id` marks a tapped choice button: record the pick on
+            // that reply (its buttons close on every device) and send the option,
+            // the same path as a click in the Mac's Chief window.
+            if let rawID = v2RawString(params, "choice_entry_id"), let entryID = UUID(uuidString: rawID) {
+                guard service.entries.contains(where: { $0.id == entryID && $0.kind == .chief && $0.choice == nil }) else {
+                    return .err(code: "choice_closed", message: "That reply's choices were already answered", data: nil)
+                }
+                service.choose(entryID: entryID, option: text)
+                return .ok(["queued": true, "chosen": true])
+            }
             service.send(text)
             return .ok(["queued": true])
 
