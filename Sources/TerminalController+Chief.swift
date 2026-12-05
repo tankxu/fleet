@@ -107,6 +107,13 @@ extension TerminalController {
             }
 
 #if DEBUG
+        case "chief.debug.mobile":
+            // Runs one `mobile.chief.*` RPC body from the debug socket (dogfood without a phone).
+            guard let mobileMethod = v2RawString(params, "method"), mobileMethod.hasPrefix("mobile.chief.") else {
+                return .err(code: "invalid_params", message: "method must be a mobile.chief.* method", data: nil)
+            }
+            return v2MobileChiefDispatch(method: mobileMethod, params: params["params"] as? [String: Any] ?? [:])
+
         case "chief.debug.snapshot":
             // Renders the Chief window into a PNG (dogfood checks without screen recording).
             guard let path = v2RawString(params, "path"),

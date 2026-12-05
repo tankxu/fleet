@@ -38,6 +38,10 @@ extension MobileHostService {
         "mobile.chat.send",
         "mobile.chat.session",
         "mobile.chat.sessions",
+        "mobile.chief.answer",
+        "mobile.chief.send",
+        "mobile.chief.snapshot",
+        "mobile.chief.stop",
         "mobile.directory.list",
         "mobile.directory.search",
         "mobile.events.probe",
@@ -217,6 +221,8 @@ extension MobileHostService {
             "chat.artifact.folders.v1",
             "chat.artifact.gallery.v1",
             "dogfood.v1",
+            // Chief's chat (`mobile.chief.*` + the `chief.changed` topic).
+            ChiefMobileWire.capability,
             // On-device speech-to-text (`mobile.speech.transcribe`) for paired
             // devices that record audio but cannot recognize it themselves.
             MobileSpeechTranscriptionLimits.capability,
