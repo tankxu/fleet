@@ -271,7 +271,21 @@ extension CMUXCLI {
         let payload = try client.sendV2(method: "chief.tell", params: [
             "workspace": target, "text": text, "enter": !args.contains("--no-enter"),
         ])
-        print(jsonOutput ? jsonString(payload) : "OK \(payload["workspace_ref"] as? String ?? target)")
+        let ref = payload["workspace_ref"] as? String ?? target
+        let status = payload["status"] as? String ?? "submitted"
+        if jsonOutput {
+            print(jsonString(payload))
+        } else {
+            // submitted: the agent confirmed it; queued: accepted while the agent is busy;
+            // typed: --no-enter; pending: still in the input box.
+            print("\(status.uppercased()) \(ref)\((payload["detail"] as? String).map { ": " + $0 } ?? "")")
+        }
+        if status == "pending" {
+            throw CLIError(message: String(
+                localized: "cli.chief.tell.pending",
+                defaultValue: "The message was typed but not submitted; it is still in the agent's input box."
+            ))
+        }
     }
 
     // MARK: memory

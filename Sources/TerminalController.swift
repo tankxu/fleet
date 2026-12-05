@@ -1584,6 +1584,11 @@ class TerminalController {
             return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
                 await self.v2ChiefResume(params: request.params)
             }
+        case "chief.tell":
+            // Types, presses Enter, and waits for the agent to confirm: off the main actor.
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
+                await self.v2ChiefTell(params: request.params)
+            }
         case "device.scan", "device.add", "device.doctor", "device.find_port":
             // The device bridge: these wait on the network (find_port up to two minutes).
             return v2AsyncResultCall(id: request.id, timeoutSeconds: request.method == "device.find_port" ? 150 : 60) {
@@ -5710,7 +5715,7 @@ class TerminalController {
     /// availability before the `lines` validation), and routing precedence —
     /// including the global-dock branch the witness grew after the original
     /// prototype — are byte-faithful to the coordinator witness this replaces.
-    private nonisolated func v2SurfaceReadText(params: [String: Any]) -> V2CallResult {
+    nonisolated func v2SurfaceReadText(params: [String: Any]) -> V2CallResult {
         var includeScrollback = v2Bool(params, "scrollback") ?? false
         let lineLimit = v2Int(params, "lines")
         if lineLimit != nil {
@@ -6102,6 +6107,8 @@ class TerminalController {
                 data: nil
             )
         }
+        // `fleet chief tell` waits for the agent's own prompt-submit report.
+        events.forEach(ChiefPromptSubmitLog.shared.record)
         guard !isBatch || events.allSatisfy({
             $0.source == "pi"
                 && $0.hookEventName == .postToolUse

@@ -55,9 +55,6 @@ extension TerminalController {
             )
             return .ok(["recorded": true])
 
-        case "chief.tell":
-            return v2ChiefTell(params: params)
-
         case "chief.show":
             guard let handle = v2RawString(params, "workspace"),
                   let (workspace, _) = ChiefFleetSnapshot.resolveWorkspace(handle) else {
@@ -155,48 +152,6 @@ extension TerminalController {
     }
 
     /// Types `text` into the agent of a workspace Chief started, then Return.
-    private func v2ChiefTell(params: [String: Any]) -> V2CallResult {
-        guard let handle = v2RawString(params, "workspace"),
-              let text = v2RawString(params, "text"), !text.isEmpty else {
-            return .err(code: "invalid_params", message: "workspace and text are required", data: nil)
-        }
-        guard let (workspace, _) = ChiefFleetSnapshot.resolveWorkspace(handle) else {
-            return .err(code: "not_found", message: "No workspace matches \(handle)", data: nil)
-        }
-        guard ChiefService.shared.isStartedByChief(workspace.id) else {
-            return .err(
-                code: "not_started_by_chief",
-                message: "Chief did not start this workspace. Ask the user; with their OK use `fleet send --workspace \(handle)` (it shows an approval card).",
-                data: nil
-            )
-        }
-        // The agent's terminal: a panel with an agent state, else the focused one.
-        let agentPanel = workspace.agentLifecycleStatesByPanelId.keys.first { workspace.panels[$0] is TerminalPanel }
-        guard let panelID = agentPanel ?? workspace.focusedPanelId else {
-            return .err(code: "not_found", message: "The workspace has no terminal", data: nil)
-        }
-        let submit = v2Bool(params, "enter") ?? true
-        let payload: [String: Any] = [
-            "id": UUID().uuidString,
-            "method": "surface.send_text",
-            "params": [
-                "workspace_id": workspace.id.uuidString,
-                "surface_id": panelID.uuidString,
-                "text": text + (submit ? "\r" : ""),
-            ],
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload),
-              let line = String(data: data, encoding: .utf8) else {
-            return .err(code: "internal_error", message: "Could not encode the text", data: nil)
-        }
-        _ = handleSocketLine(line)
-        return .ok([
-            "workspace_id": workspace.id.uuidString,
-            "workspace_ref": v2Ref(kind: .workspace, uuid: workspace.id),
-            "surface_id": panelID.uuidString,
-        ])
-    }
-
     // MARK: Worker lane
 
     /// `chief.sessions`: recent Claude Code and Codex sessions on disk, newest

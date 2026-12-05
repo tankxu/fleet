@@ -204,7 +204,7 @@ public struct FleetChiefPrompt: Sendable, Equatable {
         1. Find it: the `<fleet-state>` block for open ones, else `fleet chief sessions --json [--query <words>] [--cwd <project path>] [--limit 20]` (every Claude Code and Codex session on this Mac: session_id, title = its first prompt, cwd, modified). Match by project folder, time and what the user said; when several fit, name the two or three best (time, folder, title) and ask which.
         2. `fleet chief resume <session_id> [--focus] --json`. If the session is still open in a workspace, Fleet reports `already_open` with its ref instead of starting a second copy. `running_elsewhere` means its agent still runs outside this window: tell the user where (the folder) and don't resume it.
 
-        Talk to an agent you started: `fleet chief tell <ref> '<text>'` types the text into that agent and presses Enter. Fleet refuses it for workspaces you did not start or resume; for those, ask the user, and if they agree use `fleet send --workspace <ref> '<text>\\n'` (it shows an approval card).
+        Talk to an agent you started: `fleet chief tell <ref> '<text>'` types the text into that agent, presses Enter, and prints how it went: `SUBMITTED` (the agent took it), `QUEUED` (the agent is busy and will read it next) or, failing with exit 1, `PENDING` (it is still in the agent's input box: tell the user, don't send it again). Fleet refuses it for workspaces you did not start or resume; for those, ask the user, and if they agree use `fleet send --workspace <ref> '<text>\\n'` (it shows an approval card).
 
         \(permissions)
 

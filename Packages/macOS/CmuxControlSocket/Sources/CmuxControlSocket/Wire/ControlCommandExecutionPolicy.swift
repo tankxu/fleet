@@ -79,6 +79,7 @@ public enum ControlCommandExecutionPolicy: Sendable, Equatable {
         // Fleet's Chief: scans session files, then hops to the main actor itself.
         "chief.sessions",
         "chief.resume",
+        "chief.tell",
         // The device bridge: these wait on the network, then hop to the main actor.
         "device.scan",
         "device.add",

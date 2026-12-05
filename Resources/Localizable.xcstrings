@@ -37971,6 +37971,41 @@
         }
       }
     },
+    "cli.chief.tell.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The message was typed but not submitted; it is still in the agent's input box."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージは入力されましたが送信されていません。エージェントの入力欄に残っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메시지가 입력되었지만 제출되지 않았습니다. 에이전트 입력란에 남아 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息已输入但未提交，仍在 agent 的输入框里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訊息已輸入但未送出，仍在 agent 的輸入框裡。"
+          }
+        }
+      }
+    },
     "cli.chief.tell.usage": {
       "extractionState": "manual",
       "localizations": {
