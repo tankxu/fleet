@@ -1207,6 +1207,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		FC1EE700000000000000001A /* FleetCanvasResizeAxis.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1EE700000000000000001B /* FleetCanvasResizeAxis.swift */; };
 		FC1EE700000000000000001C /* FleetCanvasResizeHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1EE700000000000000001D /* FleetCanvasResizeHandle.swift */; };
 		FC1EE700000000000000001E /* FleetCanvasResizePointerArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1EE700000000000000001F /* FleetCanvasResizePointerArea.swift */; };
+		EB07692673039141BA597BFE /* FleetCanvasRevealOnSelectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFA43004AC0A64D436C3C6A9 /* FleetCanvasRevealOnSelectTests.swift */; };
 		FC1EE7000000000000000020 /* FleetCanvasSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1EE7000000000000000021 /* FleetCanvasSettings.swift */; };
 		FC1EE7000000000000000022 /* FleetCanvasSplitAxis.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1EE7000000000000000023 /* FleetCanvasSplitAxis.swift */; };
 		FC1EE7000000000000000024 /* FleetCanvasTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1EE7000000000000000025 /* FleetCanvasTheme.swift */; };
@@ -4085,6 +4086,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		FC1EE700000000000000001B /* FleetCanvasResizeAxis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasResizeAxis.swift; sourceTree = "<group>"; };
 		FC1EE700000000000000001D /* FleetCanvasResizeHandle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasResizeHandle.swift; sourceTree = "<group>"; };
 		FC1EE700000000000000001F /* FleetCanvasResizePointerArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasResizePointerArea.swift; sourceTree = "<group>"; };
+		AFA43004AC0A64D436C3C6A9 /* FleetCanvasRevealOnSelectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasRevealOnSelectTests.swift; sourceTree = "<group>"; };
 		FC1EE7000000000000000021 /* FleetCanvasSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasSettings.swift; sourceTree = "<group>"; };
 		FC1EE7000000000000000023 /* FleetCanvasSplitAxis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasSplitAxis.swift; sourceTree = "<group>"; };
 		FC1EE7000000000000000025 /* FleetCanvasTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetCanvasTheme.swift; sourceTree = "<group>"; };
@@ -8696,6 +8698,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				FC1EE7000000000000000052 /* FleetCanvasLayoutTreeStoreTests.swift */,
 				FC1EE7000000000000000074 /* FleetCanvasLayoutTreeDecodeCacheTests.swift */,
 				FC1EE700000000000000007C /* FleetCanvasPageSetTests.swift */,
+				AFA43004AC0A64D436C3C6A9 /* FleetCanvasRevealOnSelectTests.swift */,
 				FC1EE7000000000000000072 /* FleetWorkspaceCardEquatableTests.swift */,
 				FC1EE7000000000000000056 /* FleetCanvasLayoutWeightDragTests.swift */,
 				FC1EE7000000000000000007 /* FleetCanvasDropResolverTests.swift */,
@@ -11631,6 +11634,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				FC1EE7000000000000000051 /* FleetCanvasLayoutTreeStoreTests.swift in Sources */,
 				FC1EE7000000000000000055 /* FleetCanvasLayoutWeightDragTests.swift in Sources */,
 				FC1EE700000000000000007B /* FleetCanvasPageSetTests.swift in Sources */,
+				EB07692673039141BA597BFE /* FleetCanvasRevealOnSelectTests.swift in Sources */,
 				FC1EE7000000000000000040 /* FleetWorkspaceAgentCatalogTests.swift in Sources */,
 				FC1EE7000000000000000071 /* FleetWorkspaceCardEquatableTests.swift in Sources */,
 				FC1EE700000000000000003E /* FleetWorkspaceCardIdentityTests.swift in Sources */,
