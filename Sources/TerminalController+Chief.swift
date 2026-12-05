@@ -116,6 +116,39 @@ extension TerminalController {
             } catch {
                 return .err(code: "io_error", message: String(describing: error), data: nil)
             }
+
+        case "chief.debug.pin":
+            // Same path as the header's pin button; reports the window's resulting state.
+            if let pinned = v2Bool(params, "pinned") {
+                ChiefPanelController.shared.setPinned(pinned)
+            }
+            return .ok(ChiefPanelController.shared.debugPinState)
+
+        case "chief.debug.note_started":
+            // Lets a tagged build test `chief.tell` on a workspace without a real dispatch.
+            guard let id = v2UUID(params, "workspace_id") else {
+                return .err(code: "invalid_params", message: "workspace_id is required", data: nil)
+            }
+            service.noteStarted(workspaceID: id.uuidString, agent: "claude", task: "debug", kind: "debug")
+            return .ok(["started": id.uuidString])
+
+        case "chief.debug.hide":
+            // Same path as Esc and the close button.
+            ChiefPanelController.shared.hide()
+            return .ok(["unread": service.unreadCount])
+
+        case "chief.debug.choices":
+            // The newest reply with choice buttons; with `index`, picks that option
+            // through the same path as a button click.
+            guard let entry = service.entries.last(where: { $0.kind == .chief && !ChiefChoices.parse($0.text).options.isEmpty }) else {
+                return .err(code: "not_found", message: "No reply offers choices", data: nil)
+            }
+            let options = ChiefChoices.parse(entry.text).options
+            if let index = v2Int(params, "index"), options.indices.contains(index) {
+                service.choose(entryID: entry.id, option: options[index])
+            }
+            let current = service.entries.first { $0.id == entry.id }
+            return .ok(["options": options, "choice": current?.choice ?? NSNull(), "entry_id": entry.id.uuidString])
 #endif
 
         case "chief.memory.path":
