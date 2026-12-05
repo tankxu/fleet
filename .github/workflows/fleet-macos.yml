@@ -85,6 +85,13 @@ jobs:
             -project cmux.xcodeproj -scheme cmux \
             -clonedSourcePackagesDirPath .spm-cache
 
+      - name: Build diff sidecar (offline, outside Xcode)
+        # Inside an Xcode script phase `cc` is the toolchain clang, which finds
+        # no SDK once run-diff-sidecar-cargo.sh scrubs SDKROOT (ld: library
+        # 'System' not found). build-diff-sidecar.sh picks up a binary built
+        # here instead of running cargo in the phase.
+        run: ./scripts/fleet-ci/offline.sh ./scripts/build-diff-sidecar.sh
+
       - name: Build Fleet.app (offline)
         run: |
           set -euo pipefail
