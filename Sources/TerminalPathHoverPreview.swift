@@ -102,6 +102,20 @@ final class TerminalPathHoverPreviewController {
     /// True while a lookup is pending or anything is on screen.
     var isActive: Bool { hoverTask != nil || active != nil || popover != nil }
 
+#if DEBUG
+    var debugSnapshot: [String: Any] {
+        [
+            "created": true,
+            "pending": hoverTask != nil,
+            "hovered": hoveredCell.map { "\($0.row):\($0.column)" } ?? NSNull(),
+            "path": active?.match.path ?? NSNull(),
+            "wrapped": active?.match.isWrapped ?? false,
+            "image": active?.isImage ?? false,
+            "popover": popover?.isShown ?? false,
+        ]
+    }
+#endif
+
     // MARK: - Pointer input
 
     func pointerMoved(to point: NSPoint, modifierFlags: NSEvent.ModifierFlags) {

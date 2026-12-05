@@ -2662,6 +2662,10 @@ class TerminalController {
 #if DEBUG
             case "fleet.debug.click":
                 return v2Result(id: id, self.v2FleetDebugClick(params: params))
+            case "fleet.debug.hover":
+                return v2Result(id: id, self.v2FleetDebugHover(params: params))
+            case "fleet.debug.hover_state":
+                return v2Result(id: id, self.v2FleetDebugHoverState(params: params))
 #endif
 
             case let method where method.hasPrefix("device."):

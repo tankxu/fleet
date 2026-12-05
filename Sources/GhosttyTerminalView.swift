@@ -12836,6 +12836,13 @@ extension GhosttyNSView: TerminalPathHoverPreviewHost {
         return true
     }
 
+#if DEBUG
+    /// The path hover preview's state for `fleet.debug.hover_state`.
+    func pathHoverDebugSnapshot() -> [String: Any] {
+        pathHoverPreviewStorage?.debugSnapshot ?? ["created": false]
+    }
+#endif
+
     var pathHoverHostView: NSView { self }
 
     func pathHoverGrid() -> TerminalPathHoverGrid? {
