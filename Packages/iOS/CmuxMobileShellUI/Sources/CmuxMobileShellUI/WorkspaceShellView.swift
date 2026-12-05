@@ -152,7 +152,8 @@ private struct WorkspaceShellRenderPresentation {
 
 struct WorkspaceShellView: View {
     @Bindable var store: CMUXMobileShellStore
-    let signOut: @MainActor @Sendable () -> Void
+    /// nil in Fleet: the device has no account to sign out of.
+    let signOut: (@MainActor @Sendable () -> Void)?
     var isInitialConnectionLoading = false
     var initialConnectionTimedOut = false
     var retryInitialConnection: (() -> Void)?

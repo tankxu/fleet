@@ -71,7 +71,12 @@ struct cmuxApp: App {
         }
         // LAN and WireGuard routes run over Fleet's encrypted local channel,
         // keyed by the same Keychain pairing the RPC layer signs with.
+        #if DEBUG && targetEnvironment(simulator)
+        // Unsigned Simulator dev builds cannot write the Keychain.
+        let devicePairingCredentials = SimulatorDevicePairingCredentialStore()
+        #else
         let devicePairingCredentials = KeychainDevicePairingCredentialStore()
+        #endif
         let localChannelFactory = CmxLocalChannelByteTransportFactory { macDeviceID in
             await devicePairingCredentials.credential(forMacDeviceID: macDeviceID)
         }

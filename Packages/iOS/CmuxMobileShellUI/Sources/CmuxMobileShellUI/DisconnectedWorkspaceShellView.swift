@@ -18,7 +18,7 @@ struct DisconnectedWorkspaceShellView: View {
     /// use the Tailscale route that pairing authorizes.
     let showAddDevice: (() -> Void)?
     let showPairingScanner: (() -> Void)?
-    let signOut: () -> Void
+    let signOut: (() -> Void)?
     /// The setup gate to highlight in the "Trouble connecting?" help (iOS only).
     /// The root passes `.macUnreachable` for a returning device whose stored Mac
     /// just failed to reconnect, and `.signedInNeverPaired` for a device that has
@@ -411,15 +411,17 @@ struct DisconnectedWorkspaceShellView: View {
         .accessibilityIdentifier("MobileWorkspaceSettingsMenu")
         #else
         Menu {
-            Button(role: .destructive) {
-                signOut()
-            } label: {
-                Label(
-                    L10n.string("mobile.signOut", defaultValue: "Sign Out"),
-                    systemImage: "rectangle.portrait.and.arrow.right"
-                )
+            if let signOut {
+                Button(role: .destructive) {
+                    signOut()
+                } label: {
+                    Label(
+                        L10n.string("mobile.signOut", defaultValue: "Sign Out"),
+                        systemImage: "rectangle.portrait.and.arrow.right"
+                    )
+                }
+                .accessibilityIdentifier("MobileWorkspaceSignOutMenuItem")
             }
-            .accessibilityIdentifier("MobileWorkspaceSignOutMenuItem")
         } label: {
             Image(systemName: "ellipsis.circle")
         }

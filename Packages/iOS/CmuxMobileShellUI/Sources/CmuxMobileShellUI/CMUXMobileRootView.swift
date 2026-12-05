@@ -458,7 +458,9 @@ struct CMUXMobileRootView: View {
         } else if shouldShowOnboarding {
             onboardingFlow
         } else if !isAuthenticated {
-            SignInView()
+            // Fleet has no accounts: LocalDeviceAuthClient authenticates this
+            // device during launch, so this only shows for that first instant.
+            ProgressView()
         } else {
             switch MobileRootAuthGate.shellSurface(
                 connectionState: store.connectionState,
@@ -476,7 +478,8 @@ struct CMUXMobileRootView: View {
                     hasKnownPairedMac: store.hasKnownPairedMac,
                     showAddDevice: addComputerAction,
                     showPairingScanner: pairingScannerAction,
-                    signOut: signOut,
+                    // Fleet: no account to sign out of; re-pair from the add-device flow.
+                    signOut: nil,
                     setupHelpHighlight: disconnectedSetupHelpHighlight,
                     store: store,
                     tailscalePairingRequired: tailscaleSetupPrompt.requiresPairing,
@@ -497,7 +500,8 @@ struct CMUXMobileRootView: View {
                 WorkspaceShellHost(
                     store: store,
                     isRestoringStoredMac: isRestoringStoredMac,
-                    signOut: signOut,
+                    // Fleet: no account to sign out of; re-pair from the add-device flow.
+                    signOut: nil,
                     showAddDevice: addComputerAction,
                     showPairingScanner: pairingScannerAction,
                     tailscalePairingRequired: tailscaleSetupPrompt.requiresPairing,
@@ -620,7 +624,7 @@ struct CMUXMobileRootView: View {
         MobileSettingsView(
             connectedHostName: store.connectedHostName,
             startPairingScanner: pairingScannerAction,
-            signOut: signOut,
+            signOut: nil,
             store: store,
             initialFocus: initialFocus,
             dismissAction: dismissRootSettings
