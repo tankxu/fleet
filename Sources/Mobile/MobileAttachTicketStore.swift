@@ -216,6 +216,13 @@ final class MobileAttachTicketStore {
         target: MobileAttachTarget,
         routeDisclosureMode _: CmxPairingRouteDisclosureMode
     ) throws -> URL {
+        // A Fleet ticket with a one-time enrollment offer (dev auto-pair over
+        // LAN/Tailscale) encodes like the pairing window's QR for every target:
+        // only the v4 grammar carries the offer and the Mac's local addresses,
+        // and the target-specific grammars below would silently drop them.
+        if ticket.pairingEnrollment != nil, target != .ticketOnly {
+            return try attachURL(for: ticket, routeDisclosureMode: .legacyPrivateNetworkCompatibility)
+        }
         switch target {
         case .ticketOnly:
             throw MobileAttachTicketStoreError.invalidAttachURL
