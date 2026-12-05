@@ -15,6 +15,8 @@ struct MobilePrimaryTabScaffold<
     @Bindable var searchCoordinator: MobilePrimarySearchCoordinator
     let notificationUnreadCount: Int
     let taskComposerAction: (() -> Void)?
+    /// The Chief tab's content; `nil` hides the tab (previews and fixtures).
+    let chief: AnyView?
     let workspaces: Workspaces
     let notifications: Notifications
     let workspaceSearch: WorkspaceSearch
@@ -25,6 +27,7 @@ struct MobilePrimaryTabScaffold<
         searchCoordinator: MobilePrimarySearchCoordinator,
         notificationUnreadCount: Int,
         taskComposerAction: (() -> Void)? = nil,
+        chief: AnyView? = nil,
         @ViewBuilder workspaces: () -> Workspaces,
         @ViewBuilder notifications: () -> Notifications,
         @ViewBuilder workspaceSearch: () -> WorkspaceSearch,
@@ -34,6 +37,7 @@ struct MobilePrimaryTabScaffold<
         self.searchCoordinator = searchCoordinator
         self.notificationUnreadCount = notificationUnreadCount
         self.taskComposerAction = taskComposerAction
+        self.chief = chief
         self.workspaces = workspaces()
         self.notifications = notifications()
         self.workspaceSearch = workspaceSearch()
@@ -199,6 +203,18 @@ struct MobilePrimaryTabScaffold<
             .accessibilityIdentifier("MobilePrimaryTabNotifications")
         }
         .badge(notificationUnreadCount)
+
+        if let chief {
+            Tab(value: MobilePrimaryTab.chief) {
+                chief
+            } label: {
+                Label(
+                    L10n.string("mobile.tabs.chief", defaultValue: "Chief"),
+                    systemImage: "sparkles"
+                )
+                .accessibilityIdentifier("MobilePrimaryTabChief")
+            }
+        }
     }
 }
 
