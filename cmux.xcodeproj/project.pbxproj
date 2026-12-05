@@ -531,6 +531,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		5079D936DE7D45C680DD3BF2 /* Chief/ChiefComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CE96705A05B4F32762D6786 /* Chief/ChiefComposer.swift */; };
 		6D737C85DBCF0C0EAD01BF9A /* Chief/ChiefFleetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */; };
 		E597CDB777CD454D0C5A2E24 /* Chief/ChiefGlobalHotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20FFCC80C6CF3DCA173F9E0C /* Chief/ChiefGlobalHotKey.swift */; };
+		26038857052C3FE16032DE69 /* Chief/ChiefMessageImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */; };
 		1EFAED8398EA96F9F42585C2 /* Chief/ChiefPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CB20FD76D367D919FC57DA /* Chief/ChiefPanelController.swift */; };
 		2FA7FEA39667CEC35315058B /* Chief/ChiefPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 456CD7FB83B37550E991CFD5 /* Chief/ChiefPanelView.swift */; };
 		541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */; };
@@ -3483,6 +3484,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		8CE96705A05B4F32762D6786 /* Chief/ChiefComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefComposer.swift; sourceTree = "<group>"; };
 		5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefFleetSnapshot.swift; sourceTree = "<group>"; };
 		20FFCC80C6CF3DCA173F9E0C /* Chief/ChiefGlobalHotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefGlobalHotKey.swift; sourceTree = "<group>"; };
+		B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefMessageImages.swift; sourceTree = "<group>"; };
 		E7CB20FD76D367D919FC57DA /* Chief/ChiefPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefPanelController.swift; sourceTree = "<group>"; };
 		456CD7FB83B37550E991CFD5 /* Chief/ChiefPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefPanelView.swift; sourceTree = "<group>"; };
 		E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefService.swift; sourceTree = "<group>"; };
@@ -6961,6 +6963,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */,
 				5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */,
 				D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */,
+				B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */,
 				E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */,
 				4A4698A4742AE123387E04B9 /* TerminalController+Chief.swift */,
 				3D4DD8650FBA4C050806312D /* DeviceBridgeWindow.swift */,
@@ -9628,6 +9631,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				5079D936DE7D45C680DD3BF2 /* Chief/ChiefComposer.swift in Sources */,
 				6D737C85DBCF0C0EAD01BF9A /* Chief/ChiefFleetSnapshot.swift in Sources */,
 				E597CDB777CD454D0C5A2E24 /* Chief/ChiefGlobalHotKey.swift in Sources */,
+				26038857052C3FE16032DE69 /* Chief/ChiefMessageImages.swift in Sources */,
 				1EFAED8398EA96F9F42585C2 /* Chief/ChiefPanelController.swift in Sources */,
 				2FA7FEA39667CEC35315058B /* Chief/ChiefPanelView.swift in Sources */,
 				541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */,
