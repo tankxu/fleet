@@ -2516,6 +2516,10 @@ class TabManager: ObservableObject {
         debugPrimeWorkspaceSwitchTrigger("select", to: workspace.id)
 #endif
         selectWorkspaceId(workspace.id, notificationDismissalContext: .explicitWorkspaceResume)
+        // The board follows selection changes on its own, but showing the
+        // workspace that is already selected changes nothing it observes; ask
+        // it to bring that workspace's page into view either way.
+        FleetCanvasPageCommand.post(.reveal(workspaceId: workspace.id), to: self)
     }
 
     // Keep selectTab as convenience alias

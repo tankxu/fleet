@@ -2396,6 +2396,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		A28B087F000000000000000B /* TerminalController+DiffViewerTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = A28B087F000000000000000C /* TerminalController+DiffViewerTrust.swift */; };
 		8777C0018777C0018777C001 /* TerminalController+DockControlTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8777C0028777C0028777C002 /* TerminalController+DockControlTopology.swift */; };
 		8672D0038672D0038672D003 /* TerminalController+FeedAcknowledgment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8672D0048672D0048672D004 /* TerminalController+FeedAcknowledgment.swift */; };
+		A9D560EAAD8156CE6C9DE310 /* TerminalController+FleetDebugCanvasPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B9119D80BB2E68672E14A20 /* TerminalController+FleetDebugCanvasPages.swift */; };
 		AF592D6EDE10205E7B434C4E /* TerminalController+FleetDebugClick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B69B1C5FEA8B908D484398B /* TerminalController+FleetDebugClick.swift */; };
 		E53B6C79D3779A5B21F44A9A /* TerminalController+FleetDebugHover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903BC0D2E0B2F3D2589CBA9F /* TerminalController+FleetDebugHover.swift */; };
 		A7C0F0020000000000000002 /* TerminalController+MobileAttachTicket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0F0020000000000000001 /* TerminalController+MobileAttachTicket.swift */; };
@@ -5258,6 +5259,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		A28B087F000000000000000C /* TerminalController+DiffViewerTrust.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+DiffViewerTrust.swift"; sourceTree = "<group>"; };
 		8777C0028777C0028777C002 /* TerminalController+DockControlTopology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+DockControlTopology.swift"; sourceTree = "<group>"; };
 		8672D0048672D0048672D004 /* TerminalController+FeedAcknowledgment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FeedAcknowledgment.swift"; sourceTree = "<group>"; };
+		0B9119D80BB2E68672E14A20 /* TerminalController+FleetDebugCanvasPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FleetDebugCanvasPages.swift"; sourceTree = "<group>"; };
 		5B69B1C5FEA8B908D484398B /* TerminalController+FleetDebugClick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FleetDebugClick.swift"; sourceTree = "<group>"; };
 		903BC0D2E0B2F3D2589CBA9F /* TerminalController+FleetDebugHover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+FleetDebugHover.swift"; sourceTree = "<group>"; };
 		A7C0F0020000000000000001 /* TerminalController+MobileAttachTicket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileAttachTicket.swift"; sourceTree = "<group>"; };
@@ -6973,6 +6975,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				345573A4E7743312C1813630 /* TerminalController+DeviceBridge.swift */,
 				5B69B1C5FEA8B908D484398B /* TerminalController+FleetDebugClick.swift */,
 				903BC0D2E0B2F3D2589CBA9F /* TerminalController+FleetDebugHover.swift */,
+				0B9119D80BB2E68672E14A20 /* TerminalController+FleetDebugCanvasPages.swift */,
 				D1A70000000000000000000B /* TerminalController+WorkspaceCreateExecutionPreparation.swift */,
 				C0DE00000000000000000E90 /* TerminalController+WorkspaceCreateIdempotencyCache.swift */,
 				C0DE00000000000000000EA4 /* TerminalController+WorkspaceCreateIdempotencyDefaultsStore.swift */,
@@ -10746,6 +10749,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				A28B087F000000000000000B /* TerminalController+DiffViewerTrust.swift in Sources */,
 				8777C0018777C0018777C001 /* TerminalController+DockControlTopology.swift in Sources */,
 				8672D0038672D0038672D003 /* TerminalController+FeedAcknowledgment.swift in Sources */,
+				A9D560EAAD8156CE6C9DE310 /* TerminalController+FleetDebugCanvasPages.swift in Sources */,
 				AF592D6EDE10205E7B434C4E /* TerminalController+FleetDebugClick.swift in Sources */,
 				E53B6C79D3779A5B21F44A9A /* TerminalController+FleetDebugHover.swift in Sources */,
 				A7C0F0020000000000000002 /* TerminalController+MobileAttachTicket.swift in Sources */,

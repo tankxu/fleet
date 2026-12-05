@@ -75,6 +75,8 @@ struct FleetCanvasBoardView: View {
                 showPage(pageSet.pages[index].id)
             case .newPage:
                 addPage()
+            case .reveal(let workspaceId):
+                revealPage(containing: workspaceId)
             case nil:
                 break
             }

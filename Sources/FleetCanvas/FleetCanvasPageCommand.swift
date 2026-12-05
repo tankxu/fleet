@@ -7,6 +7,9 @@ enum FleetCanvasPageCommand: Equatable {
     /// 1-based, with 9 meaning the last page, like the numbered workspace shortcuts.
     case select(number: Int)
     case newPage
+    /// Shows the page holding a workspace that was explicitly asked for, even
+    /// when it was already the selected workspace (so selection did not change).
+    case reveal(workspaceId: UUID)
 
     private static let userInfoKey = "command"
 
