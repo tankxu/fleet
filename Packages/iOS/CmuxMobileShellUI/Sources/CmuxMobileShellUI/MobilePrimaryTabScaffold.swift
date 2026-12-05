@@ -188,10 +188,12 @@ struct MobilePrimaryTabScaffold<
             Tab(value: MobilePrimaryTab.chief) {
                 chief
             } label: {
-                Label(
-                    L10n.string("mobile.tabs.chief", defaultValue: "Chief"),
-                    systemImage: "sparkles"
-                )
+                Label {
+                    Text(L10n.string("mobile.tabs.chief", defaultValue: "Chief"))
+                } icon: {
+                    // The Mac's four-point star, sized like the other tab symbols.
+                    Image(uiImage: ChiefStar.templateImage(side: 24))
+                }
                 .accessibilityIdentifier("MobilePrimaryTabChief")
             }
         }

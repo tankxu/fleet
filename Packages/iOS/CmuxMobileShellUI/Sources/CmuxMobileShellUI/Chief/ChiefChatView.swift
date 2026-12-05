@@ -70,14 +70,18 @@ struct ChiefChatView: View {
                 ))
             )
         } else if isConnected, !store.supportsChief {
-            ContentUnavailableView(
-                L10n.string("mobile.chief.unsupported.title", defaultValue: "Chief Isn't Available"),
-                systemImage: "sparkles",
-                description: Text(L10n.string(
+            ContentUnavailableView {
+                Label {
+                    Text(L10n.string("mobile.chief.unsupported.title", defaultValue: "Chief Isn't Available"))
+                } icon: {
+                    ChiefStar().frame(width: 44, height: 44)
+                }
+            } description: {
+                Text(L10n.string(
                     "mobile.chief.unsupported.message",
                     defaultValue: "Update Fleet on this Mac to talk to Chief from your phone."
                 ))
-            )
+            }
         } else if model.transcript.isLoaded {
             transcript
         } else if model.phase == .failed {
