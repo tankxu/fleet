@@ -44,7 +44,7 @@ extension CMUXCLI {
 
         Options:
           --project <name>   A project folder from `fleet chief projects` (case-insensitive, unique prefix).
-          --cwd <dir>        Any folder instead.
+          --cwd <dir>        Any folder instead; created if it does not exist yet.
           --agent            claude (default) or codex.
           --name <title>     The workspace title (default: the task's first line, else the folder name).
           --focus            Switch to the new workspace (default: it opens in the background).
@@ -166,6 +166,25 @@ extension CMUXCLI {
         }
         let options = try ChiefDispatchOptions.parse(args)
         var directory = options.cwd.map { resolvePath($0) }
+        // --cwd names the folder the agent works in: create it when it does not
+        // exist yet, and never let the workspace open anywhere else.
+        var createdDirectory = false
+        if let requested = directory {
+            switch ChiefDispatchOptions.prepareDirectory(requested) {
+            case .ready(let created):
+                createdDirectory = created
+            case .failed(let reason):
+                let result: [String: Any] = ["status": "failed", "cwd": requested, "reason": reason]
+                if jsonOutput { print(jsonString(result)) }
+                throw CLIError(message: String(
+                    format: String(
+                        localized: "cli.chief.dispatch.error.cwd",
+                        defaultValue: "FAILED: cannot use %@ as the workspace folder: %@"
+                    ),
+                    requested, reason
+                ))
+            }
+        }
         if let project = options.project {
             let resolved = try client.sendV2(method: "chief.projects", params: ["name": project])
             guard let path = resolved["path"] as? String else {
@@ -186,7 +205,11 @@ extension CMUXCLI {
             "initial_input": ChiefDispatchPlan.typedCommand(launcherPath: launcher.script) + "\r",
             "focus": options.focus ?? false,
         ]
-        if let directory { params["cwd"] = directory }
+        if let directory {
+            params["cwd"] = directory
+            // Fail instead of starting the terminal in some other folder.
+            params["require_cwd"] = true
+        }
         let response: [String: Any]
         do {
             try applyWindowOrCallerContext(to: &params, client: client, windowRaw: windowOverride)
@@ -213,6 +236,7 @@ extension CMUXCLI {
             "agent": options.agent.rawValue,
             "title": title,
             "cwd": directory ?? NSNull(),
+            "created_cwd": createdDirectory,
             "status": "started",
         ]
         let failure = options.wait

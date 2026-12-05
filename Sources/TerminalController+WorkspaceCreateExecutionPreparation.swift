@@ -66,6 +66,19 @@ extension TerminalController {
         } else {
             cwd = nil
         }
+        // `require_cwd` (fleet chief dispatch): the terminal must start in that
+        // folder. Without this a missing folder made the shell start elsewhere
+        // and the workspace recorded wherever it landed.
+        if v2Bool(params, "require_cwd") == true {
+            var isDirectory: ObjCBool = false
+            guard let cwd, FileManager.default.fileExists(atPath: cwd, isDirectory: &isDirectory), isDirectory.boolValue else {
+                return .failure(.err(
+                    code: "cwd_unavailable",
+                    message: "The folder \(cwd ?? "(none)") does not exist or is not a folder; the workspace was not created",
+                    data: nil
+                ))
+            }
+        }
 
         let requestedTitle = v2RawString(params, "title")?.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = requestedTitle?.isEmpty == false ? requestedTitle : nil

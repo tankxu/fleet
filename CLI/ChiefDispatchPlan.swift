@@ -43,6 +43,28 @@ struct ChiefDispatchOptions: Equatable {
     /// The task; empty starts the agent without one.
     var task = ""
 
+    enum DirectoryPreparation: Equatable {
+        /// The folder exists (`created` when this call made it).
+        case ready(created: Bool)
+        case failed(reason: String)
+    }
+
+    /// Makes sure `path` is a folder the workspace can open in: an existing
+    /// folder is used as is, a missing one is created with its parents, and
+    /// anything else (a file there, no permission) is a failure with a reason.
+    static func prepareDirectory(_ path: String, fileManager: FileManager = .default) -> DirectoryPreparation {
+        var isDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: path, isDirectory: &isDirectory) {
+            return isDirectory.boolValue ? .ready(created: false) : .failed(reason: "a file, not a folder, exists at that path")
+        }
+        do {
+            try fileManager.createDirectory(atPath: path, withIntermediateDirectories: true)
+            return .ready(created: true)
+        } catch {
+            return .failed(reason: (error as NSError).localizedDescription)
+        }
+    }
+
     /// Whether the arguments ask for help: `--help` or `-h` before `--`.
     static func isHelpRequest(_ args: [String]) -> Bool {
         let flags = args.firstIndex(of: "--").map { args[..<$0] } ?? args[...]

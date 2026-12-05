@@ -37376,6 +37376,41 @@
         }
       }
     },
+    "cli.chief.dispatch.error.cwd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FAILED: cannot use %@ as the workspace folder: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗: %@ をワークスペースのフォルダとして使えません: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실패: %@을(를) 워크스페이스 폴더로 사용할 수 없음: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败：无法把 %@ 用作工作区文件夹：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗：無法把 %@ 用作工作區資料夾：%@"
+          }
+        }
+      }
+    },
     "cli.chief.dispatch.error.cwdAndProject": {
       "extractionState": "manual",
       "localizations": {
