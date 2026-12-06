@@ -2,6 +2,7 @@
 import CMUXMobileCore
 import CmuxMobileSupport
 import SwiftUI
+import UIKit
 
 /// One row of Chief's chat on the phone.
 ///
@@ -13,6 +14,10 @@ struct ChiefEntryRow: View {
     let isAnswering: Bool
     /// Answers this approval card with one of its options.
     let answer: (String) -> Void
+    /// Thumbnails of this row's image attachments fetched so far, by id.
+    var thumbnails: [String: UIImage] = [:]
+    /// Asks for an image attachment's thumbnail.
+    var loadThumbnail: (ChiefMobileAttachment) -> Void = { _ in }
 
     var body: some View {
         switch entry.knownKind {
@@ -46,12 +51,20 @@ struct ChiefEntryRow: View {
     private var userBubble: some View {
         HStack {
             Spacer(minLength: 48)
-            Text(entry.text)
-                .textSelection(.enabled)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .foregroundStyle(.white)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            VStack(alignment: .trailing, spacing: 6) {
+                if !entry.text.isEmpty {
+                    Text(entry.text)
+                        .textSelection(.enabled)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .foregroundStyle(.white)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                if let attachments = entry.attachments, !attachments.isEmpty {
+                    ChiefSentAttachmentsView(attachments: attachments, thumbnails: thumbnails,
+                                             loadThumbnail: loadThumbnail)
+                }
+            }
         }
         .accessibilityIdentifier("ChiefUserMessage")
     }

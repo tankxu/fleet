@@ -37,6 +37,8 @@ public struct ChiefHome: Sendable, Equatable {
     public var memoryDirectory: URL { root.appendingPathComponent("memory", isDirectory: true) }
     /// Host state (locks, markers) owned by the app.
     public var stateDirectory: URL { root.appendingPathComponent("state", isDirectory: true) }
+    /// Files the user sent to Chief (``ChiefAttachmentStore``).
+    public var attachmentsDirectory: URL { root.appendingPathComponent("attachments", isDirectory: true) }
 
     /// Creates the root and every subdirectory.
     ///

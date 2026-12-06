@@ -528,6 +528,8 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		081696D3A66545C50AD0598E /* ChecklistInputField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E3E449BD36EA0670CC7D75C /* ChecklistInputField.swift */; };
 		D78129DCAE6C4D919AE20FF9 /* ChecklistPopoverPointerTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9890AFCF5E5F4F3DA9F00CCC /* ChecklistPopoverPointerTracking.swift */; };
 		ED226C59A21547BB962DB2A5 /* ChecklistSummaryPopoverModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319C469164C74F2F8E41D2C3 /* ChecklistSummaryPopoverModifier.swift */; };
+		942F3AE155E63080900602C7 /* Chief/ChiefAttachmentImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB8B301A997DB9D184E4E92 /* Chief/ChiefAttachmentImport.swift */; };
+		09A7AEA1023012BC26CAA255 /* Chief/ChiefAttachmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 886FBF4D1281AEF933337DEA /* Chief/ChiefAttachmentViews.swift */; };
 		5878A30194D0011CC717BBD9 /* Chief/ChiefChoiceButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C9D24E1ED4EB35646C1606 /* Chief/ChiefChoiceButtons.swift */; };
 		5079D936DE7D45C680DD3BF2 /* Chief/ChiefComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CE96705A05B4F32762D6786 /* Chief/ChiefComposer.swift */; };
 		6D737C85DBCF0C0EAD01BF9A /* Chief/ChiefFleetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */; };
@@ -538,6 +540,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		2FA7FEA39667CEC35315058B /* Chief/ChiefPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 456CD7FB83B37550E991CFD5 /* Chief/ChiefPanelView.swift */; };
 		541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */; };
 		C61D393B75C0B598A5DEDEE6 /* Chief/ChiefSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */; };
+		847E0306361C26E23FF13890 /* Chief/ChiefTasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 240AA6965C05C147A20C4803 /* Chief/ChiefTasksView.swift */; };
 		EB49CB5AF06EED3B75287AAA /* Chief/ChiefTellDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E26A8ADBA436D5108192E2 /* Chief/ChiefTellDelivery.swift */; };
 		D7845B7E11D362E3EA6AB024 /* Chief/ChiefTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */; };
 		B78C2CD221E8ED65FF84AFFA /* Chief/ChiefUnreadIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 844062727E2DD20F7E9E30CF /* Chief/ChiefUnreadIndicator.swift */; };
@@ -3488,6 +3491,8 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		3E3E449BD36EA0670CC7D75C /* ChecklistInputField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChecklistInputField.swift; sourceTree = "<group>"; };
 		9890AFCF5E5F4F3DA9F00CCC /* ChecklistPopoverPointerTracking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChecklistPopoverPointerTracking.swift"; sourceTree = "<group>"; };
 		319C469164C74F2F8E41D2C3 /* ChecklistSummaryPopoverModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChecklistSummaryPopoverModifier.swift"; sourceTree = "<group>"; };
+		BBB8B301A997DB9D184E4E92 /* Chief/ChiefAttachmentImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefAttachmentImport.swift; sourceTree = "<group>"; };
+		886FBF4D1281AEF933337DEA /* Chief/ChiefAttachmentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefAttachmentViews.swift; sourceTree = "<group>"; };
 		C1C9D24E1ED4EB35646C1606 /* Chief/ChiefChoiceButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefChoiceButtons.swift; sourceTree = "<group>"; };
 		8CE96705A05B4F32762D6786 /* Chief/ChiefComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefComposer.swift; sourceTree = "<group>"; };
 		5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefFleetSnapshot.swift; sourceTree = "<group>"; };
@@ -3498,6 +3503,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		456CD7FB83B37550E991CFD5 /* Chief/ChiefPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefPanelView.swift; sourceTree = "<group>"; };
 		E209429DCBAB8B14FE2FC5D1 /* Chief/ChiefService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefService.swift; sourceTree = "<group>"; };
 		E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefSettings.swift; sourceTree = "<group>"; };
+		240AA6965C05C147A20C4803 /* Chief/ChiefTasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefTasksView.swift; sourceTree = "<group>"; };
 		73E26A8ADBA436D5108192E2 /* Chief/ChiefTellDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefTellDelivery.swift; sourceTree = "<group>"; };
 		D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefTranscript.swift; sourceTree = "<group>"; };
 		844062727E2DD20F7E9E30CF /* Chief/ChiefUnreadIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chief/ChiefUnreadIndicator.swift; sourceTree = "<group>"; };
@@ -6982,6 +6988,9 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */,
 				C1C9D24E1ED4EB35646C1606 /* Chief/ChiefChoiceButtons.swift */,
 				844062727E2DD20F7E9E30CF /* Chief/ChiefUnreadIndicator.swift */,
+				240AA6965C05C147A20C4803 /* Chief/ChiefTasksView.swift */,
+				886FBF4D1281AEF933337DEA /* Chief/ChiefAttachmentViews.swift */,
+				BBB8B301A997DB9D184E4E92 /* Chief/ChiefAttachmentImport.swift */,
 				73E26A8ADBA436D5108192E2 /* Chief/ChiefTellDelivery.swift */,
 				E75F224114BACA595836D4E8 /* Chief/ChiefSettings.swift */,
 				4A4698A4742AE123387E04B9 /* TerminalController+Chief.swift */,
@@ -9649,6 +9658,8 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				081696D3A66545C50AD0598E /* ChecklistInputField.swift in Sources */,
 				D78129DCAE6C4D919AE20FF9 /* ChecklistPopoverPointerTracking.swift in Sources */,
 				ED226C59A21547BB962DB2A5 /* ChecklistSummaryPopoverModifier.swift in Sources */,
+				942F3AE155E63080900602C7 /* Chief/ChiefAttachmentImport.swift in Sources */,
+				09A7AEA1023012BC26CAA255 /* Chief/ChiefAttachmentViews.swift in Sources */,
 				5878A30194D0011CC717BBD9 /* Chief/ChiefChoiceButtons.swift in Sources */,
 				5079D936DE7D45C680DD3BF2 /* Chief/ChiefComposer.swift in Sources */,
 				6D737C85DBCF0C0EAD01BF9A /* Chief/ChiefFleetSnapshot.swift in Sources */,
@@ -9659,6 +9670,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				2FA7FEA39667CEC35315058B /* Chief/ChiefPanelView.swift in Sources */,
 				541FBE1944723F2EED15D62D /* Chief/ChiefService.swift in Sources */,
 				C61D393B75C0B598A5DEDEE6 /* Chief/ChiefSettings.swift in Sources */,
+				847E0306361C26E23FF13890 /* Chief/ChiefTasksView.swift in Sources */,
 				EB49CB5AF06EED3B75287AAA /* Chief/ChiefTellDelivery.swift in Sources */,
 				D7845B7E11D362E3EA6AB024 /* Chief/ChiefTranscript.swift in Sources */,
 				B78C2CD221E8ED65FF84AFFA /* Chief/ChiefUnreadIndicator.swift in Sources */,

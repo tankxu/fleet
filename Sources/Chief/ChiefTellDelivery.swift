@@ -130,6 +130,9 @@ extension TerminalController {
         guard typed else {
             return .err(code: "unavailable", message: "The agent's terminal did not accept input", data: nil)
         }
+        await MainActor.run {
+            ChiefService.shared.noteTold(workspaceID: workspaceId.uuidString, text: text)
+        }
         guard submit else {
             return result(.typed, attempts: 0, detail: "Typed into the input box without pressing Enter.")
         }

@@ -62,6 +62,20 @@ import Testing
         #expect(!allows("fleet chief memory forget m_123"))
         #expect(!allows("fleet chief send --from x 'hi'"))
     }
+
+    @Test func taskCommandsTakeTheirShape() {
+        #expect(allows("fleet chief task list"))
+        #expect(allows("fleet chief task title T-3 'Fix the Safari login bug'"))
+        #expect(allows("fleet chief task done T-3 'Fixed and deployed to staging'"))
+        #expect(allows("fleet chief task fail T-3 'CI is down'"))
+        #expect(allows("fleet chief task dismiss T-4"))
+        #expect(allows("fleet chief task status T-3 waiting"))
+        #expect(allows("fleet chief task merge T-5 T-3"))
+        #expect(allows("fleet chief task note T-3 'waiting on review'"))
+        #expect(!allows("fleet chief task merge T-5"))
+        #expect(!allows("fleet chief task dismiss T-4 extra"))
+        #expect(!allows("fleet chief task title"))
+    }
 }
 
 @Suite struct FleetChiefPromptTests {

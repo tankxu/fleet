@@ -26,8 +26,12 @@ extension CMUXCLI {
           tell <workspace> <text>   Type text into the agent of a workspace Chief started, then press Enter.
           show <workspace>          Bring a workspace to the front.
           ask <message> [--no-show]  Send Chief a message as yourself (it answers in its window).
-          send [--from <name>] <text>
-                                    Post a message into Chief's chat as a report (agents, scripts).
+          send [--from <name>] [--task <id>] <text>
+                                    Post a message into Chief's chat as a report (agents, scripts). From an
+                                    agent Chief started, the report lands on that task's timeline.
+          task list | title <id> <text> | done <id> <result> | fail <id> <result> | dismiss <id>
+               | status <id> running|waiting | merge <id> <into-id> | note <id> <text>
+                                    The task list: every request the user made and how it went.
           memory add <fact> | list | forget <id> | path
                                     Chief's saved facts.
         """
@@ -126,15 +130,22 @@ extension CMUXCLI {
             _ = try client.sendV2(method: "chief.ask", params: ["text": text, "show": !rest.contains("--no-show")])
             if !jsonOutput { print("OK") }
         case "send":
-            let (from, remaining) = parseOption(rest, name: "--from")
+            let (from, afterFrom) = parseOption(rest, name: "--from")
+            let (task, remaining) = parseOption(afterFrom, name: "--task")
             let text = Self.chiefText(remaining)
             guard !text.isEmpty else {
                 throw CLIError(message: String(localized: "cli.chief.send.usage", defaultValue: "Usage: fleet chief send [--from <name>] <text>"))
             }
+            let workspaceID = ProcessInfo.processInfo.environment["CMUX_WORKSPACE_ID"]
             var params: [String: Any] = ["text": text]
-            params["from"] = from ?? ProcessInfo.processInfo.environment["CMUX_WORKSPACE_ID"].map { "workspace \($0)" }
+            params["from"] = from ?? workspaceID.map { "workspace \($0)" }
+            // The sender's workspace ties the report to the task that started its agent.
+            params["workspace_id"] = workspaceID
+            params["task_id"] = task
             _ = try client.sendV2(method: "chief.send", params: params)
             if !jsonOutput { print("OK") }
+        case "task":
+            try runChiefTaskCommand(rest, client: client, jsonOutput: jsonOutput)
         case "memory":
             try runChiefMemoryCommand(rest, client: client, jsonOutput: jsonOutput)
         default:
@@ -349,6 +360,45 @@ extension CMUXCLI {
             ))
         }
         if jsonOutput { print(jsonString(payload)) }
+    }
+
+    private func runChiefTaskCommand(_ args: [String], client: SocketClient, jsonOutput: Bool) throws {
+        let action = args.first?.lowercased() ?? "list"
+        let rest = Array(args.dropFirst())
+        let usage = String(
+            localized: "cli.chief.task.usage",
+            defaultValue: "Usage: fleet chief task list | title <id> <text> | done <id> <result> | fail <id> <result> | dismiss <id> | status <id> running|waiting | merge <id> <into-id> | note <id> <text>"
+        )
+        var params: [String: Any] = ["action": action]
+        switch action {
+        case "list":
+            break
+        case "title", "done", "fail", "note":
+            guard let id = rest.first else { throw CLIError(message: usage) }
+            params["id"] = id
+            let text = Self.chiefText(Array(rest.dropFirst()))
+            if action == "title" || action == "note", text.isEmpty { throw CLIError(message: usage) }
+            if !text.isEmpty { params["text"] = text }
+        case "dismiss":
+            guard let id = rest.first else { throw CLIError(message: usage) }
+            params["id"] = id
+        case "status", "merge":
+            guard rest.count >= 2 else { throw CLIError(message: usage) }
+            params["id"] = rest[0]
+            params["target"] = rest[1]
+        default:
+            throw CLIError(message: usage)
+        }
+        let payload = try client.sendV2(method: "chief.task", params: params)
+        if jsonOutput {
+            print(jsonString(payload))
+        } else if action == "list" {
+            for task in payload["tasks"] as? [[String: Any]] ?? [] {
+                print("\(task["id"] as? String ?? "")\t\(task["status"] as? String ?? "")\t\(task["title"] as? String ?? "")")
+            }
+        } else {
+            print("OK \(payload["id"] as? String ?? "") \(payload["status"] as? String ?? "")")
+        }
     }
 
     // MARK: shared

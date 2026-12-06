@@ -4,7 +4,12 @@ import Foundation
 ///
 /// Methods (all authorized like every other mobile data-plane call):
 /// - `mobile.chief.snapshot` `{limit?}` returns a ``ChiefMobileSnapshot``.
-/// - `mobile.chief.send` `{text}` sends the user's message (queued while a turn runs).
+/// - `mobile.chief.send` `{text, attachment_ids?}` sends the user's message (queued while a turn runs).
+/// - `mobile.chief.upload` `{upload_id, offset, data_b64, final?, name?}` uploads one chunk of an
+///   attachment; the final chunk returns `{attachment: ChiefMobileAttachment}`.
+/// - `mobile.chief.attachment.thumbnail` `{id}` returns `{data_b64, mime}` for an image attachment.
+/// - `mobile.chief.tasks` returns a ``ChiefMobileTaskList``; the whole list is pushed again on
+///   ``tasksChangedTopic`` whenever it changes (hosts with ``tasksCapability``).
 /// - `mobile.chief.answer` `{entry_id, choice}` answers a pending approval card.
 /// - `mobile.chief.stop` stops the running turn.
 ///
@@ -23,6 +28,20 @@ public struct ChiefMobileWire: Sendable {
     public static let answerMethod = "mobile.chief.answer"
     /// Stops the running turn.
     public static let stopMethod = "mobile.chief.stop"
+    /// The host capability for sending files and images with a message.
+    public static let attachmentsCapability = "chief.attachments.v1"
+    /// Uploads one chunk of an attachment.
+    public static let uploadMethod = "mobile.chief.upload"
+    /// Fetches an image attachment's thumbnail.
+    public static let attachmentThumbnailMethod = "mobile.chief.attachment.thumbnail"
+    /// The host capability for Chief's task list.
+    public static let tasksCapability = "chief.tasks.v1"
+    /// Pulls the task list.
+    public static let tasksMethod = "mobile.chief.tasks"
+    /// The event topic carrying a fresh ``ChiefMobileTaskList``.
+    public static let tasksChangedTopic = "chief.tasks.changed"
+    /// The most tasks a list carries (newest kept).
+    public static let taskListLimit = 100
     /// The default and maximum number of rows a snapshot carries.
     public static let snapshotRowLimit = 200
 

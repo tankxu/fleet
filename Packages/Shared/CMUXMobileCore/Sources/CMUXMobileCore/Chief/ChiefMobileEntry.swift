@@ -45,6 +45,8 @@ public struct ChiefMobileEntry: Codable, Sendable, Equatable, Identifiable {
     public var workspaceID: String?
     /// The option the user picked from a reply's choice buttons, when the Mac records one.
     public var choice: String?
+    /// Files the user sent with a message (Macs with ``ChiefMobileWire/attachmentsCapability``).
+    public var attachments: [ChiefMobileAttachment]?
 
     /// Creates a row.
     ///
@@ -58,6 +60,7 @@ public struct ChiefMobileEntry: Codable, Sendable, Equatable, Identifiable {
     ///   - options: Approval answers, if any.
     ///   - workspaceID: The related workspace, if any.
     ///   - choice: The picked choice-button option, if any.
+    ///   - attachments: Files sent with a user message, if any.
     public init(
         id: String,
         kind: String,
@@ -67,7 +70,8 @@ public struct ChiefMobileEntry: Codable, Sendable, Equatable, Identifiable {
         status: String? = nil,
         options: [String]? = nil,
         workspaceID: String? = nil,
-        choice: String? = nil
+        choice: String? = nil,
+        attachments: [ChiefMobileAttachment]? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -78,6 +82,7 @@ public struct ChiefMobileEntry: Codable, Sendable, Equatable, Identifiable {
         self.options = options
         self.workspaceID = workspaceID
         self.choice = choice
+        self.attachments = attachments
     }
 
     /// The row kind, or `nil` for a kind this build does not know.
@@ -112,5 +117,6 @@ public struct ChiefMobileEntry: Codable, Sendable, Equatable, Identifiable {
         case options
         case workspaceID = "workspace_id"
         case choice
+        case attachments
     }
 }

@@ -39,9 +39,12 @@ extension MobileHostService {
         "mobile.chat.session",
         "mobile.chat.sessions",
         "mobile.chief.answer",
+        "mobile.chief.attachment.thumbnail",
         "mobile.chief.send",
         "mobile.chief.snapshot",
         "mobile.chief.stop",
+        "mobile.chief.tasks",
+        "mobile.chief.upload",
         "mobile.directory.list",
         "mobile.directory.search",
         "mobile.events.probe",
@@ -223,6 +226,10 @@ extension MobileHostService {
             "dogfood.v1",
             // Chief's chat (`mobile.chief.*` + the `chief.changed` topic).
             ChiefMobileWire.capability,
+            // Files and images sent to Chief (`mobile.chief.upload`, thumbnails, `attachment_ids`).
+            ChiefMobileWire.attachmentsCapability,
+            // Chief's task list (`mobile.chief.tasks` + the `chief.tasks.changed` topic).
+            ChiefMobileWire.tasksCapability,
             // On-device speech-to-text (`mobile.speech.transcribe`) for paired
             // devices that record audio but cannot recognize it themselves.
             MobileSpeechTranscriptionLimits.capability,

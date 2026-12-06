@@ -3,7 +3,10 @@ import CMUXMobileCore
 import CmuxMobileShell
 import CmuxMobileShellModel
 import CmuxMobileSupport
+import PhotosUI
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 /// The Chief tab: Fleet's chat agent on the connected Mac, readable and
 /// writable from the phone.
@@ -15,7 +18,18 @@ struct ChiefChatView: View {
     let store: CMUXMobileShellStore
 
     @State private var model = ChiefChatModel()
+    @State private var tasksModel = ChiefTasksModel()
+    @State private var section: Section = .chat
+
+    private enum Section: Hashable {
+        case chat
+        case tasks
+    }
     @State private var composerText = ""
+    @State private var showsPhotoPicker = false
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var showsCamera = false
+    @State private var showsFileImporter = false
     /// Starts at the latest message; a Chief tab re-tap returns here.
     @State private var scrollPosition = ScrollPosition(edge: .bottom)
     @Environment(\.scenePhase) private var scenePhase
@@ -23,11 +37,22 @@ struct ChiefChatView: View {
 
     var body: some View {
         NavigationStack {
-            content
+            Group {
+                if section == .tasks, store.supportsChiefTasks {
+                    ChiefTasksListView(tasks: tasksModel.tasks, isLoaded: tasksModel.isLoaded)
+                } else {
+                    content
+                }
+            }
                 .navigationTitle(L10n.string("mobile.chief.title", defaultValue: "Chief"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if model.transcript.isRunning {
+                    if store.supportsChiefTasks, isConnected {
+                        ToolbarItem(placement: .principal) {
+                            sectionPicker
+                        }
+                    }
+                    if section == .chat, model.transcript.isRunning {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button {
                                 Task { await model.stop() }
@@ -47,10 +72,28 @@ struct ChiefChatView: View {
             }
             await model.run(source: source)
         }
+        .task(id: connectionKey) {
+            guard store.supportsChiefTasks, let source = store.makeChiefSource() else { return }
+            await tasksModel.run(source: source)
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await model.refresh() }
         }
+    }
+
+    private var sectionPicker: some View {
+        let open = tasksModel.openCount
+        let tasksTitle = L10n.string("mobile.chief.tab.tasks", defaultValue: "Tasks")
+        return Picker(selection: $section) {
+            Text(L10n.string("mobile.chief.tab.chat", defaultValue: "Chat")).tag(Section.chat)
+            Text(open > 0 ? "\(tasksTitle) (\(open))" : tasksTitle).tag(Section.tasks)
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 220)
+        .accessibilityIdentifier("ChiefSectionPicker")
     }
 
     /// Changes whenever the connection (or the Mac's Chief support) changes,
@@ -111,6 +154,10 @@ struct ChiefChatView: View {
         let answer = ChiefAnswerAction { [model] entryID, choice in
             Task { await model.answer(entryID: entryID, choice: choice) }
         }
+        let thumbnails = model.thumbnails
+        let loadThumbnail: (ChiefMobileAttachment) -> Void = { [model] attachment in
+            model.loadThumbnail(attachment)
+        }
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if model.transcript.hasEarlier {
@@ -133,7 +180,9 @@ struct ChiefChatView: View {
                     ChiefEntryRow(
                         entry: entry,
                         isAnswering: answering.contains(entry.id),
-                        answer: { choice in answer.run(entry.id, choice) }
+                        answer: { choice in answer.run(entry.id, choice) },
+                        thumbnails: Self.thumbnails(for: entry, in: thumbnails),
+                        loadThumbnail: loadThumbnail
                     )
                 }
                 ChiefDraftRow(draft: model.transcript.draft, isRunning: model.transcript.isRunning)
@@ -169,6 +218,16 @@ struct ChiefChatView: View {
         .accessibilityIdentifier("ChiefTranscript")
     }
 
+    /// Only this row's thumbnails, so a fetched image re-renders only its own row.
+    private static func thumbnails(for entry: ChiefMobileEntry, in all: [String: UIImage]) -> [String: UIImage] {
+        guard let attachments = entry.attachments, !attachments.isEmpty else { return [:] }
+        var found: [String: UIImage] = [:]
+        for attachment in attachments {
+            if let image = all[attachment.id] { found[attachment.id] = image }
+        }
+        return found
+    }
+
     private var composer: some View {
         VStack(spacing: 6) {
             if let error = model.actionError {
@@ -177,7 +236,15 @@ struct ChiefChatView: View {
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if !model.pendingAttachments.isEmpty {
+                ChiefComposerAttachmentTray(attachments: model.pendingAttachments) { id in
+                    model.removeAttachment(id)
+                }
+            }
             HStack(alignment: .bottom, spacing: 8) {
+                if store.supportsChiefAttachments, isConnected {
+                    attachMenu
+                }
                 TextField(
                     L10n.string("mobile.chief.composer.placeholder", defaultValue: "Message Chief"),
                     text: $composerText,
@@ -200,11 +267,66 @@ struct ChiefChatView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.bar)
+        .photosPicker(
+            isPresented: $showsPhotoPicker,
+            selection: $photoItems,
+            maxSelectionCount: max(1, ChiefMobileAttachmentLimits.maxPerMessage - model.pendingAttachments.count),
+            matching: .images
+        )
+        .onChange(of: photoItems) { _, items in
+            guard !items.isEmpty else { return }
+            photoItems = []
+            Task {
+                var images: [UIImage] = []
+                for item in items {
+                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                        images.append(image)
+                    }
+                }
+                model.attachPhotos(images)
+            }
+        }
+        .fullScreenCover(isPresented: $showsCamera) {
+            ChiefCameraPicker { image in model.attachPhotos([image]) }
+                .ignoresSafeArea()
+        }
+        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { model.attachFiles(urls) }
+        }
+    }
+
+    private var attachMenu: some View {
+        Menu {
+            Button {
+                showsPhotoPicker = true
+            } label: {
+                Label(L10n.string("mobile.chief.attachment.photos", defaultValue: "Photo Library"), systemImage: "photo.on.rectangle")
+            }
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button {
+                    showsCamera = true
+                } label: {
+                    Label(L10n.string("mobile.chief.attachment.camera", defaultValue: "Take Photo"), systemImage: "camera")
+                }
+            }
+            Button {
+                showsFileImporter = true
+            } label: {
+                Label(L10n.string("mobile.chief.attachment.files", defaultValue: "Choose File"), systemImage: "folder")
+            }
+        } label: {
+            Image(systemName: "plus.circle")
+                .font(.system(size: 28))
+                .frame(height: 38)
+        }
+        .disabled(!model.canAddAttachment)
+        .accessibilityLabel(L10n.string("mobile.chief.attachment.add", defaultValue: "Add Attachment"))
+        .accessibilityIdentifier("ChiefAttachButton")
     }
 
     private var canSend: Bool {
-        isConnected && !model.isSending
-            && !composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard isConnected, !model.isSending, !model.isUploading else { return false }
+        return !composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !model.readyAttachments.isEmpty
     }
 
     private func send() {

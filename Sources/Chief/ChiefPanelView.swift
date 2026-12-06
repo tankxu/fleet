@@ -1,6 +1,7 @@
 import AppKit
 import CmuxChief
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The Chief window's content: header, chat and text box.
 struct ChiefPanelView: View {
@@ -10,17 +11,50 @@ struct ChiefPanelView: View {
     @State private var text = ""
     @State private var composerHeight = ChiefComposer.minHeight
     @State private var showsSettings = false
+    @State private var tab: Tab = .chat
+
+    private enum Tab: Hashable {
+        case chat
+        case tasks
+    }
+    /// Files waiting to go with the next message.
+    @State private var attachments: [ChiefAttachment] = []
+    @State private var attachmentError: String?
+    @State private var isImporting = false
+    @State private var isDropTargeted = false
     @AppStorage(ChiefSettings.pinnedKey) private var pinned = false
 
     var body: some View {
         VStack(spacing: 0) {
             header
+            tabPicker
             Divider()
-            transcript
-            Divider()
-            composer
+            switch tab {
+            case .chat:
+                transcript
+                Divider()
+                composer
+            case .tasks:
+                ChiefTasksView(
+                    tasks: service.taskBook.visibleTasks,
+                    show: { [weak controller] workspaceID in controller?.showWorkspace(workspaceID) },
+                    setStatus: { [weak service] id, status in service?.setTaskStatus(id, status) }
+                )
+            }
         }
         .background(.regularMaterial)
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .padding(6)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: [.fileURL, .image], isTargeted: $isDropTargeted) { providers in
+            Task { @MainActor in addSources(await ChiefAttachmentImport.sources(from: providers)) }
+            return true
+        }
         // The panel's title bar is hidden; the header sits where it would be.
         .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: ChiefPanelController.minimumSize.width, minHeight: ChiefPanelController.minimumSize.height)
@@ -70,6 +104,23 @@ struct ChiefPanelView: View {
         .padding(.bottom, 10)
     }
 
+    // MARK: Tabs
+
+    private var tabPicker: some View {
+        let open = service.taskBook.openTasks.count
+        let tasksTitle = String(localized: "chief.tab.tasks", defaultValue: "Tasks")
+        return Picker(selection: $tab) {
+            Text(String(localized: "chief.tab.chat", defaultValue: "Chat")).tag(Tab.chat)
+            Text(open > 0 ? "\(tasksTitle) (\(open))" : tasksTitle).tag(Tab.tasks)
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+    }
+
     // MARK: Transcript
 
     private var transcript: some View {
@@ -113,17 +164,48 @@ struct ChiefPanelView: View {
     // MARK: Composer
 
     private var composer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !attachments.isEmpty || isImporting {
+                ChiefAttachmentTray(attachments: attachments, isImporting: isImporting) { id in
+                    attachments.removeAll { $0.id == id }
+                }
+            }
+            if let attachmentError {
+                Text(attachmentError)
+                    .font(ChiefType.meta)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            composerRow
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+
+    private var composerRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
+            Button(action: pickFiles) {
+                Image(systemName: "paperclip").font(.system(size: 16, weight: .medium))
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help(String(localized: "chief.attachment.add", defaultValue: "Attach Files or Images…"))
             ChiefComposer(
                 text: $text,
                 height: $composerHeight,
                 placeholder: String(localized: "chief.composer.placeholder", defaultValue: "Ask Chief to start, resume or check on agents…"),
                 focusRequests: controller.focusRequests.eraseToAnyPublisher(),
                 onSubmit: submit,
-                onEscape: { [weak controller] in controller?.hide() }
+                onEscape: { [weak controller] in controller?.hide() },
+                onPasteAttachments: { pasteboard in
+                    let sources = ChiefAttachmentImport.sources(from: pasteboard)
+                    guard !sources.isEmpty else { return false }
+                    addSources(sources)
+                    return true
+                }
             )
             .frame(height: composerHeight)
-            if service.isRunning, text.isEmpty {
+            if service.isRunning, text.isEmpty, attachments.isEmpty {
                 Button {
                     service.stop()
                 } label: {
@@ -136,20 +218,59 @@ struct ChiefPanelView: View {
                     Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
                 }
                 .buttonStyle(.borderless)
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!canSend)
                 .help(String(localized: "chief.button.send", defaultValue: "Send"))
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+    }
+
+    private var canSend: Bool {
+        !isImporting && (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
     }
 
     private func submit() {
+        guard canSend else { return }
         let message = text
-        guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let sending = attachments
         text = ""
+        attachments = []
+        attachmentError = nil
         composerHeight = ChiefComposer.minHeight
-        service.send(message)
+        service.send(message, attachments: sending)
+    }
+
+    private func pickFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.prompt = String(localized: "chief.attachment.attach", defaultValue: "Attach")
+        guard panel.runModal() == .OK else { return }
+        addSources(panel.urls.map { .file($0) })
+    }
+
+    /// Copies files into Chief's attachments folder and adds them to the next message.
+    private func addSources(_ sources: [ChiefAttachmentSource]) {
+        guard !sources.isEmpty else { return }
+        let room = service.attachmentStore.limits.maxPerMessage - attachments.count
+        guard room > 0 else {
+            attachmentError = ChiefAttachmentError.tooMany(limit: service.attachmentStore.limits.maxPerMessage).description
+            return
+        }
+        let accepted = Array(sources.prefix(room))
+        var errors: [String] = []
+        if accepted.count < sources.count {
+            errors.append(ChiefAttachmentError.tooMany(limit: service.attachmentStore.limits.maxPerMessage).description)
+        }
+        isImporting = true
+        let store = service.attachmentStore
+        Task { @MainActor in
+            let (made, failed) = await ChiefAttachmentImport.importSources(accepted, into: store)
+            attachments.append(contentsOf: made)
+            isImporting = false
+            let all = errors + failed
+            attachmentError = all.isEmpty ? nil : all.joined(separator: "\n")
+        }
     }
 }
 
@@ -203,14 +324,19 @@ private struct ChiefRow: View {
             HStack {
                 Spacer(minLength: 40)
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text(entry.text)
-                        .font(ChiefType.body)
-                        .lineSpacing(ChiefType.lineSpacing)
-                        .textSelection(.enabled)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(Color.accentColor.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .foregroundStyle(.white)
+                    if !entry.text.isEmpty {
+                        Text(entry.text)
+                            .font(ChiefType.body)
+                            .lineSpacing(ChiefType.lineSpacing)
+                            .textSelection(.enabled)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color.accentColor.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .foregroundStyle(.white)
+                    }
+                    if let attachments = entry.attachments, !attachments.isEmpty {
+                        ChiefSentAttachments(attachments: attachments)
+                    }
                     ChiefInlineImages(text: entry.text)
                 }
             }

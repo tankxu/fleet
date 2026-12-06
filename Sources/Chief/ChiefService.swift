@@ -27,6 +27,10 @@ final class ChiefService: ObservableObject {
     /// The reply being written right now.
     @Published private(set) var draft = ""
     @Published private(set) var isRunning = false
+    /// Every request the user made, with its timeline (``ChiefTaskBook``).
+    @Published private(set) var taskBook = ChiefTaskBook()
+    /// The task of the turn running now: what Chief does meanwhile belongs to it.
+    private var runningTaskID: String?
     /// Rows added while the window was hidden.
     @Published private(set) var unreadCount = 0 {
         didSet { ChiefUnreadIndicator.shared.update(count: unreadCount, newest: newestUnread) }
@@ -40,6 +44,11 @@ final class ChiefService: ObservableObject {
 
     let home: ChiefHome
     let memory: ChiefMemory
+    /// Files the user sends with messages (from this window or a phone).
+    let attachmentStore: ChiefAttachmentStore
+    /// Phone uploads waiting for the message that sends them, by attachment id.
+    private var uploadedAttachments: [String: ChiefAttachment] = [:]
+    private var pruneTask: Task<Void, Never>?
     private let store: ChiefTranscriptStore
     private let allowRules = ChiefAllowRules()
     private let freshness = ChiefMemoryFreshness()
@@ -61,6 +70,10 @@ final class ChiefService: ObservableObject {
         var text: String
         /// Shown as a user bubble (false for automatic briefs and reports).
         var visible: Bool
+        /// Files sent with the message: images go to the model, every path rides in the text.
+        var attachments: [ChiefAttachment] = []
+        /// The task the turn works on, if any.
+        var taskID: String?
     }
 
     private init() {
@@ -68,10 +81,12 @@ final class ChiefService: ObservableObject {
         home = ChiefHome.resolve()
         try? home.createDirectories()
         memory = ChiefMemory(paths: ChiefMemoryPaths(home: home))
+        attachmentStore = ChiefAttachmentStore(directory: home.attachmentsDirectory)
         try? memory.ensureDefaults()
         store = ChiefTranscriptStore(directory: home.stateDirectory)
         hostState = store.loadHostState()
         entries = store.loadEntries()
+        taskBook = store.loadTasks()
         allowRules.load(home)
     }
 
@@ -90,23 +105,150 @@ final class ChiefService: ObservableObject {
             MainActor.assumeIsolated { self?.settingsMayHaveChanged() }
         })
         ChiefGlobalHotKey.shared.refresh()
+        // Attachments expire after 30 days or past 2 GB in total: check at launch and daily.
+        let attachmentStore = attachmentStore
+        pruneTask = Task.detached(priority: .utility) {
+            while !Task.isCancelled {
+                attachmentStore.prune()
+                try? await Task.sleep(nanoseconds: 24 * 60 * 60 * 1_000_000_000)
+            }
+        }
     }
 
     // MARK: Sending
 
-    /// Sends the user's message; queued while a turn runs.
-    func send(_ rawText: String) {
+    /// Sends the user's message with any attachments; queued while a turn runs.
+    ///
+    /// A typed message opens a task; `continuing` (a picked choice) adds to that task instead.
+    func send(_ rawText: String, attachments: [ChiefAttachment] = [], continuing taskID: String? = nil) {
         let text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        append(ChiefEntry(kind: .user, text: text))
-        enqueue(PendingTurn(text: text, visible: true))
+        guard !text.isEmpty || !attachments.isEmpty else { return }
+        let now = Date()
+        let task: String
+        if let taskID, taskBook.task(taskID) != nil {
+            task = taskID
+            mutateTasks { $0.record(ChiefTaskEvent(date: now, kind: .answered, text: text), in: taskID) }
+        } else {
+            let request = text.isEmpty ? attachments.map(\.name).joined(separator: ", ") : text
+            var opened = ""
+            mutateTasks { opened = $0.open(request: request, date: now).id }
+            task = opened
+        }
+        append(ChiefEntry(kind: .user, text: text, attachments: attachments.isEmpty ? nil : attachments, taskID: task))
+        enqueue(PendingTurn(text: text, visible: true, attachments: attachments, taskID: task))
+    }
+
+    // MARK: Attachments
+
+    /// Stores one chunk of a phone upload; the final chunk becomes an attachment
+    /// that a later `mobile.chief.send` names by id.
+    func receiveUploadChunk(uploadID: String, offset: Int64, data: Data, final: Bool,
+                            name: String) throws -> (received: Int64, attachment: ChiefAttachment?) {
+        let received = try attachmentStore.appendUploadChunk(uploadID: uploadID, offset: offset, data: data)
+        guard final else { return (received, nil) }
+        let attachment = try attachmentStore.finishUpload(uploadID: uploadID, name: name)
+        uploadedAttachments[attachment.id] = attachment
+        return (received, attachment)
+    }
+
+    /// Takes a phone upload for the message being sent.
+    func takeUploadedAttachment(id: String) -> ChiefAttachment? {
+        uploadedAttachments.removeValue(forKey: id)
+    }
+
+    /// An attachment by id, from a pending upload or the chat.
+    func attachment(id: String) -> ChiefAttachment? {
+        if let pending = uploadedAttachments[id] { return pending }
+        for entry in entries.reversed() {
+            if let found = entry.attachments?.first(where: { $0.id == id }) { return found }
+        }
+        return nil
     }
 
     /// A report from an agent or script (`fleet chief send`): shown, then answered.
-    func receiveReport(_ text: String, from: String?) {
+    ///
+    /// It lands on the timeline of `taskID`, else of the task that last involved
+    /// the sender's workspace, and Chief's answer turn works on that task.
+    func receiveReport(_ text: String, from: String?, workspaceID: String? = nil, taskID: String? = nil) {
         let sender = from?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? "agent"
-        append(ChiefEntry(kind: .report, text: text, detail: sender))
-        enqueue(PendingTurn(text: "[report from \(sender)] \(text)", visible: false))
+        let task = taskID.flatMap { taskBook.task($0) }
+            ?? workspaceID.flatMap { taskBook.latestTask(forWorkspace: $0) }
+        if let task {
+            mutateTasks {
+                $0.record(ChiefTaskEvent(date: Date(), kind: .report, text: String(text.prefix(2000)),
+                                         workspaceID: workspaceID, detail: sender), in: task.id)
+            }
+        }
+        append(ChiefEntry(kind: .report, text: text, detail: sender, workspaceID: workspaceID, taskID: task?.id))
+        let label = task.map { "[report from \(sender), task \($0.id)]" } ?? "[report from \(sender)]"
+        enqueue(PendingTurn(text: "\(label) \(text)", visible: false, taskID: task?.id))
+    }
+
+    // MARK: Tasks
+
+    /// Applies a change to the task book and saves it.
+    private func mutateTasks(_ change: (inout ChiefTaskBook) -> Void) {
+        change(&taskBook)
+        scheduleSave()
+    }
+
+    /// Records a step on the running turn's task, if it has one.
+    private func recordOnRunningTask(_ kind: ChiefTaskEvent.Kind, _ text: String,
+                                     workspaceID: String? = nil, detail: String? = nil) {
+        guard let runningTaskID else { return }
+        mutateTasks {
+            $0.record(ChiefTaskEvent(date: Date(), kind: kind, text: text, workspaceID: workspaceID, detail: detail),
+                      in: runningTaskID)
+        }
+    }
+
+    /// Chief typed into an agent (`fleet chief tell`).
+    func noteTold(workspaceID: String, text: String) {
+        let title = UUID(uuidString: workspaceID).flatMap { ChiefFleetSnapshot.workspace(id: $0)?.0.title }
+        recordOnRunningTask(.told, FleetChiefState.oneLine(text, limit: 300), workspaceID: workspaceID, detail: title)
+    }
+
+    /// The user changed a task's status from the Tasks tab (or a phone).
+    func setTaskStatus(_ id: String, _ status: ChiefTask.Status) {
+        _ = taskCommand(action: "status", id: id, text: nil, target: status.rawValue)
+    }
+
+    /// `fleet chief task …`: Chief names, closes, merges and annotates tasks.
+    ///
+    /// - Returns: The changed task, or an error message for the CLI.
+    func taskCommand(action: String, id: String?, text: String?, target: String?) -> Result<ChiefTask?, ChiefTaskCommandError> {
+        let now = Date()
+        guard action != "list" else { return .success(nil) }
+        guard let id, let task = taskBook.task(id) else { return .failure(.notFound(id ?? "")) }
+        var ok = true
+        switch action {
+        case "title":
+            mutateTasks { ok = $0.setTitle(text ?? "", of: task.id, date: now) }
+        case "done", "fail", "dismiss", "status":
+            let status: ChiefTask.Status
+            switch action {
+            case "done": status = .done
+            case "fail": status = .failed
+            case "dismiss": status = .dismissed
+            default:
+                guard let raw = target, let parsed = ChiefTask.Status(rawValue: raw), parsed != .merged else {
+                    return .failure(.invalid("status must be running, waiting, done, failed or dismissed"))
+                }
+                status = parsed
+            }
+            mutateTasks { ok = $0.setStatus(status, of: task.id, result: text, date: now) }
+        case "merge":
+            guard let target, taskBook.task(target) != nil else { return .failure(.notFound(target ?? "")) }
+            mutateTasks { ok = $0.merge(task.id, into: target, date: now) }
+            if ok, runningTaskID == task.id { runningTaskID = taskBook.task(target)?.id }
+            return ok ? .success(taskBook.task(target)) : .failure(.invalid("cannot merge a task into itself"))
+        case "note":
+            guard let text, !text.isEmpty else { return .failure(.invalid("note text is required")) }
+            mutateTasks { $0.record(ChiefTaskEvent(date: now, kind: .note, text: String(text.prefix(2000))), in: task.id) }
+        default:
+            return .failure(.invalid("unknown action \(action)"))
+        }
+        return ok ? .success(taskBook.task(task.id)) : .failure(.invalid("nothing changed"))
     }
 
     private func enqueue(_ turn: PendingTurn) {
@@ -124,6 +266,7 @@ final class ChiefService: ObservableObject {
         let brain = currentBrain()
         isRunning = true
         draft = ""
+        runningTaskID = turn.taskID
         let freshSession = hostState.brainSession == nil
         let resumeSession = hostState.brainSession
         let state = FleetChiefState(
@@ -131,6 +274,7 @@ final class ChiefService: ObservableObject {
             events: pendingEvents
         ).render()
         pendingEvents = []
+        let tasks = taskBook.render(currentTaskID: turn.taskID, workspaceRefs: taskWorkspaceRefs(), now: Date())
         let systemPrompt = systemPrompt()
         let workingDirectory = workingDirectory()
         let environment = brainEnvironment()
@@ -140,12 +284,18 @@ final class ChiefService: ObservableObject {
             // The system prompt reaches a session only when it starts; later memory edits ride along here.
             let preamble = await freshness.preamble(for: Self.conversation, freshSession: freshSession,
                                                     current: ChiefMemoryState(memory: memory))
-            let text = [preamble, state, turn.text].compactMap { $0 }.joined(separator: "\n\n")
+            let attachmentNote = ChiefAttachmentText.note(for: turn.attachments)
+            let text = [preamble, state, tasks, turn.text.nilIfEmpty, attachmentNote].compactMap { $0 }
+                .joined(separator: "\n\n")
+            // Images go to the model as images; a file pruned meanwhile is skipped.
+            let imagePaths = turn.attachments
+                .filter { $0.kind == .image && FileManager.default.fileExists(atPath: $0.path) }
+                .map { URL(fileURLWithPath: $0.path) }
             let request = ChiefTurnRequest(
                 conversation: Self.conversation,
                 resumeSession: resumeSession,
                 userText: text,
-                attachmentPaths: [],
+                attachmentPaths: imagePaths,
                 replyContext: nil,
                 systemPrompt: systemPrompt,
                 workingDirectory: workingDirectory,
@@ -186,6 +336,7 @@ final class ChiefService: ObservableObject {
         case let .approvalRequested(id, prompt, options):
             flushDraft()
             append(ChiefEntry(kind: .approval, text: prompt, status: "pending", approvalID: id, options: options))
+            recordOnRunningTask(.decision, prompt)
             // A card waits for the user: put the window in front of them.
             ChiefPanelController.shared.show(activate: false)
         case .usage:
@@ -203,12 +354,17 @@ final class ChiefService: ObservableObject {
         draft = ""
         guard !text.isEmpty else { return }
         append(ChiefEntry(kind: .chief, text: text))
+        let options = ChiefChoices.parse(text).options
+        if !options.isEmpty {
+            recordOnRunningTask(.decision, options.joined(separator: " / "))
+        }
     }
 
     private func turnEnded() {
         flushDraft()
         turnTask = nil
         isRunning = false
+        runningTaskID = nil
         // Approvals of a finished turn can no longer be answered.
         for index in entries.indices where entries[index].kind == .approval && entries[index].status == "pending" {
             entries[index].status = "expired"
@@ -236,6 +392,9 @@ final class ChiefService: ObservableObject {
             allow = true
         }
         entries[index].status = allow ? "allowed" : "denied"
+        if let taskID = entries[index].taskID {
+            mutateTasks { $0.record(ChiefTaskEvent(date: Date(), kind: .answered, text: allow ? "Allow" : "Deny"), in: taskID) }
+        }
         scheduleSave()
         let brain = brain
         Task { await brain?.respond(toApproval: approvalID, choice: allow ? "Allow" : "Deny", conversation: Self.conversation) }
@@ -364,6 +523,9 @@ final class ChiefService: ObservableObject {
     /// Records a workspace Chief started or resumed (`fleet chief tell` may type into it).
     func noteStarted(workspaceID: String, agent: String, task: String, kind: String) {
         hostState.started[workspaceID] = .init(agent: agent, task: task, kind: kind, date: Date())
+        let title = UUID(uuidString: workspaceID).flatMap { ChiefFleetSnapshot.workspace(id: $0)?.0.title }
+        recordOnRunningTask(.dispatched, "\(agent): \(FleetChiefState.oneLine(task, limit: 300))",
+                            workspaceID: workspaceID, detail: title)
         // Forget workspaces that no longer exist.
         let open = Set(ChiefFleetSnapshot.tabManagers().flatMap { $0.tabs.map(\.id.uuidString) })
         hostState.started = hostState.started.filter { open.contains($0.key) || $0.key == workspaceID }
@@ -391,7 +553,7 @@ final class ChiefService: ObservableObject {
         guard let index = entries.firstIndex(where: { $0.id == entryID }),
               entries[index].kind == .chief, entries[index].choice == nil else { return }
         entries[index].choice = option
-        send(option)
+        send(option, continuing: entries[index].taskID)
     }
 
     func forgetFact(entryID: UUID) {
@@ -439,9 +601,17 @@ final class ChiefService: ObservableObject {
         // for the agents Chief started or resumed, and with "report all workspaces" (the
         // default) for the user's own sessions too, throttled so a busy fleet cannot
         // flood the chat; a dropped event still reaches Chief as context.
+        let summary = message.map { FleetChiefState.oneLine($0, limit: 200) }
+        // The task that started this agent follows its finishes and questions, throttle or not.
+        if kind != "started", let task = taskBook.openTask(forWorkspace: workspaceID.uuidString) {
+            mutateTasks {
+                $0.record(ChiefTaskEvent(date: Date(), kind: kind == "finished" ? .agentFinished : .agentNeedsInput,
+                                         text: summary ?? "", workspaceID: workspaceID.uuidString,
+                                         detail: workspace.title), in: task.id)
+            }
+        }
         guard kind != "started",
               isStartedByChief(workspaceID) || ChiefSettings.reportAllWorkspaces else { return }
-        let summary = message.map { FleetChiefState.oneLine($0, limit: 200) }
         guard eventThrottle.admit(workspaceID: workspaceID.uuidString, kind: kind, text: summary ?? "") else { return }
         // A turn's end often reports both "finished" and "needs-input": one row per turn.
         if let last = entries.last, last.kind == .event, last.workspaceID == workspaceID.uuidString,
@@ -481,6 +651,10 @@ final class ChiefService: ObservableObject {
     // MARK: Rows and persistence
 
     private func append(_ entry: ChiefEntry, countsAsUnread: Bool = true) {
+        var entry = entry
+        if entry.taskID == nil, let runningTaskID, [.chief, .tool, .approval, .error].contains(entry.kind) {
+            entry.taskID = runningTaskID
+        }
         entries.append(entry)
         if entries.count > ChiefTranscriptStore.maxEntries + 100 {
             entries.removeFirst(entries.count - ChiefTranscriptStore.maxEntries)
@@ -503,9 +677,34 @@ final class ChiefService: ObservableObject {
 
     private func saveNow() {
         store.saveEntries(entries)
+        store.saveTasks(taskBook)
+    }
+
+    /// `workspace:N` handles for the workspaces open tasks involve, for `<fleet-tasks>`.
+    private func taskWorkspaceRefs() -> [String: String] {
+        let ids = taskBook.openTasks.flatMap(\.workspaceIDs).compactMap(UUID.init(uuidString:))
+        guard !ids.isEmpty else { return [:] }
+        var refs: [String: String] = [:]
+        for (id, ref) in TerminalController.shared.v2WorkspaceRefs(for: ids) {
+            refs[id.uuidString] = ref
+        }
+        return refs
     }
 }
 
 private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
+}
+
+/// Why `fleet chief task …` failed.
+enum ChiefTaskCommandError: Error {
+    case notFound(String)
+    case invalid(String)
+
+    var message: String {
+        switch self {
+        case .notFound(let id): return "No task \(id). Run `fleet chief task list`."
+        case .invalid(let reason): return reason
+        }
+    }
 }

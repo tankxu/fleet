@@ -1,4 +1,5 @@
 import CMUXMobileCore
+import CmuxChief
 import Combine
 import Foundation
 
@@ -27,6 +28,7 @@ final class ChiefMobileBridge {
     private var sentEntries: [ChiefMobileEntry] = []
     private var sentIsRunning = false
     private var sentDraft = ""
+    private var sentTasks = ChiefMobileTaskList(tasks: [])
     private var flushTask: Task<Void, Never>?
     /// `ChiefService` is an existing `ObservableObject`; `objectWillChange` is
     /// the only change signal it offers without editing it, so this one
@@ -70,6 +72,13 @@ final class ChiefMobileBridge {
         try wire.jsonObject(snapshot(limit: limit))
     }
 
+    /// The task list as a JSON object for an RPC result.
+    func tasksPayload() throws -> Any {
+        start()
+        flush()
+        return try wire.jsonObject(sentTasks)
+    }
+
     private func scheduleFlush() {
         guard flushTask == nil else { return }
         flushTask = Task { [weak self] in
@@ -84,6 +93,7 @@ final class ChiefMobileBridge {
     private func flush() {
         flushTask?.cancel()
         flushTask = nil
+        flushTasks()
         let entries = service.entries.map(Self.mobileEntry)
         let isRunning = service.isRunning
         let draft = service.draft
@@ -108,6 +118,38 @@ final class ChiefMobileBridge {
         sentEntries = service.entries.map(Self.mobileEntry)
         sentIsRunning = service.isRunning
         sentDraft = service.draft
+        sentTasks = Self.mobileTasks(service.taskBook)
+    }
+
+    /// Pushes the whole task list when it changed (it is small; phones replace theirs).
+    private func flushTasks() {
+        let tasks = Self.mobileTasks(service.taskBook)
+        guard tasks != sentTasks else { return }
+        sentTasks = tasks
+        guard MobileHostService.hasEventSubscribers(topic: ChiefMobileWire.tasksChangedTopic),
+              let payload = try? wire.jsonObject(tasks) as? [String: Any] else { return }
+        MobileHostService.emitEvent(topic: ChiefMobileWire.tasksChangedTopic, payload: payload)
+    }
+
+    static func mobileTasks(_ book: ChiefTaskBook, now: Date = Date()) -> ChiefMobileTaskList {
+        ChiefMobileTaskList(tasks: book.visibleTasks.prefix(ChiefMobileWire.taskListLimit).map { task in
+            ChiefMobileTask(
+                id: task.id,
+                title: task.title,
+                request: clipped(task.request, to: maximumDetailLength),
+                status: task.status.rawValue,
+                createdAt: task.createdAt,
+                updatedAt: task.updatedAt,
+                completedAt: task.completedAt,
+                result: task.result.map { clipped($0, to: maximumDetailLength) },
+                isStale: task.isStale(now: now),
+                events: task.events.suffix(60).map {
+                    ChiefMobileTaskEvent(date: $0.date, kind: $0.kind.rawValue,
+                                         text: clipped($0.text, to: 2_000),
+                                         workspaceID: $0.workspaceID, detail: $0.detail)
+                }
+            )
+        })
     }
 
     static func mobileEntry(_ entry: ChiefEntry) -> ChiefMobileEntry {
@@ -120,8 +162,14 @@ final class ChiefMobileBridge {
             status: entry.status,
             options: entry.options,
             workspaceID: entry.workspaceID,
-            choice: entry.choice
+            choice: entry.choice,
+            attachments: entry.attachments.map { $0.map(mobileAttachment) }
         )
+    }
+
+    static func mobileAttachment(_ attachment: ChiefAttachment) -> ChiefMobileAttachment {
+        ChiefMobileAttachment(id: attachment.id, kind: attachment.kind.rawValue, name: attachment.name,
+                              size: attachment.size, hasThumbnail: attachment.thumbnailPath != nil)
     }
 
     private static func clipped(_ text: String, to limit: Int) -> String {

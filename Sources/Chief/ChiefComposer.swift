@@ -15,6 +15,8 @@ struct ChiefComposer: NSViewRepresentable {
     var onSubmit: () -> Void
     /// Esc: an `NSTextView` would otherwise open word completion.
     var onEscape: () -> Void = {}
+    /// Cmd-V with files or an image on the pasteboard; returns whether it took them.
+    var onPasteAttachments: (NSPasteboard) -> Bool = { _ in false }
 
     static let minHeight: CGFloat = 24
     static let maxHeight: CGFloat = 120
@@ -42,6 +44,9 @@ struct ChiefComposer: NSViewRepresentable {
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
         textView.placeholder = placeholder
+        textView.onPasteAttachments = { [weak coordinator = context.coordinator] pasteboard in
+            coordinator?.parent.onPasteAttachments(pasteboard) ?? false
+        }
         scroll.documentView = textView
         context.coordinator.textView = textView
         context.coordinator.subscribe(focusRequests)
@@ -113,6 +118,13 @@ struct ChiefComposer: NSViewRepresentable {
 final class ChiefComposerTextView: NSTextView {
     var placeholder = "" {
         didSet { if oldValue != placeholder { needsDisplay = true } }
+    }
+    /// Takes files or an image from the pasteboard instead of pasting text.
+    var onPasteAttachments: ((NSPasteboard) -> Bool)?
+
+    override func paste(_ sender: Any?) {
+        if onPasteAttachments?(NSPasteboard.general) == true { return }
+        super.paste(sender)
     }
 
     override func draw(_ dirtyRect: NSRect) {

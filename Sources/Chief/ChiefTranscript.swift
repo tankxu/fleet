@@ -1,3 +1,4 @@
+import CmuxChief
 import Foundation
 
 /// One row of Chief's chat.
@@ -34,6 +35,10 @@ struct ChiefEntry: Identifiable, Codable, Equatable {
     var workspaceID: String?
     /// The option the user picked from a reply's choice buttons.
     var choice: String?
+    /// Files the user sent with a message.
+    var attachments: [ChiefAttachment]?
+    /// The task this row belongs to (``ChiefTask/id``), for user messages and the turn's rows.
+    var taskID: String?
 }
 
 /// Chief's chat and host state on disk, under the Chief home's `state`
@@ -47,6 +52,19 @@ struct ChiefTranscriptStore {
 
     private var transcriptURL: URL { directory.appendingPathComponent("transcript.json") }
     private var hostStateURL: URL { directory.appendingPathComponent("host.json") }
+    private var tasksURL: URL { directory.appendingPathComponent("tasks.json") }
+
+    /// The task list survives New Chat and the transcript's row limit.
+    func loadTasks() -> ChiefTaskBook {
+        guard let data = try? Data(contentsOf: tasksURL),
+              let book = try? Self.decoder.decode(ChiefTaskBook.self, from: data) else { return ChiefTaskBook() }
+        return book
+    }
+
+    func saveTasks(_ book: ChiefTaskBook) {
+        guard let data = try? Self.encoder.encode(book) else { return }
+        write(data, to: tasksURL)
+    }
 
     /// What survives a relaunch besides the transcript.
     struct HostState: Codable, Equatable {

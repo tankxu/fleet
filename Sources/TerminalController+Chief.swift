@@ -75,8 +75,24 @@ extension TerminalController {
             guard let text = v2RawString(params, "text")?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
                 return .err(code: "invalid_params", message: "text is required", data: nil)
             }
-            service.receiveReport(text, from: v2RawString(params, "from"))
+            let workspaceID = v2RawString(params, "workspace_id").flatMap { UUID(uuidString: $0)?.uuidString }
+            service.receiveReport(text, from: v2RawString(params, "from"), workspaceID: workspaceID,
+                                  taskID: v2RawString(params, "task_id"))
             return .ok(["queued": true])
+
+        case "chief.task":
+            let action = v2RawString(params, "action") ?? "list"
+            switch service.taskCommand(action: action, id: v2RawString(params, "id"),
+                                       text: v2RawString(params, "text"), target: v2RawString(params, "target")) {
+            case .success(let task):
+                if action == "list" {
+                    let open = service.taskBook.visibleTasks.prefix(30).map(Self.chiefTaskDict)
+                    return .ok(["tasks": Array(open)])
+                }
+                return .ok(task.map(Self.chiefTaskDict) ?? [:])
+            case .failure(let error):
+                return .err(code: "invalid_params", message: error.message, data: nil)
+            }
 
         case "chief.memory.add":
             guard let text = v2RawString(params, "text") else {
@@ -172,6 +188,19 @@ extension TerminalController {
         }
     }
 
+
+    static func chiefTaskDict(_ task: ChiefTask) -> [String: Any] {
+        var dict: [String: Any] = [
+            "id": task.id,
+            "title": task.title,
+            "status": task.status.rawValue,
+            "updated": ISO8601DateFormatter().string(from: task.updatedAt),
+            "workspace_ids": task.workspaceIDs,
+        ]
+        if let result = task.result { dict["result"] = result }
+        if let mergedInto = task.mergedInto { dict["merged_into"] = mergedInto }
+        return dict
+    }
     private static func chiefWorkspaceDict(_ workspace: FleetChiefState.Workspace) -> [String: Any] {
         [
             "workspace_ref": workspace.ref,

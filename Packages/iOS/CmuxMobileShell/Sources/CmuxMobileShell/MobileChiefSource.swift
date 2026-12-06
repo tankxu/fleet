@@ -2,6 +2,12 @@ public import CMUXMobileCore
 internal import CmuxMobileRPC
 public import Foundation
 
+/// Why an attachment upload failed.
+public enum MobileChiefUploadError: Error, Sendable {
+    /// The Mac did not store the file; the message is its reason, when it gave one.
+    case rejected(String?)
+}
+
 /// Chief's chat on the connected Mac, over the mobile RPC.
 ///
 /// Reads with `mobile.chief.snapshot`, follows the `chief.changed` event
@@ -35,10 +41,69 @@ public actor MobileChiefSource {
     ///   - text: The message.
     ///   - choiceEntryID: The reply whose choice button produced `text`, if any.
     /// - Throws: When the request fails.
-    public func send(_ text: String, choiceEntryID: String? = nil) async throws {
+    public func send(_ text: String, choiceEntryID: String? = nil, attachmentIDs: [String] = []) async throws {
         var params: [String: Any] = ["text": text]
         if let choiceEntryID { params["choice_entry_id"] = choiceEntryID }
+        if !attachmentIDs.isEmpty { params["attachment_ids"] = attachmentIDs }
         _ = try await request(ChiefMobileWire.sendMethod, params)
+    }
+
+    /// Uploads a file to the Mac in chunks, for a later ``send(_:choiceEntryID:attachmentIDs:)``.
+    ///
+    /// - Parameters:
+    ///   - file: A local file (read chunk by chunk, never whole).
+    ///   - name: The name Chief and the chat show.
+    ///   - progress: Called with the fraction sent after each chunk.
+    /// - Returns: The stored attachment.
+    /// - Throws: ``MobileChiefUploadError`` when the Mac refuses it, or when the file or a request fails.
+    public func upload(
+        file: URL,
+        name: String,
+        progress: (@Sendable (Double) -> Void)? = nil
+    ) async throws -> ChiefMobileAttachment {
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        let total = max(Int64(try handle.seekToEnd()), 1)
+        try handle.seek(toOffset: 0)
+        let uploadID = UUID().uuidString.lowercased()
+        var offset: Int64 = 0
+        while true {
+            let chunk = try handle.read(upToCount: ChiefMobileAttachmentLimits.chunkBytes) ?? Data()
+            let isFinal = offset + Int64(chunk.count) >= total || chunk.isEmpty
+            let result: Data
+            do {
+                result = try await request(ChiefMobileWire.uploadMethod, [
+                    "upload_id": uploadID,
+                    "offset": offset,
+                    "data_b64": chunk.base64EncodedString(),
+                    "final": isFinal,
+                    "name": name,
+                ])
+            } catch MobileShellConnectionError.rpcError("attachment_rejected", let message) {
+                // The Mac's reason (too large, unreadable) is already in the user's language.
+                throw MobileChiefUploadError.rejected(message)
+            }
+            offset += Int64(chunk.count)
+            progress?(min(1, Double(offset) / Double(total)))
+            guard isFinal else { continue }
+            guard let object = try JSONSerialization.jsonObject(with: result) as? [String: Any],
+                  let attachment = object["attachment"] else {
+                throw MobileChiefUploadError.rejected(nil)
+            }
+            return try wire.decode(ChiefMobileAttachment.self,
+                                   from: JSONSerialization.data(withJSONObject: attachment))
+        }
+    }
+
+    /// Fetches an image attachment's thumbnail (a small JPEG).
+    public func thumbnail(id: String) async throws -> Data {
+        let result = try await request(ChiefMobileWire.attachmentThumbnailMethod, ["id": id])
+        guard let object = try JSONSerialization.jsonObject(with: result) as? [String: Any],
+              let encoded = object["data_b64"] as? String,
+              let data = Data(base64Encoded: encoded) else {
+            throw MobileChiefUploadError.rejected(nil)
+        }
+        return data
     }
 
     /// Answers a pending approval card.
@@ -58,6 +123,17 @@ public actor MobileChiefSource {
         _ = try await request(ChiefMobileWire.stopMethod, [:])
     }
 
+    /// Pulls Chief's task list (Macs with ``ChiefMobileWire/tasksCapability``).
+    public func tasks() async throws -> ChiefMobileTaskList {
+        let result = try await request(ChiefMobileWire.tasksMethod, [:])
+        return try wire.decode(ChiefMobileTaskList.self, from: result)
+    }
+
+    /// Opens the live stream of task lists: the whole list again after every change.
+    public func taskChanges() async -> AsyncStream<ChiefMobileTaskList> {
+        await events(topic: ChiefMobileWire.tasksChangedTopic, as: ChiefMobileTaskList.self)
+    }
+
     /// Opens the live stream of chat changes.
     ///
     /// The stream finishes when the connection drops or the subscribe
@@ -65,7 +141,12 @@ public actor MobileChiefSource {
     ///
     /// - Returns: Changes in delivery order.
     public func changes() async -> AsyncStream<ChiefMobileChange> {
-        let envelopes = await client.subscribe(to: [ChiefMobileWire.changedTopic])
+        await events(topic: ChiefMobileWire.changedTopic, as: ChiefMobileChange.self)
+    }
+
+    /// Subscribes to one event topic and decodes its payloads.
+    private func events<Value: Decodable & Sendable>(topic: String, as type: Value.Type) async -> AsyncStream<Value> {
+        let envelopes = await client.subscribe(to: [topic])
         let client = self.client
         let wire = self.wire
         let streamID = UUID().uuidString
@@ -75,7 +156,7 @@ public actor MobileChiefSource {
                     // Register after the local listener exists so no frame is missed.
                     let subscribe = try MobileCoreRPCClient.requestData(
                         method: "mobile.events.subscribe",
-                        params: ["topics": [ChiefMobileWire.changedTopic], "stream_id": streamID]
+                        params: ["topics": [topic], "stream_id": streamID]
                     )
                     _ = try await client.sendRequest(subscribe)
                 } catch {
@@ -83,10 +164,10 @@ public actor MobileChiefSource {
                     return
                 }
                 for await envelope in envelopes {
-                    guard envelope.topic == ChiefMobileWire.changedTopic,
+                    guard envelope.topic == topic,
                           let payload = envelope.payloadJSON,
-                          let change = try? wire.decode(ChiefMobileChange.self, from: payload) else { continue }
-                    continuation.yield(change)
+                          let value = try? wire.decode(Value.self, from: payload) else { continue }
+                    continuation.yield(value)
                 }
                 continuation.finish()
             }

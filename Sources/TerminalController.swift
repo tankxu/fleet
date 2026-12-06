@@ -2775,6 +2775,7 @@ class TerminalController {
             "chief.memory.list",
             "chief.memory.forget",
             "chief.memory.path",
+            "chief.task",
             "device.list",
             "device.open",
             "device.resolve",

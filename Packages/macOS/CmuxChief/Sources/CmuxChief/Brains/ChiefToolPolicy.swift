@@ -160,7 +160,7 @@ enum ChiefToolPolicy {
             ["config", "check"], ["config", "validate"],
             ["sessions", "list"], ["chief", "projects"], ["chief", "sessions"],
             ["chief", "status"], ["chief", "read"], ["chief", "conversations"], ["chief", "home"],
-            ["chief", "memory", "list"], ["chief", "memory", "path"],
+            ["chief", "memory", "list"], ["chief", "memory", "path"], ["chief", "task", "list"],
             // The device bridge: reading it, and switching a saved device's bridge on or off.
             // Building, installing and launching on the device (`run`, `install`, …) ask.
             ["device", "list"], ["device", "status"], ["device", "doctor"], ["device", "log"],
@@ -410,6 +410,14 @@ enum ChiefToolPolicy {
         FleetChiefRule(command: ["tell"], valueFlags: [], switches: ["--json", "--no-enter"], positionals: 1, allowsText: true),
         FleetChiefRule(command: ["show"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: false),
         FleetChiefRule(command: ["memory", "add"], valueFlags: [], switches: ["--json"], positionals: 0, allowsText: true),
+        // The task list only records what Chief already did; it starts nothing.
+        FleetChiefRule(command: ["task", "title"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: true),
+        FleetChiefRule(command: ["task", "done"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: true),
+        FleetChiefRule(command: ["task", "fail"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: true),
+        FleetChiefRule(command: ["task", "note"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: true),
+        FleetChiefRule(command: ["task", "dismiss"], valueFlags: [], switches: ["--json"], positionals: 1, allowsText: false),
+        FleetChiefRule(command: ["task", "status"], valueFlags: [], switches: ["--json"], positionals: 2, allowsText: false),
+        FleetChiefRule(command: ["task", "merge"], valueFlags: [], switches: ["--json"], positionals: 2, allowsText: false),
     ]
 
     private static func autoAllowsFleetChief(_ args: [String], rule: FleetChiefRule) -> Bool {
