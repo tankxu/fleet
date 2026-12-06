@@ -1982,6 +1982,11 @@ public final class GhosttySurfaceView: UIView, TerminalSurfaceHosting {
 
     /// Coalesced native scroll forwarded to the Mac once per display-link frame.
     private var pendingScrollLines: Double = 0
+    /// Holds back sub-tick fractions so only whole wheel ticks are delivered.
+    private var scrollTicks = TerminalScrollTickAccumulator()
+    /// Whole ticks delivered since the current scroll gesture began, and when it began.
+    private var scrollGestureTicks = 0
+    private var scrollGestureStartedAt: CFTimeInterval?
     private var pendingScrollCell: (col: Int, row: Int) = (0, 0)
     private var pendingScrollInteractionGeneration: UInt64?
     var pendingLocalScrollLines: Double = 0
@@ -1994,6 +1999,7 @@ public final class GhosttySurfaceView: UIView, TerminalSurfaceHosting {
     /// Drops scroll work tied to a surface generation that will no longer run.
     func resetScrollStateForSurfaceReplacement() {
         pendingScrollLines = 0
+        scrollTicks.reset()
         pendingScrollInteractionGeneration = nil
         pendingLocalScrollLines = 0
         pendingLocalScrollInteractionGeneration = nil
@@ -2016,11 +2022,17 @@ public final class GhosttySurfaceView: UIView, TerminalSurfaceHosting {
     @discardableResult
     private func flushPendingScrollIfNeeded() -> (generation: UInt64, appliedLocally: Bool)? {
         guard pendingScrollLines != 0 else { return nil }
-        let lines = pendingScrollLines
+        let lines = scrollTicks.add(pendingScrollLines)
+        pendingScrollLines = 0
+        guard lines != 0 else {
+            // Less than a tick so far: it carries into the next frame.
+            pendingScrollInteractionGeneration = nil
+            return nil
+        }
+        scrollGestureTicks += Int(abs(lines))
         let cell = pendingScrollCell
         let generation = pendingScrollInteractionGeneration
             ?? bumpUserViewportInteractionGeneration()
-        pendingScrollLines = 0
         pendingScrollInteractionGeneration = nil
         let appliedLocally = scrollPresentationAuthority.appliesLocally
         if scrollPresentationAuthority.appliesLocally {
@@ -3260,6 +3272,7 @@ public final class GhosttySurfaceView: UIView, TerminalSurfaceHosting {
         // (kill-deceleration idiom) so typed input lands at the bottom.
         pendingScrollLines = 0
         pendingScrollInteractionGeneration = nil
+        scrollTicks.reset()
         pendingLocalScrollLines = 0
         pendingLocalScrollInteractionGeneration = nil
         scrollMechanicsView.setContentOffset(scrollMechanicsView.contentOffset, animated: false)
@@ -4487,6 +4500,10 @@ extension GhosttySurfaceView: UIScrollViewDelegate {
 
     public func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         guard scrollView === scrollMechanicsView else { return }
+        // A new gesture starts from a whole tick, not the last one's leftover.
+        scrollTicks.reset()
+        scrollGestureTicks = 0
+        scrollGestureStartedAt = CACurrentMediaTime()
         // Reveal on touch-down and hold the chip (no linger) while the finger
         // is down; the end/deceleration callbacks arm the fade-out. Recorded
         // even before any chip content mounts (see noteArtifactChipScrollActivity).
@@ -4497,15 +4514,30 @@ extension GhosttySurfaceView: UIScrollViewDelegate {
         _ scrollView: UIScrollView,
         willDecelerate decelerate: Bool
     ) {
-        guard scrollView === scrollMechanicsView, !decelerate,
-              artifactChipScrollRevealed else { return }
+        guard scrollView === scrollMechanicsView, !decelerate else { return }
+        recordScrollGestureEnded()
+        guard artifactChipScrollRevealed else { return }
         armArtifactChipRevealLinger()
     }
 
     public func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        guard scrollView === scrollMechanicsView,
-              artifactChipScrollRevealed else { return }
+        guard scrollView === scrollMechanicsView else { return }
+        recordScrollGestureEnded()
+        guard artifactChipScrollRevealed else { return }
         armArtifactChipRevealLinger()
+    }
+
+    /// Logs how many whole ticks one gesture (drag plus momentum) delivered.
+    private func recordScrollGestureEnded() {
+        guard let startedAt = scrollGestureStartedAt else { return }
+        scrollGestureStartedAt = nil
+        _ = flushPendingScrollIfNeeded()
+        let elapsed = max(0, CACurrentMediaTime() - startedAt) * 1000
+        diagnosticLog?.recordAppEvent(
+            .terminalScrollGestureEnded,
+            elapsedMilliseconds: UInt32(min(elapsed, Double(UInt32.max))),
+            count: scrollGestureTicks
+        )
     }
 }
 
