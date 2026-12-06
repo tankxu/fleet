@@ -74,7 +74,7 @@ jobs:
             DEVELOPMENT_TEAM=S5R32HP6LZ \
             PRODUCT_BUNDLE_IDENTIFIER=com.tankxu.fleet.ios \
             CMUX_GIT_SHA="${GITHUB_SHA::9}" \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CURRENT_PROJECT_VERSION="$(date -u +%y%m%d%H%M)" \
             EXCLUDED_SOURCE_FILE_NAMES=Info.plist \
             CODE_SIGNING_ALLOWED=NO \
             build > build/ios-build.log 2>&1 || status=$?
