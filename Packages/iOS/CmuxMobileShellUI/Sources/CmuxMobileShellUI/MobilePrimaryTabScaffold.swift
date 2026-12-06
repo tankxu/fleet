@@ -21,6 +21,8 @@ struct MobilePrimaryTabScaffold<
     let notifications: Notifications
     let workspaceSearch: WorkspaceSearch
     let notificationSearch: NotificationSearch
+    /// Bumped each time the already-selected Chief tab is tapped again.
+    @State private var chiefReselectCount = 0
 
     init(
         selection: Binding<MobilePrimaryTab>,
@@ -84,7 +86,7 @@ struct MobilePrimaryTabScaffold<
             }
             .ignoresSafeArea(.container, edges: .bottom)
         } else {
-            TabView(selection: $selection) {
+            TabView(selection: tabSelection) {
                 primaryTabs
             }
             .accessibilityIdentifier("MobilePrimaryTabs")
@@ -105,6 +107,9 @@ struct MobilePrimaryTabScaffold<
         Binding(
             get: { selection },
             set: { newValue in
+                if newValue == .chief, selection == .chief {
+                    chiefReselectCount += 1
+                }
                 if (selection == .search || searchCoordinator.isPresented),
                    newValue.searchScope != nil {
                     searchCoordinator.deactivateCurrentSearch()
@@ -187,6 +192,7 @@ struct MobilePrimaryTabScaffold<
         if let chief {
             Tab(value: MobilePrimaryTab.chief) {
                 chief
+                    .environment(\.chiefTabReselectCount, chiefReselectCount)
             } label: {
                 Label {
                     Text(L10n.string("mobile.tabs.chief", defaultValue: "Chief"))

@@ -16,7 +16,10 @@ struct ChiefChatView: View {
 
     @State private var model = ChiefChatModel()
     @State private var composerText = ""
+    /// Starts at the latest message; a Chief tab re-tap returns here.
+    @State private var scrollPosition = ScrollPosition(edge: .bottom)
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.chiefTabReselectCount) private var tabReselectCount
 
     var body: some View {
         NavigationStack {
@@ -142,6 +145,19 @@ struct ChiefChatView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
+            // A chat reads bottom-up: the system's tab re-tap and status-bar
+            // tap would jump to the oldest message, so they are turned off and
+            // a re-tap goes to the latest message instead.
+            .background(ScrollsToTopDisabler())
+        }
+        .scrollPosition($scrollPosition)
+        .onChange(of: tabReselectCount) { _, _ in
+            store.recordAppEvent(.chiefTabReselected)
+            Task { @MainActor in
+                // After the tap's own handling, so nothing scrolls after this.
+                await Task.yield()
+                withAnimation { scrollPosition.scrollTo(edge: .bottom) }
+            }
         }
         .defaultScrollAnchor(.bottom)
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
