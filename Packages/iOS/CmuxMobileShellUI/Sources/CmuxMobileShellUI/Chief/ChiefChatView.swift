@@ -34,6 +34,8 @@ struct ChiefChatView: View {
     @State private var scrollPosition = ScrollPosition(edge: .bottom)
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.chiefTabReselectCount) private var tabReselectCount
+    /// A Chief tab re-tap is waiting for SwiftUI's own scroll-to-top to settle.
+    @State private var returnsToLatestAfterRetap = false
 
     var body: some View {
         NavigationStack {
@@ -202,11 +204,18 @@ struct ChiefChatView: View {
         .scrollPosition($scrollPosition)
         .onChange(of: tabReselectCount) { _, _ in
             store.recordAppEvent(.chiefTabReselected)
+            // SwiftUI itself scrolls the tab's scroll view to the top on a re-tap
+            // (`scrollsToTop` does not stop it). Go to the latest message once
+            // that scroll settles, or shortly after if it never starts.
+            returnsToLatestAfterRetap = true
             Task { @MainActor in
-                // After the tap's own handling, so nothing scrolls after this.
-                await Task.yield()
-                withAnimation { scrollPosition.scrollTo(edge: .bottom) }
+                try? await Task.sleep(for: .milliseconds(700))
+                scrollToLatestAfterRetap()
             }
+        }
+        .onScrollPhaseChange { _, phase in
+            guard phase == .idle else { return }
+            scrollToLatestAfterRetap()
         }
         .defaultScrollAnchor(.bottom)
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
@@ -226,6 +235,12 @@ struct ChiefChatView: View {
             if let image = all[attachment.id] { found[attachment.id] = image }
         }
         return found
+    }
+
+    private func scrollToLatestAfterRetap() {
+        guard returnsToLatestAfterRetap else { return }
+        returnsToLatestAfterRetap = false
+        withAnimation { scrollPosition.scrollTo(edge: .bottom) }
     }
 
     private var composer: some View {
