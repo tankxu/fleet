@@ -28,7 +28,6 @@ struct ChiefPanelView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            tabPicker
             Divider()
             switch tab {
             case .chat:
@@ -76,6 +75,12 @@ struct ChiefPanelView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            // A toggle rather than a tab bar, which cost a row of height.
+            ChiefHeaderButton(symbol: "checklist",
+                              help: String(localized: "chief.tab.tasks", defaultValue: "Tasks"),
+                              isOn: tab == .tasks) {
+                tab = tab == .tasks ? .chat : .tasks
+            }
             ChiefHeaderButton(symbol: "square.and.pencil",
                               help: String(localized: "chief.button.newChat", defaultValue: "New Chat")) {
                 service.newConversation()
@@ -103,21 +108,6 @@ struct ChiefPanelView: View {
         .padding(.horizontal, 14)
         .padding(.top, 12)
         .padding(.bottom, 10)
-    }
-
-    // MARK: Tabs
-
-    private var tabPicker: some View {
-        Picker(selection: $tab) {
-            Text(String(localized: "chief.tab.chat", defaultValue: "Chat")).tag(Tab.chat)
-            Text(String(localized: "chief.tab.tasks", defaultValue: "Tasks")).tag(Tab.tasks)
-        } label: {
-            EmptyView()
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .padding(.horizontal, 14)
-        .padding(.bottom, 8)
     }
 
     // MARK: Transcript
