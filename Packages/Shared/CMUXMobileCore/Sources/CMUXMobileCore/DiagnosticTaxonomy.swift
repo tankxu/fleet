@@ -849,6 +849,10 @@ public enum DiagnosticAppEventKind: Int, Sendable, Codable, CaseIterable {
     /// The keyboard was gone but the terminal was still laid out above it, so the
     /// dock was settled back to full height. Count: the stale keyboard height in points.
     case terminalKeyboardDockRecovered = 663
+    /// The Mac took a Chief message. Elapsed: the round trip.
+    case chiefMessageSent = 664
+    /// A Chief message did not reach the Mac; the draft went back into the field.
+    case chiefMessageSendFailed = 665
 }
 
 /// High-level lifecycle state for one phone-controlled Simulator stream.

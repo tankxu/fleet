@@ -414,6 +414,8 @@ import os
         #expect(DiagnosticAppEventKind.chiefTabReselected.rawValue == 661)
         #expect(DiagnosticAppEventKind.terminalScrollGestureEnded.rawValue == 662)
         #expect(DiagnosticAppEventKind.terminalKeyboardDockRecovered.rawValue == 663)
+        #expect(DiagnosticAppEventKind.chiefMessageSent.rawValue == 664)
+        #expect(DiagnosticAppEventKind.chiefMessageSendFailed.rawValue == 665)
         #expect(DiagnosticSimulatorStreamLifecycle.stopFailed.rawValue == 12)
         #expect(
             Set(DiagnosticAppEventKind.allCases.map(\.rawValue)).count

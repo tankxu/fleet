@@ -26,6 +26,10 @@ struct ChiefChatView: View {
         case tasks
     }
     @State private var composerText = ""
+    /// Bumped on send to rebuild the field: a fresh field carries no input-method
+    /// composition or pending autocorrection that could write the sent text back.
+    @State private var composerResetToken = 0
+    @FocusState private var composerFocused: Bool
     @State private var showsPhotoPicker = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showsCamera = false
@@ -269,6 +273,8 @@ struct ChiefChatView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .focused($composerFocused)
+                .id(composerResetToken)
                 .accessibilityIdentifier("ChiefComposerField")
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill")
@@ -344,12 +350,27 @@ struct ChiefChatView: View {
         return !composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !model.readyAttachments.isEmpty
     }
 
+    /// Clears the field at once; the draft comes back only if the Mac did not get the message.
     private func send() {
         let text = composerText
+        let keepsFocus = composerFocused
         composerText = ""
+        composerResetToken += 1
+        if keepsFocus {
+            Task { @MainActor in
+                await Task.yield()
+                composerFocused = true
+            }
+        }
+        let started = Date()
         Task {
             let sent = await model.send(text)
-            if !sent, composerText.isEmpty { composerText = text }
+            if sent {
+                store.recordAppEvent(.chiefMessageSent, startedAt: started)
+            } else {
+                store.recordAppEvent(.chiefMessageSendFailed, startedAt: started)
+                if composerText.isEmpty { composerText = text }
+            }
         }
     }
 }

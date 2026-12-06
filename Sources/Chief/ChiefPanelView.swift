@@ -10,6 +10,7 @@ struct ChiefPanelView: View {
 
     @State private var text = ""
     @State private var composerHeight = ChiefComposer.minHeight
+    @State private var composerClearToken = 0
     @State private var showsSettings = false
     @State private var tab: Tab = .chat
 
@@ -197,6 +198,7 @@ struct ChiefPanelView: View {
                 focusRequests: controller.focusRequests.eraseToAnyPublisher(),
                 onSubmit: submit,
                 onEscape: { [weak controller] in controller?.hide() },
+                clearToken: composerClearToken,
                 onPasteAttachments: { pasteboard in
                     let sources = ChiefAttachmentImport.sources(from: pasteboard)
                     guard !sources.isEmpty else { return false }
@@ -233,6 +235,7 @@ struct ChiefPanelView: View {
         let message = text
         let sending = attachments
         text = ""
+        composerClearToken += 1
         attachments = []
         attachmentError = nil
         composerHeight = ChiefComposer.minHeight

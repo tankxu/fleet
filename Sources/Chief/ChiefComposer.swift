@@ -15,6 +15,8 @@ struct ChiefComposer: NSViewRepresentable {
     var onSubmit: () -> Void
     /// Esc: an `NSTextView` would otherwise open word completion.
     var onEscape: () -> Void = {}
+    /// Bumped by the panel after a send: empties the box even mid-composition.
+    var clearToken = 0
     /// Cmd-V with files or an image on the pasteboard; returns whether it took them.
     var onPasteAttachments: (NSPasteboard) -> Bool = { _ in false }
 
@@ -56,7 +58,10 @@ struct ChiefComposer: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
         guard let textView = scroll.documentView as? ChiefComposerTextView else { return }
-        if textView.string != text, !textView.hasMarkedText() {
+        if context.coordinator.lastClearToken != clearToken {
+            context.coordinator.lastClearToken = clearToken
+            context.coordinator.clear()
+        } else if textView.string != text, !textView.hasMarkedText() {
             textView.string = text
             context.coordinator.updateHeight()
         }
@@ -67,9 +72,29 @@ struct ChiefComposer: NSViewRepresentable {
         var parent: ChiefComposer
         weak var textView: ChiefComposerTextView?
         private var cancellable: AnyCancellable?
+        var lastClearToken: Int
+        /// Set while ``clear()`` runs, so its own edits don't write text back.
+        private var isClearing = false
 
         init(_ parent: ChiefComposer) {
             self.parent = parent
+            lastClearToken = parent.clearToken
+        }
+
+        /// Empties the box after a send. A send clicked mid-composition (pinyin,
+        /// kana) used to be skipped here, and committing that composition then
+        /// wrote the sent text back into the binding.
+        func clear() {
+            guard let textView else { return }
+            isClearing = true
+            defer { isClearing = false }
+            if textView.hasMarkedText() {
+                textView.inputContext?.discardMarkedText()
+                textView.unmarkText()
+            }
+            textView.string = ""
+            textView.needsDisplay = true
+            updateHeight()
         }
 
         func subscribe(_ requests: AnyPublisher<Void, Never>) {
@@ -80,7 +105,7 @@ struct ChiefComposer: NSViewRepresentable {
         }
 
         func textDidChange(_ notification: Notification) {
-            guard let textView else { return }
+            guard !isClearing, let textView else { return }
             parent.text = textView.string
             updateHeight()
         }

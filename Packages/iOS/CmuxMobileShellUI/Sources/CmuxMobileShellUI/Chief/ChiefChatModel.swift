@@ -92,12 +92,23 @@ final class ChiefChatModel {
         actionError = nil
         isSending = true
         defer { isSending = false }
+        let started = Date()
         do {
             try await source.send(trimmed, choiceEntryID: choiceEntryID, attachmentIDs: ready.map(\.id))
             let sent = Set(ready.map(\.id))
             pendingAttachments.removeAll { $0.uploaded.map { sent.contains($0.id) } ?? false }
             return true
         } catch {
+            // The reply can be lost or late while the Mac did take the message:
+            // only a chat without it counts as a failed send.
+            await refresh()
+            if transcript.entries.contains(where: {
+                $0.knownKind == .user && $0.text == trimmed && $0.date >= started.addingTimeInterval(-5)
+            }) {
+                let sent = Set(ready.map(\.id))
+                pendingAttachments.removeAll { $0.uploaded.map { sent.contains($0.id) } ?? false }
+                return true
+            }
             actionError = L10n.string("mobile.chief.error.send", defaultValue: "Couldn't send the message to Chief.")
             return false
         }
