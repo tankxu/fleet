@@ -22,7 +22,7 @@ struct MobilePrimaryTabScaffold<
     let workspaceSearch: WorkspaceSearch
     let notificationSearch: NotificationSearch
     /// Bumped each time the already-selected Chief tab is tapped again.
-    @State private var chiefReselectCount = 0
+    @State private var chiefReselect = ChiefTabReselect()
 
     init(
         selection: Binding<MobilePrimaryTab>,
@@ -107,8 +107,10 @@ struct MobilePrimaryTabScaffold<
         Binding(
             get: { selection },
             set: { newValue in
+                // Reached only when the interceptor below is not in place: the
+                // system then scrolls the chat to the top on its own.
                 if newValue == .chief, selection == .chief {
-                    chiefReselectCount += 1
+                    chiefReselect = ChiefTabReselect(count: chiefReselect.count + 1, systemScrollsToTop: true)
                 }
                 if (selection == .search || searchCoordinator.isPresented),
                    newValue.searchScope != nil {
@@ -192,7 +194,12 @@ struct MobilePrimaryTabScaffold<
         if let chief {
             Tab(value: MobilePrimaryTab.chief) {
                 chief
-                    .environment(\.chiefTabReselectCount, chiefReselectCount)
+                    .environment(\.chiefTabReselect, chiefReselect)
+                    // A re-tap goes to the latest message instead of the system's
+                    // jump to the top (the oldest message).
+                    .background(TabReselectInterceptor {
+                        chiefReselect = ChiefTabReselect(count: chiefReselect.count + 1, systemScrollsToTop: false)
+                    })
             } label: {
                 Label {
                     Text(L10n.string("mobile.tabs.chief", defaultValue: "Chief"))

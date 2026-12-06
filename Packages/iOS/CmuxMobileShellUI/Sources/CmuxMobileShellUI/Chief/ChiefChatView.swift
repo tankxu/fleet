@@ -37,7 +37,7 @@ struct ChiefChatView: View {
     /// Starts at the latest message; a Chief tab re-tap returns here.
     @State private var scrollPosition = ScrollPosition(edge: .bottom)
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.chiefTabReselectCount) private var tabReselectCount
+    @Environment(\.chiefTabReselect) private var tabReselect
     /// A Chief tab re-tap is waiting for SwiftUI's own scroll-to-top to settle.
     @State private var returnsToLatestAfterRetap = false
 
@@ -200,18 +200,22 @@ struct ChiefChatView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            // A chat reads bottom-up: the system's tab re-tap and status-bar
-            // tap would jump to the oldest message, so they are turned off and
-            // a re-tap goes to the latest message instead.
+            // A chat reads bottom-up: the status-bar tap would jump to the
+            // oldest message, so it is turned off. The tab re-tap is
+            // intercepted in the tab scaffold and goes to the latest message.
             .background(ScrollsToTopDisabler())
         }
         .scrollPosition($scrollPosition)
-        .onChange(of: tabReselectCount) { _, _ in
-            store.recordAppEvent(.chiefTabReselected)
-            // SwiftUI itself scrolls the tab's scroll view to the top on a re-tap
-            // (`scrollsToTop` does not stop it). Go to the latest message once
-            // that scroll settles, or shortly after if it never starts.
+        .onChange(of: tabReselect) { _, reselect in
+            store.recordAppEvent(.chiefTabReselected, count: reselect.systemScrollsToTop ? 0 : 1)
             returnsToLatestAfterRetap = true
+            guard reselect.systemScrollsToTop else {
+                scrollToLatestAfterRetap()
+                return
+            }
+            // The re-tap was not intercepted and the system scrolls to the top:
+            // go to the latest message once that scroll settles, or shortly
+            // after if it never starts.
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(700))
                 scrollToLatestAfterRetap()

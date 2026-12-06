@@ -842,6 +842,8 @@ public enum DiagnosticAppEventKind: Int, Sendable, Codable, CaseIterable {
 
     // MARK: Fleet phone UX events
     /// The selected Chief tab was tapped again and the transcript jumped to the latest message.
+    /// Count: 1 when the tab bar's scroll-to-top was intercepted, 0 when the
+    /// system scrolled to the top first.
     case chiefTabReselected = 661
     /// A terminal scroll gesture (drag plus momentum) ended. Count: whole wheel
     /// ticks delivered; elapsed: gesture duration.
