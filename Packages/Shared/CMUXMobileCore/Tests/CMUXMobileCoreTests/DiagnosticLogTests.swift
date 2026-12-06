@@ -411,6 +411,9 @@ import os
         #expect(DiagnosticAppEventKind.verboseDiagnosticsShared.rawValue == 636)
         #expect(DiagnosticAppEventKind.dictationStopTimedOut.rawValue == 659)
         #expect(DiagnosticAppEventKind.pairedMacStoreWriteStarted.rawValue == 660)
+        #expect(DiagnosticAppEventKind.chiefTabReselected.rawValue == 661)
+        #expect(DiagnosticAppEventKind.terminalScrollGestureEnded.rawValue == 662)
+        #expect(DiagnosticAppEventKind.terminalKeyboardDockRecovered.rawValue == 663)
         #expect(DiagnosticSimulatorStreamLifecycle.stopFailed.rawValue == 12)
         #expect(
             Set(DiagnosticAppEventKind.allCases.map(\.rawValue)).count

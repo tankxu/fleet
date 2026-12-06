@@ -839,6 +839,16 @@ public enum DiagnosticAppEventKind: Int, Sendable, Codable, CaseIterable {
 
     // MARK: Appended persistence events
     case pairedMacStoreWriteStarted = 660
+
+    // MARK: Fleet phone UX events
+    /// The selected Chief tab was tapped again and the transcript jumped to the latest message.
+    case chiefTabReselected = 661
+    /// A terminal scroll gesture (drag plus momentum) ended. Count: whole wheel
+    /// ticks delivered; elapsed: gesture duration.
+    case terminalScrollGestureEnded = 662
+    /// The keyboard was gone but the terminal was still laid out above it, so the
+    /// dock was settled back to full height. Count: the stale keyboard height in points.
+    case terminalKeyboardDockRecovered = 663
 }
 
 /// High-level lifecycle state for one phone-controlled Simulator stream.
