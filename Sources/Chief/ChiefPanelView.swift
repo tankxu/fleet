@@ -177,9 +177,9 @@ struct ChiefPanelView: View {
             Button(action: pickFiles) {
                 // Neutral, in the same box as the send arrow so both center alike.
                 Image(systemName: "paperclip")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.system(size: 14, weight: .light))
                     .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
-                    .contentShape(Rectangle())
+                    .contentShape(Circle())
             }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
@@ -205,7 +205,8 @@ struct ChiefPanelView: View {
                     service.stop()
                 } label: {
                     Image(systemName: "stop.circle.fill")
-                        .font(.system(size: Self.composerButtonSide))
+                        .resizable()
+                        .scaledToFit()
                         .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
                 }
                 .buttonStyle(.borderless)
@@ -213,7 +214,8 @@ struct ChiefPanelView: View {
             } else {
                 Button(action: submit) {
                     Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: Self.composerButtonSide))
+                        .resizable()
+                        .scaledToFit()
                         .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
                 }
                 .buttonStyle(.borderless)

@@ -299,15 +299,21 @@ struct ChiefChatView: View {
                 .lineLimit(1...6)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
+                .frame(minHeight: Self.composerRowHeight)
                 .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .focused($composerFocused)
                 .id(composerResetToken)
                 .accessibilityIdentifier("ChiefComposerField")
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: Self.composerButtonSide))
-                        .frame(width: Self.composerButtonSide, height: Self.composerRowHeight)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(canSend ? Color.accentColor : Color(uiColor: .tertiaryLabel))
+                .frame(height: Self.composerRowHeight)
                 .disabled(!canSend)
                 .accessibilityLabel(L10n.string("mobile.chief.send", defaultValue: "Send"))
                 .accessibilityIdentifier("ChiefSendButton")
@@ -364,23 +370,27 @@ struct ChiefChatView: View {
                 Label(L10n.string("mobile.chief.attachment.files", defaultValue: "Choose File"), systemImage: "folder")
             }
         } label: {
-            // Neutral, sized and centered like the send arrow beside the field.
+            // A clear button as large as the send button; the glyph is a smaller
+            // thin paperclip centered in it.
             Image(systemName: "paperclip")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(Color(uiColor: .secondaryLabel))
-                .frame(width: Self.composerButtonSide, height: Self.composerRowHeight)
-                .contentShape(Rectangle())
+                .font(.system(size: 17, weight: .light))
+                .foregroundStyle(Color(uiColor: model.canAddAttachment ? .secondaryLabel : .tertiaryLabel))
+                .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
+                .contentShape(Circle())
         }
-        .tint(Color(uiColor: .secondaryLabel))
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .frame(height: Self.composerRowHeight)
         .disabled(!model.canAddAttachment)
         .accessibilityLabel(L10n.string("mobile.chief.attachment.add", defaultValue: "Add Attachment"))
         .accessibilityIdentifier("ChiefAttachButton")
     }
 
-    /// The send arrow's size; the paperclip takes the same box.
+    /// The send button's size; the attach button is the same size.
     private static let composerButtonSide: CGFloat = 32
-    /// A one-line field's height, so both buttons center on its line.
-    private static let composerRowHeight: CGFloat = 38
+    /// A one-line field's height: both buttons center on its line and stay at
+    /// the bottom as the field grows.
+    private static let composerRowHeight: CGFloat = 44
 
     private var canSend: Bool {
         guard isConnected, !model.isSending, !model.isUploading else { return false }
