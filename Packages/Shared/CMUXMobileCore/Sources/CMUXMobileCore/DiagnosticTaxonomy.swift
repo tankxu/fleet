@@ -855,6 +855,8 @@ public enum DiagnosticAppEventKind: Int, Sendable, Codable, CaseIterable {
     case chiefMessageSent = 664
     /// A Chief message did not reach the Mac; the draft went back into the field.
     case chiefMessageSendFailed = 665
+    /// A Claude Code session opened in the chat view on its own (its remembered view).
+    case chatOpenedByDefault = 666
 }
 
 /// High-level lifecycle state for one phone-controlled Simulator stream.

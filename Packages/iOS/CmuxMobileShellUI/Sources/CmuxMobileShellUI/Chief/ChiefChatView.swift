@@ -89,11 +89,9 @@ struct ChiefChatView: View {
     }
 
     private var sectionPicker: some View {
-        let open = tasksModel.openCount
-        let tasksTitle = L10n.string("mobile.chief.tab.tasks", defaultValue: "Tasks")
-        return Picker(selection: $section) {
+        Picker(selection: $section) {
             Text(L10n.string("mobile.chief.tab.chat", defaultValue: "Chat")).tag(Section.chat)
-            Text(open > 0 ? "\(tasksTitle) (\(open))" : tasksTitle).tag(Section.tasks)
+            Text(L10n.string("mobile.chief.tab.tasks", defaultValue: "Tasks")).tag(Section.tasks)
         } label: {
             EmptyView()
         }
@@ -282,7 +280,8 @@ struct ChiefChatView: View {
                 .accessibilityIdentifier("ChiefComposerField")
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 32))
+                        .font(.system(size: Self.composerButtonSide))
+                        .frame(width: Self.composerButtonSide, height: Self.composerRowHeight)
                 }
                 .disabled(!canSend)
                 .accessibilityLabel(L10n.string("mobile.chief.send", defaultValue: "Send"))
@@ -340,14 +339,23 @@ struct ChiefChatView: View {
                 Label(L10n.string("mobile.chief.attachment.files", defaultValue: "Choose File"), systemImage: "folder")
             }
         } label: {
-            Image(systemName: "plus.circle")
-                .font(.system(size: 28))
-                .frame(height: 38)
+            // Neutral, sized and centered like the send arrow beside the field.
+            Image(systemName: "paperclip")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Color(uiColor: .secondaryLabel))
+                .frame(width: Self.composerButtonSide, height: Self.composerRowHeight)
+                .contentShape(Rectangle())
         }
+        .tint(Color(uiColor: .secondaryLabel))
         .disabled(!model.canAddAttachment)
         .accessibilityLabel(L10n.string("mobile.chief.attachment.add", defaultValue: "Add Attachment"))
         .accessibilityIdentifier("ChiefAttachButton")
     }
+
+    /// The send arrow's size; the paperclip takes the same box.
+    private static let composerButtonSide: CGFloat = 32
+    /// A one-line field's height, so both buttons center on its line.
+    private static let composerRowHeight: CGFloat = 38
 
     private var canSend: Bool {
         guard isConnected, !model.isSending, !model.isUploading else { return false }

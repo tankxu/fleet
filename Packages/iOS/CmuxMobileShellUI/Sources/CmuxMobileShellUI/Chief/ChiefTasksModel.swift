@@ -23,8 +23,5 @@ final class ChiefTasksModel {
             isLoaded = true
         }
     }
-
-    /// Open tasks, for the tab's count.
-    var openCount: Int { tasks.filter(\.isOpen).count }
 }
 #endif

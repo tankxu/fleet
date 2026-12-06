@@ -108,11 +108,9 @@ struct ChiefPanelView: View {
     // MARK: Tabs
 
     private var tabPicker: some View {
-        let open = service.taskBook.openTasks.count
-        let tasksTitle = String(localized: "chief.tab.tasks", defaultValue: "Tasks")
-        return Picker(selection: $tab) {
+        Picker(selection: $tab) {
             Text(String(localized: "chief.tab.chat", defaultValue: "Chat")).tag(Tab.chat)
-            Text(open > 0 ? "\(tasksTitle) (\(open))" : tasksTitle).tag(Tab.tasks)
+            Text(String(localized: "chief.tab.tasks", defaultValue: "Tasks")).tag(Tab.tasks)
         } label: {
             EmptyView()
         }
@@ -186,7 +184,11 @@ struct ChiefPanelView: View {
     private var composerRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Button(action: pickFiles) {
-                Image(systemName: "paperclip").font(.system(size: 16, weight: .medium))
+                // Neutral, in the same box as the send arrow so both center alike.
+                Image(systemName: "paperclip")
+                    .font(.system(size: 17, weight: .medium))
+                    .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
@@ -211,13 +213,17 @@ struct ChiefPanelView: View {
                 Button {
                     service.stop()
                 } label: {
-                    Image(systemName: "stop.circle.fill").font(.system(size: 24))
+                    Image(systemName: "stop.circle.fill")
+                        .font(.system(size: Self.composerButtonSide))
+                        .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
                 }
                 .buttonStyle(.borderless)
                 .help(String(localized: "chief.button.stop", defaultValue: "Stop"))
             } else {
                 Button(action: submit) {
-                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: Self.composerButtonSide))
+                        .frame(width: Self.composerButtonSide, height: Self.composerButtonSide)
                 }
                 .buttonStyle(.borderless)
                 .disabled(!canSend)
@@ -225,6 +231,9 @@ struct ChiefPanelView: View {
             }
         }
     }
+
+    /// The send and stop arrows' size; the paperclip takes the same box.
+    private static let composerButtonSide: CGFloat = 24
 
     private var canSend: Bool {
         !isImporting && (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
