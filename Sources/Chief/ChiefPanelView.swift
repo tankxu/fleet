@@ -149,7 +149,8 @@ struct ChiefPanelView: View {
                 .padding(14)
             }
             .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
-            .onChange(of: service.entries.count) { _ in
+            // The last row's id, not the count: the count stays put once old rows are trimmed.
+            .onChange(of: service.entries.last?.id) { _ in
                 withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
             }
             .onChange(of: service.draft) { _ in

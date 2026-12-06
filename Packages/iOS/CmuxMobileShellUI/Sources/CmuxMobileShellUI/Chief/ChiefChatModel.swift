@@ -22,7 +22,12 @@ final class ChiefChatModel {
         case failed
     }
 
-    private(set) var transcript = ChiefMobileTranscript()
+    private(set) var transcript = ChiefMobileTranscript() {
+        didSet { dropDeliveredMessages() }
+    }
+    /// Messages sent from here that Chief's chat does not show yet, shown at
+    /// once below it. Each goes when the Mac's copy arrives or the send fails.
+    private(set) var outgoing: [ChiefOutgoingMessage] = []
     private(set) var phase: Phase = .loading
     /// A short, localized reason the last action failed; cleared by the next one.
     private(set) var actionError: String?
@@ -49,7 +54,8 @@ final class ChiefChatModel {
         let loader = Task { await self.refresh() }
         defer { loader.cancel() }
         for await change in changes {
-            if transcript.apply(change) == .needsSnapshot {
+            // Stale: the Mac may have relaunched and count from zero again.
+            if transcript.apply(change) != .applied {
                 requestRefresh()
             }
         }
@@ -74,6 +80,9 @@ final class ChiefChatModel {
             do {
                 let snapshot = try await source.snapshot()
                 transcript.apply(snapshot)
+                // The Mac took these before this snapshot was cut, so it shows them
+                // (text matching alone misses an attachment-only message).
+                outgoing.removeAll(where: \.isAccepted)
                 phase = .ready
             } catch {
                 if !transcript.isLoaded { phase = .failed }
@@ -93,10 +102,20 @@ final class ChiefChatModel {
         isSending = true
         defer { isSending = false }
         let started = Date()
+        let message = ChiefOutgoingMessage(entry: ChiefMobileEntry(
+            id: "local-\(UUID().uuidString)", kind: ChiefMobileEntry.Kind.user.rawValue, date: started, text: trimmed,
+            attachments: ready.isEmpty ? nil : ready
+        ))
+        outgoing.append(message)
         do {
             try await source.send(trimmed, choiceEntryID: choiceEntryID, attachmentIDs: ready.map(\.id))
             let sent = Set(ready.map(\.id))
             pendingAttachments.removeAll { $0.uploaded.map { sent.contains($0.id) } ?? false }
+            if let index = outgoing.firstIndex(where: { $0.id == message.id }) {
+                outgoing[index].isAccepted = true
+                // Normally `chief.changed` brings the row first; a missed push heals here.
+                requestRefresh()
+            }
             return true
         } catch {
             // The reply can be lost or late while the Mac did take the message:
@@ -109,6 +128,7 @@ final class ChiefChatModel {
                 pendingAttachments.removeAll { $0.uploaded.map { sent.contains($0.id) } ?? false }
                 return true
             }
+            outgoing.removeAll { $0.id == message.id }
             actionError = L10n.string("mobile.chief.error.send", defaultValue: "Couldn't send the message to Chief.")
             return false
         }
@@ -289,6 +309,26 @@ final class ChiefChatModel {
     var visibleChoices: (entryID: String, options: [String])? {
         guard let choices = transcript.activeChoices, !chosenEntryIDs.contains(choices.entryID) else { return nil }
         return choices
+    }
+
+    /// The chat as shown: Chief's rows, then messages still on their way.
+    var rows: [ChiefMobileEntry] {
+        outgoing.isEmpty ? transcript.entries : transcript.entries + outgoing.map(\.entry)
+    }
+
+    /// Drops sent messages whose row the Mac's chat now shows: a user row with
+    /// the same text, dated from shortly before the send on (an older row with
+    /// the same words is an earlier message).
+    private func dropDeliveredMessages() {
+        guard !outgoing.isEmpty else { return }
+        var candidates = transcript.entries.suffix(40).filter { $0.knownKind == .user }
+        outgoing.removeAll { message in
+            let earliest = message.entry.date.addingTimeInterval(-30)
+            guard let index = candidates.firstIndex(where: { $0.text == message.entry.text && $0.date >= earliest })
+            else { return false }
+            candidates.remove(at: index)
+            return true
+        }
     }
 
     private func requestRefresh() {

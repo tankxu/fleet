@@ -92,6 +92,20 @@ import Testing
         #expect(transcript.entries.map(\.id) == ["a", "b"])
     }
 
+    /// A relaunched Mac counts revisions from zero: its changes are stale to
+    /// the phone, and the snapshot pulled after one must still land.
+    @Test func aRelaunchedMacsLowerRevisionsRecoverThroughTheNextSnapshot() {
+        var transcript = ChiefMobileTranscript()
+        transcript.apply(ChiefMobileSnapshot(revision: 40, isRunning: false, draft: "", entries: [row("a")], hasEarlier: false))
+        let restarted = ChiefMobileChange(revision: 2, isRunning: false, draft: "", afterID: "a", entries: [row("b")])
+        #expect(transcript.apply(restarted) == .stale)
+        transcript.apply(ChiefMobileSnapshot(revision: 2, isRunning: false, draft: "", entries: [row("a"), row("b")], hasEarlier: false))
+        #expect(transcript.entries.map(\.id) == ["a", "b"])
+        #expect(transcript.revision == 2)
+        #expect(transcript.apply(ChiefMobileChange(revision: 3, isRunning: false, draft: "", afterID: "b", entries: [row("c")])) == .applied)
+        #expect(transcript.entries.map(\.id) == ["a", "b", "c"])
+    }
+
     @Test func wireRoundTripUsesSnakeCaseKeys() throws {
         let wire = ChiefMobileWire()
         let change = ChiefMobileChange(revision: 2, isRunning: true, draft: "x", afterID: "a",

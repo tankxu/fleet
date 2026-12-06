@@ -40,6 +40,11 @@ struct ChiefChatView: View {
     @Environment(\.chiefTabReselect) private var tabReselect
     /// A Chief tab re-tap is waiting for SwiftUI's own scroll-to-top to settle.
     @State private var returnsToLatestAfterRetap = false
+    /// Whether the latest message is in view; new rows and Chief's draft keep it
+    /// there, but never pull the user down from older messages they are reading.
+    @State private var followsLatest = true
+    /// Whether the bottom is in view right now (geometry, updated on every change).
+    @State private var isNearBottom = true
 
     var body: some View {
         NavigationStack {
@@ -152,7 +157,7 @@ struct ChiefChatView: View {
     }
 
     private var transcript: some View {
-        let rows = model.transcript.entries
+        let rows = model.rows
         let answering = model.answeringEntryIDs
         let choices = model.visibleChoices
         let answer = ChiefAnswerAction { [model] entryID, choice in
@@ -204,6 +209,20 @@ struct ChiefChatView: View {
             .background(ScrollsToTopDisabler())
         }
         .scrollPosition($scrollPosition)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.containerSize.height - geometry.contentInsets.bottom
+                >= geometry.contentSize.height - 80
+        } action: { _, nearBottom in
+            isNearBottom = nearBottom
+        }
+        // A bound scroll position takes over from `defaultScrollAnchor` once the
+        // user scrolls, so new rows land below the fold: follow them here.
+        .onChange(of: rows.last?.id) { _, _ in
+            if followsLatest { withAnimation { scrollPosition.scrollTo(edge: .bottom) } }
+        }
+        .onChange(of: model.transcript.draft) { _, _ in
+            if followsLatest { scrollPosition.scrollTo(edge: .bottom) }
+        }
         .onChange(of: tabReselect) { _, reselect in
             store.recordAppEvent(.chiefTabReselected, count: reselect.systemScrollsToTop ? 0 : 1)
             returnsToLatestAfterRetap = true
@@ -219,8 +238,13 @@ struct ChiefChatView: View {
                 scrollToLatestAfterRetap()
             }
         }
-        .onScrollPhaseChange { _, phase in
+        .onScrollPhaseChange { oldPhase, phase in
             guard phase == .idle else { return }
+            // Only the user's own scrolling decides whether to follow: content
+            // growing under a still view must not switch following off.
+            if oldPhase == .interacting || oldPhase == .decelerating {
+                followsLatest = isNearBottom
+            }
             scrollToLatestAfterRetap()
         }
         .defaultScrollAnchor(.bottom)
@@ -246,6 +270,7 @@ struct ChiefChatView: View {
     private func scrollToLatestAfterRetap() {
         guard returnsToLatestAfterRetap else { return }
         returnsToLatestAfterRetap = false
+        followsLatest = true
         withAnimation { scrollPosition.scrollTo(edge: .bottom) }
     }
 
@@ -368,6 +393,7 @@ struct ChiefChatView: View {
         let keepsFocus = composerFocused
         composerText = ""
         composerResetToken += 1
+        followsLatest = true
         if keepsFocus {
             Task { @MainActor in
                 await Task.yield()
