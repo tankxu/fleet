@@ -227,8 +227,8 @@ public struct MobileSection: View {
             subtitle: String(
                 localized: "settings.mobile.pairDevice.subtitle",
                 defaultValue: """
-                Devices signed in to the same account connect automatically. \
-                Use this QR only to pair through Tailscale.
+                Scan this QR with Fleet on your iPhone to pair it. No account is \
+                needed: the phone reaches this Mac over the local network or Tailscale.
                 """
             )
         ) {
