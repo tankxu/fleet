@@ -101,7 +101,8 @@ struct ChiefChatView: View {
             EmptyView()
         }
         .pickerStyle(.segmented)
-        .frame(maxWidth: 220)
+        // The toolbar sizes the picker to its labels; give each segment room.
+        .frame(minWidth: 220, maxWidth: 260)
         .accessibilityIdentifier("ChiefSectionPicker")
     }
 
