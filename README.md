@@ -88,6 +88,46 @@ several agents at once and see all of them without cycling tabs.
   The menu lives on the card header only — a card's body is a terminal, and
   right-clicking a terminal belongs to the terminal.
 
+### Pages
+
+A board can hold several pages, each its own set of cards. **Ctrl+1…9** switches
+pages (surface selection moved to **Ctrl+Cmd+1…9**), **New Page** sits in the
++ menu, and **Move to Page** in a card's menu sends a workspace to another page.
+Showing a workspace switches to the page it lives on; a board with one page
+hides the page bar.
+
+## Chief
+
+Chief is a floating chat window that runs your coding agents for you. Tell it
+what you want — start a task, resume yesterday's fix, "what is everyone working
+on?" — and it opens workspaces, starts or resumes Claude Code and Codex sessions
+in them, and tells you when they finish or need you.
+
+- **⌘⇧C** (or ⌥⇧Space from any app) shows it; `fleet chief ask "<message>"`
+  works from any terminal.
+- It runs your own `claude` or `codex` CLI, so it uses the subscription you
+  already have; there is no separate API key.
+- Fleet's agent hooks tell it each agent's state, so it knows what is going on
+  without reading screens. Replies can offer choices as buttons, every request
+  gets a task list, and you can attach files and images.
+- It can be pinned in front of everything, and the iPhone app talks to it too.
+
+Details in [docs/fleet-chief.md](docs/fleet-chief.md).
+
+## Fleet for iPhone
+
+The iPhone app pairs with your Mac by QR code — no account, no server. Chief is
+its first tab; it also shows your workspaces' terminals and opens Claude Code
+sessions in a chat view. The phone reaches the Mac over the local network or
+Tailscale, end-to-end encrypted with a key from the pairing. On the Mac:
+**Settings → Mobile → Show Tailscale QR…**, then scan it from the app.
+
+Paired devices can also use the Mac for on-device speech-to-text, and
+**View → Devices…** lets Xcode build to a paired iPhone or iPad on another
+network over Tailscale ([docs/fleet-devices.md](docs/fleet-devices.md)).
+
+There is no App Store or TestFlight build: see *Known limitations* below.
+
 ## Smaller additions
 
 - **A yellow pulse when a session finishes.** The moment an agent stops and wants
@@ -99,6 +139,9 @@ several agents at once and see all of them without cycling tabs.
   one gets a new pane beside it, so a click can never interrupt a running session.
   New terminal, new browser, and the two split directions sit in the same row, and
   the whole row is configurable in `cmux.json`.
+- **Image paths preview on hover.** Hover an image path in a terminal to see the
+  image; Cmd-click opens paths even when they wrap across rows. Select text and
+  choose **Run** from the context menu to run it in a new split.
 - **One accent color.** The theme accent (green) replaces scattered
   `Color.accentColor` use throughout the app, including the tab-bar chrome, which
   previously followed the macOS system accent rather than the app's own theme.
@@ -135,6 +178,12 @@ xattr -dr com.apple.quarantine /Applications/Fleet.app
 
 Then open it normally. Apple silicon (arm64) only.
 
+Or all of that in one line from Terminal:
+
+```bash
+curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.3/Fleet-0.1.3.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
+```
+
 Fleet carries its own version line, independent of upstream: this is Fleet
 0.1.3, built from cmux 0.64.22. Each release states the upstream version it was
 built from.
@@ -162,22 +211,18 @@ be aware that path registers `com.tankxu.fleet` as an App ID in that team.
 
 ## Known limitations
 
-- **Sign-in does not work yet.** Fleet registers `fleet://` as its callback
-  scheme, because two installed apps claiming `cmux://` means macOS can hand the
-  callback to the wrong one. The server's scheme allowlist needs `fleet`
-  deployed before sign-in completes; `CMUX_AUTH_CALLBACK_SCHEME=cmux` is a
-  workaround. Local terminal use — terminals, workspaces, splits, the canvas —
-  needs no account at all, and neither does phone pairing (see below). Sign-in
-  only gates cloud workspaces and sync.
+- **Fleet has no accounts.** There is no sign-in and Fleet never talks to cmux's
+  servers, so cmux's cloud workspaces and sync are not available. Everything
+  else — terminals, workspaces, the canvas, Chief, phone pairing — runs locally.
 - **Released builds are not notarised.** There is no Developer ID certificate
   behind this fork, hence the `xattr` step above. There is also no auto-update.
-- **Fleet for iPhone is build-it-yourself.** Pairing needs no account and no
-  server: the Mac's pairing window shows a one-time QR code, and every request
-  from the phone is signed with a key derived from it (protocol and test
-  vectors in [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md), so
-  other devices can pair too). The phone reaches the Mac over Tailscale; LAN
-  and WireGuard work for third-party clients. Sign it with your own Apple team
-  via `ios/Config/Fleet.local.xcconfig`. There are no push notifications yet.
+- **Fleet for iPhone is build-it-yourself.** The released iPhone build is
+  development-signed and installs only on the maintainer's registered devices.
+  Build `ios/` with your own Apple team via `ios/Config/Fleet.local.xcconfig`.
+  Pairing needs no account and no server: every request from the phone is signed
+  with a key derived from the one-time QR (protocol and test vectors in
+  [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md), so other devices
+  can pair too). There are no push notifications yet.
 - **Internal identifiers still say `com.cmuxterm`** in logger subsystems,
   dispatch queue labels, and notification names. They are not user-facing, and
   rewriting 225 of them is churn with a real chance of typos.
