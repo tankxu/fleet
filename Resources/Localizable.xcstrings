@@ -185860,13 +185860,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Devices signed in to the same account connect automatically. Use this QR only to pair through Tailscale."
+            "value": "Scan this QR with Fleet on your iPhone to pair it. No account is needed: the phone reaches this Mac over the local network or Tailscale."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じアカウントでサインインしているデバイスは自動的に接続されます。このQRはTailscale経由のペアリングにのみ使用します。"
+            "value": "iPhoneのFleetでこのQRをスキャンするとペアリングできます。アカウントは不要です。iPhoneはローカルネットワークまたはTailscale経由でこのMacに接続します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 iPhone 上的 Fleet 扫描这个二维码即可配对。不需要账号：手机会经局域网或 Tailscale 连接这台 Mac。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 iPhone 上的 Fleet 掃描這個 QR 碼即可配對。不需要帳號：手機會經區域網路或 Tailscale 連線到這台 Mac。"
           }
         }
       }
