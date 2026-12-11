@@ -3,8 +3,9 @@
 # devices and the arm64 Simulator) for Packages/iOS/CmuxMobileTailnet.
 #
 # The source is pinned to one libtailscale commit. Go modules are downloaded
-# and checked against sum.golang.org online; the build itself runs offline in
-# safe-build, so no third-party code runs with network access.
+# and checked against sum.golang.org online; the build itself runs offline
+# (safe-build locally, scripts/fleet-ci/offline.sh in CI), so no third-party
+# code runs with network access.
 #
 # Usage: scripts/build-libtailscale-ios.sh [--force]
 set -euo pipefail
@@ -25,7 +26,14 @@ if [[ -d "$OUTPUT" && "${1:-}" != "--force" ]]; then
   exit 0
 fi
 
-command -v safe-build >/dev/null || { echo "safe-build is required (see /Users/Shared/LocalDev/CLAUDE.md)" >&2; exit 1; }
+if command -v safe-build >/dev/null; then
+  OFFLINE=(safe-build --)
+elif [[ -n "${CI:-}" ]]; then
+  OFFLINE=("$ROOT/scripts/fleet-ci/offline.sh")
+else
+  echo "safe-build is required (see /Users/Shared/LocalDev/CLAUDE.md)" >&2
+  exit 1
+fi
 
 if [[ ! -d "$SOURCE/.git" ]]; then
   mkdir -p "$CACHE"
@@ -39,7 +47,7 @@ git -C "$SOURCE" checkout --quiet "$LIBTAILSCALE_COMMIT"
 build_slice() {
   local name="$1" wrapper="$2"
   mkdir -p "$BUILD/$name"
-  (cd "$SOURCE" && safe-build -- env GOPROXY=off GOFLAGS=-mod=readonly GOTOOLCHAIN="$GO_TOOLCHAIN" \
+  (cd "$SOURCE" && "${OFFLINE[@]}" env GOPROXY=off GOFLAGS=-mod=readonly GOTOOLCHAIN="$GO_TOOLCHAIN" \
     CGO_ENABLED=1 GOOS=ios GOARCH=arm64 CC="$SOURCE/swift/script/$wrapper" \
     go build -trimpath -ldflags=-w -tags ios -buildmode=c-archive -o "$BUILD/$name/libtailscale.a" .)
 }

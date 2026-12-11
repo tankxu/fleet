@@ -99,6 +99,14 @@ iPhone App 扫码和 Mac 配对 —— 不需要账号，也不经过任何服�
 Mac，全程用配对时得到的密钥端到端加密。在 Mac 上打开 **设置 → Mobile → Show Tailscale QR…**，
 再用 App 扫码即可。
 
+**内置 Tailscale：手机上不用开 VPN。** Fleet 可以自己加入你的 tailnet。在 iPhone App 里打开
+**设置 → Tailscale (experimental) → Built-in Tailscale**，点一次「登录 Tailscale…」，用你自己的
+Tailscale 账号批准这个节点（`fleet-iphone`）。之后不管在 Wi‑Fi 还是蜂窝网络下，Fleet 都能连到 Mac 的
+Tailscale 地址，而 Tailscale App 和它的 VPN 可以一直关着。它在 App 内运行 Tailscale 官方的
+[libtailscale](https://github.com/tailscale/libtailscale)，走用户态网络栈：不装 VPN 配置、不建网卡，
+只有 Fleet 自己的连接经过它，所以开着 VPN 就拒绝运行的 App（很多银行 App）照常能用。Mac 端除了
+Tailscale 本身不需要任何改动。节点密钥只存在 App 里、不进备份，随时可以在 Tailscale 后台删除这个节点。
+
 配对的设备还能借用 Mac 做本地语音转文字；**View → Devices…** 能让 Xcode 经 Tailscale
 向另一个网络里的已配对 iPhone/iPad 构建和调试（[docs/fleet-devices.md](docs/fleet-devices.md)）。
 
@@ -181,10 +189,13 @@ app；在别处则指向 Fleet。已有的 `cmux` 命令不会被改动。
 - **发布的构建未经公证。** 这个 fork 背后没有 Developer ID 证书，所以才有上面那步 `xattr`。
   也没有自动更新。
 - **Fleet 的 iPhone 版需要自己编译。** 发布的 iPhone 构建是开发签名，只能装在维护者登记过的
-  设备上。用 `ios/Config/Fleet.local.xcconfig` 填入你自己的 Apple 开发者团队来编译 `ios/`。
+  设备上。用 `ios/Config/Fleet.local.xcconfig` 填入你自己的 Apple 开发者团队来编译 `ios/`；
+  编译前先运行 `scripts/build-libtailscale-ios.sh`（需要 Go）构建内置 Tailscale 的库。
   配对不需要账号和服务器：手机的每个请求都用由一次性二维码派生的密钥签名（协议和测试向量见
   [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md)，其他设备也能照此配对）。
   暂时没有推送通知。
+- **内置 Tailscale 还是实验功能。** 只有 Fleet 自己连 Mac 的连接走它，App 内的浏览器不走。
+  下载体积会多大约 8 MB。
 - **内部标识符仍然是 `com.cmuxterm`** —— logger subsystem、dispatch queue label、通知名。
   它们不面向用户，而改写其中 225 处纯属折腾，且很容易打错字。
 
