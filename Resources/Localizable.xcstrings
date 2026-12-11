@@ -185868,6 +185868,18 @@
             "state": "translated",
             "value": "iPhoneのFleetでこのQRをスキャンするとペアリングできます。アカウントは不要です。iPhoneはローカルネットワークまたはTailscale経由でこのMacに接続します。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 iPhone 上的 Fleet 扫描这个二维码即可配对。不需要账号：手机会经局域网或 Tailscale 连接这台 Mac。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 iPhone 上的 Fleet 掃描這個 QR 碼即可配對。不需要帳號：手機會經區域網路或 Tailscale 連線到這台 Mac。"
+          }
         }
       }
     },
