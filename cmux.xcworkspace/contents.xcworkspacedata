@@ -87,6 +87,9 @@
          location = "group:CmuxMobileSupport">
       </FileRef>
       <FileRef
+         location = "group:CmuxMobileTailnet">
+      </FileRef>
+      <FileRef
          location = "group:CmuxMobileTerminal">
       </FileRef>
       <FileRef

@@ -14,14 +14,20 @@ public struct CmxLocalChannelByteTransportFactory: CmxRouteAwareByteTransportFac
     public var maximumReceiveLength: Int
     public var connectTimeoutNanoseconds: UInt64
     private let credential: CredentialLookup
+    private let tailnet: (any CmxTailnetDialing)?
 
+    /// - Parameter tailnet: Dials Tailscale addresses through an in-app node
+    ///   when it runs; other addresses, and every address while it does not,
+    ///   dial the ordinary way.
     public init(
         maximumReceiveLength: Int = CmxNetworkByteTransport.defaultMaximumReceiveLength,
         connectTimeoutNanoseconds: UInt64 = CmxNetworkByteTransport.defaultConnectTimeoutNanoseconds,
+        tailnet: (any CmxTailnetDialing)? = nil,
         credential: @escaping CredentialLookup
     ) {
         self.maximumReceiveLength = maximumReceiveLength
         self.connectTimeoutNanoseconds = max(1, connectTimeoutNanoseconds)
+        self.tailnet = tailnet
         self.credential = credential
     }
 
@@ -42,12 +48,17 @@ public struct CmxLocalChannelByteTransportFactory: CmxRouteAwareByteTransportFac
         guard case let .localNetworkChannel(offer) = request.authorizationMode else {
             throw CmxNetworkByteTransportError.unsupportedAuthorizationMode(request.authorizationMode)
         }
-        let inner = try CmxNetworkByteTransport(
+        let direct = try CmxNetworkByteTransport(
             host: host,
             port: port,
             maximumReceiveLength: maximumReceiveLength,
             connectTimeoutNanoseconds: connectTimeoutNanoseconds
         )
+        let inner: any CmxByteTransport = if let tailnet, CmxTailnetAddress.contains(host) {
+            CmxTailnetOrDirectByteTransport(tailnet: tailnet, host: host, port: port, direct: direct)
+        } else {
+            direct
+        }
         let macDeviceID = request.expectedPeerDeviceID?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let credential = credential
