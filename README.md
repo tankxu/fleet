@@ -126,17 +126,17 @@ still has to read.
 Grab the latest build from [**Releases**](https://github.com/tankxu/fleet/releases/latest),
 unzip it, and drag `Fleet.app` into `/Applications`.
 
-The build is ad-hoc signed, not notarised, so macOS quarantines it on first
-launch. Clear the quarantine flag once:
+The build is signed with an Apple Development certificate but not notarised, so
+macOS quarantines it on first launch. Clear the quarantine flag once:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Fleet.app
 ```
 
-Then open it normally. Universal binary, Apple silicon and Intel.
+Then open it normally. Apple silicon (arm64) only.
 
 Fleet carries its own version line, independent of upstream: this is Fleet
-0.1.2, built from cmux 0.64.22. Each release states the upstream version it was
+0.1.3, built from cmux 0.64.22. Each release states the upstream version it was
 built from.
 
 To get the `fleet` command in your `PATH` as well, link it after installing:

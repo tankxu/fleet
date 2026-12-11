@@ -103,15 +103,15 @@ cmux 读不了这些配置。
 到 [**Releases**](https://github.com/tankxu/fleet/releases/latest) 下载最新构建，解压后把
 `Fleet.app` 拖进 `/Applications`。
 
-构建是 ad-hoc 签名、未经公证的，所以 macOS 首次启动时会拦下它。清一次隔离属性即可：
+构建用 Apple Development 证书签名，但未经公证，所以 macOS 首次启动时会拦下它。清一次隔离属性即可：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Fleet.app
 ```
 
-然后正常打开。通用二进制，Apple 芯片和 Intel 都能跑。
+然后正常打开。只支持 Apple 芯片（arm64）。
 
-Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.2，基于 cmux 0.64.22 构建。
+Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.3，基于 cmux 0.64.22 构建。
 每个 release 都会写明它所基于的上游版本。
 
 想让 `fleet` 命令进 `PATH`，装好后再链一下：
