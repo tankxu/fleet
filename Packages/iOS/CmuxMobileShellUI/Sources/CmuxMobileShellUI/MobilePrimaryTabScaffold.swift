@@ -190,7 +190,17 @@ struct MobilePrimaryTabScaffold<
 
     @TabContentBuilder<MobilePrimaryTab>
     private var primaryTabs: some TabContent<MobilePrimaryTab> {
-        // Fleet's Chief is the first destination.
+        Tab(value: MobilePrimaryTab.workspaces) {
+            workspaces
+        } label: {
+            Label(
+                L10n.string("mobile.tabs.workspaces", defaultValue: "Workspaces"),
+                systemImage: "rectangle.stack"
+            )
+            .accessibilityIdentifier("MobilePrimaryTabWorkspaces")
+        }
+
+        // Second in the bar, but the tab Fleet opens on (WorkspaceShellView).
         if let chief {
             Tab(value: MobilePrimaryTab.chief) {
                 chief
@@ -209,16 +219,6 @@ struct MobilePrimaryTabScaffold<
                 }
                 .accessibilityIdentifier("MobilePrimaryTabChief")
             }
-        }
-
-        Tab(value: MobilePrimaryTab.workspaces) {
-            workspaces
-        } label: {
-            Label(
-                L10n.string("mobile.tabs.workspaces", defaultValue: "Workspaces"),
-                systemImage: "rectangle.stack"
-            )
-            .accessibilityIdentifier("MobilePrimaryTabWorkspaces")
         }
 
         Tab(value: MobilePrimaryTab.notifications) {
