@@ -156,10 +156,10 @@ xattr -dr com.apple.quarantine /Applications/Fleet.app
 也可以在终端里一行装好：
 
 ```bash
-curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.3/Fleet-0.1.3.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
+curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.4/Fleet-0.1.4.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
 ```
 
-Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.3，基于 cmux 0.64.22 构建。
+Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.4，基于 cmux 0.64.22 构建。
 每个 release 都会写明它所基于的上游版本。
 
 想让 `fleet` 命令进 `PATH`，装好后再链一下：

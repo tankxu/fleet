@@ -2,6 +2,17 @@
 
 All notable changes to cmux are documented here.
 
+## [0.1.4] - 2026-12-12
+
+### Added
+- Fleet for iPhone: built-in Tailscale. Settings → Tailscale (experimental) → Built-in Tailscale joins your tailnet from inside the app (libtailscale, userspace networking), so Fleet reaches the Mac's Tailscale address over Wi-Fi or cellular with the Tailscale VPN off. No VPN profile is installed and other apps are not affected.
+
+### Changed
+- Fleet for iPhone: Workspaces is the first tab; the app still opens on Chief. Chief's Chat/Tasks switcher is wider.
+
+### Fixed
+- Settings → Mobile: the pairing row no longer mentions signing in to an account.
+
 ## [0.1.3] - 2026-12-11
 
 ### Added
