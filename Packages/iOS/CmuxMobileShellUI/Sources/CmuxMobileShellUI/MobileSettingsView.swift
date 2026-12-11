@@ -26,6 +26,7 @@ struct MobileSettingsView: View {
         MobileConnectionMethodStore?
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.irohSettingsController) private var irohSettingsController
+    @Environment(\.embeddedTailnetSettings) private var embeddedTailnetSettings
     @Environment(\.mobileDiagnosticLog) private var diagnosticLog
     let connectedHostName: String
     let startPairingScanner: (() -> Void)?
@@ -176,6 +177,10 @@ struct MobileSettingsView: View {
 
                 if initialFocus != .connectionMethod {
                     connectionMethodSettingsSection
+                }
+
+                if let embeddedTailnetSettings {
+                    embeddedTailnetSettings
                 }
 
                 if let irohSettingsController {

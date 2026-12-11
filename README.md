@@ -122,6 +122,19 @@ sessions in a chat view. The phone reaches the Mac over the local network or
 Tailscale, end-to-end encrypted with a key from the pairing. On the Mac:
 **Settings → Mobile → Show Tailscale QR…**, then scan it from the app.
 
+**Built-in Tailscale: no VPN on the phone.** Fleet can join your tailnet by
+itself. Turn on **Settings → Tailscale (experimental) → Built-in Tailscale** in
+the iPhone app, tap *Log in to Tailscale…* once, and approve the node
+(`fleet-iphone`) with your own Tailscale account. From then on Fleet reaches
+your Mac's Tailscale address from anywhere, Wi‑Fi or cellular, while the
+Tailscale app and its VPN stay off. It runs Tailscale's own
+[libtailscale](https://github.com/tailscale/libtailscale) inside the app with
+userspace networking: no VPN profile, no network interface, and only Fleet's
+connections go through it, so apps that refuse to run while a VPN is on (many
+banking apps) keep working. The Mac side needs nothing new beyond Tailscale
+itself. The node's keys stay in the app and are excluded from backups;
+remove it any time from the Tailscale admin console.
+
 Paired devices can also use the Mac for on-device speech-to-text, and
 **View → Devices…** lets Xcode build to a paired iPhone or iPad on another
 network over Tailscale ([docs/fleet-devices.md](docs/fleet-devices.md)).
@@ -218,11 +231,15 @@ be aware that path registers `com.tankxu.fleet` as an App ID in that team.
   behind this fork, hence the `xattr` step above. There is also no auto-update.
 - **Fleet for iPhone is build-it-yourself.** The released iPhone build is
   development-signed and installs only on the maintainer's registered devices.
-  Build `ios/` with your own Apple team via `ios/Config/Fleet.local.xcconfig`.
+  Build `ios/` with your own Apple team via `ios/Config/Fleet.local.xcconfig`;
+  run `scripts/build-libtailscale-ios.sh` first (needs Go) to build the
+  built-in Tailscale library.
   Pairing needs no account and no server: every request from the phone is signed
   with a key derived from the one-time QR (protocol and test vectors in
   [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md), so other devices
   can pair too). There are no push notifications yet.
+- **Built-in Tailscale is experimental.** Only Fleet's own connections to the
+  Mac use it; the in-app browser does not. It adds about 8 MB to the download.
 - **Internal identifiers still say `com.cmuxterm`** in logger subsystems,
   dispatch queue labels, and notification names. They are not user-facing, and
   rewriting 225 of them is churn with a real chance of typos.

@@ -44,6 +44,19 @@ jobs:
 
       - uses: ./.github/actions/fleet-setup
 
+      - name: Cache Go modules for libtailscale
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ~/go/pkg/mod
+          key: fleet-go-mod-${{ hashFiles('scripts/build-libtailscale-ios.sh') }}
+          restore-keys: fleet-go-mod-
+
+      - name: Install Go (sha256-pinned)
+        run: ./scripts/fleet-ci/install-go.sh
+
+      - name: Build TailscaleC.xcframework (modules online, build offline)
+        run: ./scripts/build-libtailscale-ios.sh
+
       - name: Cache Swift packages
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:

@@ -1,5 +1,7 @@
 import CMUXMobileCore
 import CmuxMobileShell
+import CmuxMobileShellUI
+import CmuxMobileTailnet
 import CmuxMobileTransport
 import Foundation
 import OSLog
@@ -80,7 +82,9 @@ struct cmuxApp: App {
         #else
         let devicePairingCredentials = KeychainDevicePairingCredentialStore()
         #endif
-        let localChannelFactory = CmxLocalChannelByteTransportFactory { macDeviceID in
+        // Tailscale addresses go through the in-app node while it runs, so the
+        // phone reaches the Mac without the system Tailscale VPN.
+        let localChannelFactory = CmxLocalChannelByteTransportFactory(tailnet: Self.embeddedTailnet) { macDeviceID in
             await devicePairingCredentials.credential(forMacDeviceID: macDeviceID)
         }
         let registrations = [
@@ -134,6 +138,9 @@ struct cmuxApp: App {
         )
     }()
 
+    /// The in-app Tailscale node (Settings → Tailscale), created before the transports that dial through it.
+    static let embeddedTailnet = EmbeddedTailnet()
+
     init() {
         Self.root.pushCoordinator.configure(delegate: appDelegate)
         appDelegate.pushCoordinator = Self.root.pushCoordinator
@@ -149,6 +156,7 @@ struct cmuxApp: App {
                 // whole session funnel stays empty until the first
                 // background-and-return.
                 .onChange(of: scenePhase, initial: true) { _, newPhase in
+                    if newPhase == .active { Self.embeddedTailnet.noteForeground() }
                     Self.root.handleScenePhase(newPhase)
                 }
         }
@@ -167,6 +175,7 @@ struct cmuxApp: App {
             #endif
         }
         // No Networking (Iroh relay) settings page: Fleet runs no Iroh.
+        .environment(\.embeddedTailnetSettings, AnyView(EmbeddedTailnetSettingsSection(tailnet: Self.embeddedTailnet)))
         .environment(
             \.dogfoodAttachPreparation,
             DogfoodAttachPreparation {

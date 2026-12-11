@@ -208,3 +208,77 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---
+
+## Tailscale (libtailscale) — Fleet for iPhone
+
+- **License:** BSD 3-Clause License
+- **Copyright:** Copyright (c) 2020 Tailscale Inc & contributors; Copyright (c) 2023 Tailscale & AUTHORS (libtailscale)
+- **Source:** https://github.com/tailscale/libtailscale (commit da5e102), https://github.com/tailscale/tailscale (v1.106.3)
+
+The iPhone app links libtailscale, built by `scripts/build-libtailscale-ios.sh`,
+for its built-in Tailscale.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### Go modules linked into libtailscale
+
+Each module's full license text ships with its source at the version listed.
+The Go standard library is BSD 3-Clause (Copyright (c) 2009 The Go Authors).
+Apache-2.0 modules: https://www.apache.org/licenses/LICENSE-2.0 (none of them
+ships a NOTICE file).
+
+| Module | Version | License |
+|---|---|---|
+| `filippo.io/edwards25519` | v1.2.0 | BSD-3-Clause |
+| `github.com/creachadair/msync` | v0.10.1 | BSD-2-Clause |
+| `github.com/fxamacker/cbor/v2` | v2.9.3 | MIT |
+| `github.com/gaissmai/bart` | v0.29.0 | MIT |
+| `github.com/go-json-experiment/json` | v0.0.0-20260820222146-c27c302e5fc3 | BSD-3-Clause |
+| `github.com/golang/groupcache` | v0.0.0-20241129210726-2c02b8208cf8 | Apache-2.0 |
+| `github.com/google/btree` | v1.1.3 | Apache-2.0 |
+| `github.com/hdevalence/ed25519consensus` | v0.2.0 | BSD-3-Clause |
+| `github.com/huin/goupnp` | v1.3.0 | BSD-2-Clause |
+| `github.com/klauspost/compress` | v1.20.2 | Apache-2.0 |
+| `github.com/pires/go-proxyproto` | v0.15.0 | Apache-2.0 |
+| `github.com/tailscale/peercred` | v0.0.0-20250107143737-35a0c7bd7edc | BSD-3-Clause |
+| `github.com/tailscale/web-client-prebuilt` | v0.0.0-20260917222731-e0ed2d0d0fea | BSD-3-Clause |
+| `github.com/tailscale/wireguard-go` | v0.0.0-20261121000637-a8c4fbf26d6c | MIT |
+| `github.com/x448/float16` | v0.8.4 | MIT |
+| `go4.org/mem` | v0.0.0-20240501181205-ae6ca9944745 | Apache-2.0 |
+| `go4.org/netipx` | v0.0.0-20260823151212-3075585bcbeb | BSD-3-Clause |
+| `golang.org/x/crypto` | v0.59.0 | BSD-3-Clause |
+| `golang.org/x/exp` | v0.0.0-20260908205506-85c1c2202aba | BSD-3-Clause |
+| `golang.org/x/net` | v0.62.0 | BSD-3-Clause |
+| `golang.org/x/oauth2` | v0.37.0 | BSD-3-Clause |
+| `golang.org/x/sync` | v0.25.0 | BSD-3-Clause |
+| `golang.org/x/sys` | v0.50.0 | BSD-3-Clause |
+| `golang.org/x/term` | v0.48.0 | BSD-3-Clause |
+| `golang.org/x/text` | v0.44.0 | BSD-3-Clause |
+| `golang.org/x/time` | v0.16.0 | BSD-3-Clause |
+| `gvisor.dev/gvisor` | v0.0.0-20261117040555-0303b2605d5e | Apache-2.0 |
+| `tailscale.com` | v1.106.3 | BSD-3-Clause |
