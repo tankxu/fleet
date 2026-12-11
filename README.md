@@ -194,11 +194,11 @@ Then open it normally. Apple silicon (arm64) only.
 Or all of that in one line from Terminal:
 
 ```bash
-curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.3/Fleet-0.1.3.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
+curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.4/Fleet-0.1.4.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
 ```
 
 Fleet carries its own version line, independent of upstream: this is Fleet
-0.1.3, built from cmux 0.64.22. Each release states the upstream version it was
+0.1.4, built from cmux 0.64.22. Each release states the upstream version it was
 built from.
 
 To get the `fleet` command in your `PATH` as well, link it after installing:
