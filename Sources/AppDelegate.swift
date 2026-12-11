@@ -1611,6 +1611,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             sentryStartMemoryContextRefresh()
         }
         SystemWideHotkeyController.shared.start()
+        if !isRunningUnderXCTest {
+            ChiefService.shared.start()
+            ChiefPanelController.shared.restoreIfNeeded()
+            DeviceBridgeService.shared.start()
+        }
         AgentHibernationController.shared.start()
         RendererRealizationController.shared.start()
         NSApp.servicesProvider = self
@@ -2243,6 +2248,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if !isRunningUnderXCTest(ProcessInfo.processInfo.environment) {
+            ChiefPanelController.shared.rememberOpenStateForQuit()
+            ChiefService.shared.shutdown()
+            DeviceBridgeService.shared.shutdown()
+        }
         StartupBreadcrumbLog.append("appDelegate.willTerminate.begin")
         // Backstop for any terminate path that did not route through
         // prepareForConfirmedAppTermination(). Normal confirmed termination has already
@@ -14447,6 +14457,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return true
         }
 
+        // Fleet board pages. Off the board these fall through, so a rebinding
+        // that overlaps a terminal key still reaches the terminal there.
+        if let digit = routableNumberedConfiguredShortcutDigit(event: event, action: .selectFleetPageByNumber),
+           let manager = tabManagerForNumberedShortcut(event: event),
+           FleetCanvasPageCommand.post(.select(number: digit), to: manager) {
+            return true
+        }
+        if matchConfiguredShortcut(event: event, action: .newFleetPage),
+           let manager = tabManagerForNumberedShortcut(event: event),
+           FleetCanvasPageCommand.post(.newPage, to: manager) {
+            return true
+        }
+        if matchConfiguredShortcut(event: event, action: .toggleChief) {
+            ChiefPanelController.shared.toggle()
+            return true
+        }
+
         // Numeric shortcuts for visible workspace rows (9 = last visible row).
         // Always consume the event when the digit matches to prevent Ghostty's
         // goto_tab fallback from creating a new window when the index is out of bounds.
@@ -15896,7 +15923,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return false
         }
         guard routableNumberedConfiguredShortcutDigit(event: event, action: .selectWorkspaceByNumber) != nil ||
-            routableNumberedConfiguredShortcutDigit(event: event, action: .selectSurfaceByNumber) != nil else {
+            routableNumberedConfiguredShortcutDigit(event: event, action: .selectSurfaceByNumber) != nil ||
+            routableNumberedConfiguredShortcutDigit(event: event, action: .selectFleetPageByNumber) != nil else {
             return false
         }
         return handleCustomShortcut(event: event)

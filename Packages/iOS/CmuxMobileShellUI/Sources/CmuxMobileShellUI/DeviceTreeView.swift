@@ -189,11 +189,11 @@ struct DeviceTreeView: View {
         return showAddDevice != nil
             ? L10n.string(
                 "mobile.computers.empty",
-                defaultValue: "No computers yet. Auto-Connect finds Macs running Fleet 0.64.20 or later. Both devices must be signed in to the same Fleet account, and the Mac must keep Fleet running while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+                defaultValue: "No computers yet. On your Mac, open Fleet and choose Open Tailscale Pairing, then tap Scan Pairing Code here. Both devices must be on the same Tailscale network or local network."
             )
             : L10n.string(
                 "mobile.devices.emptyDescription",
-                defaultValue: "For Auto-Connect to find a Mac, run Fleet 0.64.20 or later on the Mac, sign in to Fleet on both devices with the same account, and keep Fleet running on the Mac while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+                defaultValue: "To add a Mac, open Fleet on it and choose Open Tailscale Pairing, then scan its code with Scan Pairing Code. Both devices must be on the same Tailscale network or local network."
             )
     }
 

@@ -19,6 +19,9 @@ extension TerminalController {
         let title: String?
         let description: String?
         let initialCommand: String?
+        /// Text typed into the first terminal's shell once it starts (`initial_input`),
+        /// so the shell stays after the command exits.
+        let initialInput: String?
         let initialEnvironment: [String: String]
         let workspaceEnvironment: [String: String]
         let workingDirectory: String?
@@ -47,6 +50,7 @@ extension TerminalController {
                 ? nil
                 : WorkspaceInitialCommandLoginShell.wrap($0)
         }
+        let initialInput = v2RawString(params, "initial_input").flatMap { $0.isEmpty ? nil : $0 }
         let initialEnvironment = sanitizedInitialEnvironment(v2StringMap(params, "initial_env") ?? [:])
         let workspaceEnvironment = Workspace.sanitizedWorkspaceEnvironment(
             v2StringMap(params, "workspace_env") ?? [:]
@@ -61,6 +65,19 @@ extension TerminalController {
             cwd = Self.v2ExpandedWorkingDirectory(string)
         } else {
             cwd = nil
+        }
+        // `require_cwd` (fleet chief dispatch): the terminal must start in that
+        // folder. Without this a missing folder made the shell start elsewhere
+        // and the workspace recorded wherever it landed.
+        if v2Bool(params, "require_cwd") == true {
+            var isDirectory: ObjCBool = false
+            guard let cwd, FileManager.default.fileExists(atPath: cwd, isDirectory: &isDirectory), isDirectory.boolValue else {
+                return .failure(.err(
+                    code: "cwd_unavailable",
+                    message: "The folder \(cwd ?? "(none)") does not exist or is not a folder; the workspace was not created",
+                    data: nil
+                ))
+            }
         }
 
         let requestedTitle = v2RawString(params, "title")?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -165,6 +182,7 @@ extension TerminalController {
             title: title,
             description: description,
             initialCommand: initialCommand,
+            initialInput: initialInput,
             initialEnvironment: initialEnvironment,
             workspaceEnvironment: workspaceEnvironment,
             workingDirectory: cwd,

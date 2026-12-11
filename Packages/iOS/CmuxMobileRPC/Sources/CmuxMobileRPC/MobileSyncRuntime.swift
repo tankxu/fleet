@@ -19,6 +19,13 @@ public protocol MobileSyncRuntime: Sendable {
     /// host rejects a request on auth grounds, so the retry presents a genuinely
     /// new credential instead of re-sending the rejected (likely stale) token.
     var stackAccessTokenForceRefresher: @Sendable () async throws -> String { get }
+    /// Secure storage for per-Mac device-pairing credentials, which sign
+    /// every authorized request.
+    var devicePairingCredentials: any CmxDevicePairingCredentialStoring { get }
+    /// The name this device enrolls under, shown in the Mac's paired-device list.
+    var devicePairingClientName: String { get }
+    /// The app-lifetime enrollment ledger shared by every client.
+    var devicePairingEnrollments: CmxDevicePairingEnrollments { get }
     /// Per-request timeout deadline, in nanoseconds.
     var rpcRequestTimeoutNanoseconds: UInt64 { get }
     /// Clock used to compare attach-ticket expiry, injected for testability.
@@ -65,6 +72,11 @@ public protocol MobileSyncRuntime: Sendable {
 
 public extension MobileSyncRuntime {
     var independentEventByteStreamProvider: CmxIndependentEventByteStreamProvider? { nil }
+    var devicePairingCredentials: any CmxDevicePairingCredentialStoring { CmxNoDevicePairingCredentials() }
+    var devicePairingClientName: String { "iPhone" }
+    /// A fresh ledger per access: correct only for runtimes that never build
+    /// two clients from one scanned QR. Production runtimes store one.
+    var devicePairingEnrollments: CmxDevicePairingEnrollments { CmxDevicePairingEnrollments() }
     var terminalLaneProvider: MobileTerminalLaneProvider? { nil }
     var artifactLaneProvider: MobileArtifactLaneProvider? { nil }
 

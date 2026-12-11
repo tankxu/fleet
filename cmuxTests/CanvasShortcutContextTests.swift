@@ -129,6 +129,13 @@ struct CanvasShortcutContextTests {
 struct CanvasShortcutRoutingFeedbackTests {
     @Test func canvasSurfaceDigitsWinOverRightSidebarModeDigitsInCanvasMode() throws {
         try withIsolatedShortcutSettings {
+            // Fleet's default gives Ctrl+digit to board pages; bind surfaces to
+            // it here so the overlap with the sidebar's Ctrl+1…5 is exercised.
+            KeyboardShortcutSettings.clearShortcut(for: .selectFleetPageByNumber)
+            KeyboardShortcutSettings.setShortcut(
+                StoredShortcut(key: "1", command: false, shift: false, option: false, control: true),
+                for: .selectSurfaceByNumber
+            )
             let appDelegate = try #require(AppDelegate.shared)
             let windowId = appDelegate.createMainWindow()
             defer { closeWindow(withId: windowId) }

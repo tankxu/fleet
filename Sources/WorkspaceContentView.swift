@@ -316,7 +316,7 @@ struct WorkspaceContentView: View {
                         hasUnreadNotification: showsNotificationRing && !usesWorkspacePaneOverlay,
                         onFocus: {
                             guard isWorkspaceInputActive else {
-                                onWorkspaceInputRequested?()
+                                requestWorkspaceInput(focusing: panel.id)
                                 return
                             }
                             // Keep bonsplit focus in sync with the AppKit first responder for the
@@ -331,7 +331,7 @@ struct WorkspaceContentView: View {
                         },
                         onRequestPanelFocus: {
                             guard isWorkspaceInputActive else {
-                                onWorkspaceInputRequested?()
+                                requestWorkspaceInput(focusing: panel.id)
                                 return
                             }
                             guard workspace.panels[panel.id] != nil else { return }
@@ -450,6 +450,15 @@ struct WorkspaceContentView: View {
         // A workspace is a page: accept the parent proposal instead of
         // contributing a hidden child's content-derived ideal to its ZStack.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// A click inside an inactive workspace (a fleet-canvas card) asks for input
+    /// focus. The clicked pane becomes the workspace's focused pane first, so
+    /// selecting the workspace lands on it rather than on whichever pane had
+    /// focus last.
+    private func requestWorkspaceInput(focusing panelId: UUID) {
+        workspace.focusPanelForPendingSelection(panelId)
+        onWorkspaceInputRequested?()
     }
 
     private func syncBonsplitNotificationBadges() {

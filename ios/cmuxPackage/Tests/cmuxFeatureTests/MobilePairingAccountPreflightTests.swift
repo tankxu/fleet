@@ -35,7 +35,7 @@ import Testing
     }
 
     @Test func devPhoneScanningReleaseMacQRNamesTheAuthEnvironment() throws {
-        // A release Mac's QR (scheme cmux-ios) carries its production Stack
+        // A release Mac's QR (scheme fleet-ios) carries its production Stack
         // user id; the phone's dev-channel id can never equal it, same email
         // or not. The failure must name the actual cause and remedy instead of
         // telling the user to re-check emails (which do match).
@@ -61,7 +61,7 @@ import Testing
 
     @Test func prodPhoneScanningDevMacQRNamesTheAuthEnvironmentToo() throws {
         // The reverse direction: a production-auth phone scanning a dev Mac's
-        // QR (scheme cmux-ios-dev)
+        // QR (scheme fleet-ios-dev)
         // hits the same per-project impossibility and must get the truthful
         // channel copy — not the "same email" advice.
         let category = MobilePairingAccountPreflight(
@@ -93,7 +93,7 @@ import Testing
     }
 
     @Test func devPhoneScanningDevMacQRMismatchIsAGenuineAccountFailure() throws {
-        // dev↔dev (scheme cmux-ios-dev): both ids come from the development
+        // dev↔dev (scheme fleet-ios-dev): both ids come from the development
         // Stack project, so a mismatch means genuinely different accounts —
         // the #6028 copy ("same email") is correct there, and the
         // cross-channel explanation would be factually wrong.

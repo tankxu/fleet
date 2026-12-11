@@ -104,28 +104,17 @@ final class PresenceHeartbeatClient {
         PresenceSettings.isEnabled()
     }
 
-    /// Resolved service base URL: env override first (dev/tagged builds), then
-    /// the defaults key, then the Debug-build dev-instance default. Nil
-    /// disables the client entirely.
+    /// Resolved service base URL: env override first, then the defaults key.
+    /// Fleet ships no built-in presence worker, so with neither set this is
+    /// nil and the client stays disabled.
     static func resolvedServiceURL(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         defaults: UserDefaults = .standard
     ) -> URL? {
-        var raw = environment[PresenceSettings.serviceURLEnvKey]?
+        let raw = environment[PresenceSettings.serviceURLEnvKey]?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             ?? defaults.string(forKey: PresenceSettings.serviceURLKey)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if raw == nil || raw?.isEmpty == true {
-            #if DEBUG
-            // Debug builds authenticate against the dev Stack project, which is
-            // what the dev/staging worker verifies — see PresenceSettings.
-            raw = PresenceSettings.debugDefaultServiceURL
-            #else
-            // Release builds talk to the production presence worker, so stable
-            // cmux announces presence once mobile is enabled (gated by isEnabled).
-            raw = PresenceSettings.productionServiceURL
-            #endif
-        }
         guard let raw, !raw.isEmpty else { return nil }
         return URL(string: raw)
     }

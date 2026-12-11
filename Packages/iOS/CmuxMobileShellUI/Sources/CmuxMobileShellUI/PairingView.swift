@@ -236,7 +236,7 @@ struct PairingView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .tint(.blue)
+                    .tint(.accentColor)
                     .disabled(isPairing || host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("MobilePairButton")
                     .padding(.horizontal)

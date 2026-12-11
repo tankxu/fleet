@@ -1576,6 +1576,24 @@ class TerminalController {
                 ])
             }
 #endif
+        case "chief.sessions":
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
+                await self.v2ChiefSessions(params: request.params)
+            }
+        case "chief.resume":
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
+                await self.v2ChiefResume(params: request.params)
+            }
+        case "chief.tell":
+            // Types, presses Enter, and waits for the agent to confirm: off the main actor.
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: 30) {
+                await self.v2ChiefTell(params: request.params)
+            }
+        case "device.scan", "device.add", "device.doctor", "device.find_port":
+            // The device bridge: these wait on the network (find_port up to two minutes).
+            return v2AsyncResultCall(id: request.id, timeoutSeconds: request.method == "device.find_port" ? 150 : 60) {
+                await self.v2DeviceWorker(method: request.method, params: request.params)
+            }
         case let method where method.hasPrefix("vm."):
             return socketWorkerCloudVMResponse(method: method, id: request.id, params: request.params)
         case let method where method.hasPrefix("remotes."):
@@ -2642,6 +2660,25 @@ class TerminalController {
         // switch in processCommand) so its inter-tick Thread.sleep never blocks
         // the main actor.
 
+            case let method where method.hasPrefix("chief."):
+                // Fleet's Chief (`fleet chief …`); chief.sessions/resume run on the worker.
+                return v2Result(id: id, self.v2ChiefMainActor(method: method, params: params))
+
+#if DEBUG
+            case "fleet.debug.click":
+                return v2Result(id: id, self.v2FleetDebugClick(params: params))
+            case "fleet.debug.hover":
+                return v2Result(id: id, self.v2FleetDebugHover(params: params))
+            case "fleet.debug.hover_state":
+                return v2Result(id: id, self.v2FleetDebugHoverState(params: params))
+            case "fleet.debug.canvas_page":
+                return v2Result(id: id, self.v2FleetDebugCanvasPage(params: params))
+#endif
+
+            case let method where method.hasPrefix("device."):
+                // The device bridge (`fleet device …`); scan/add/doctor/find_port run on the worker.
+                return v2Result(id: id, self.v2DeviceMainActor(method: method, params: params))
+
             default:
                 return v2Error(id: id, code: "method_not_found", message: "Unknown method")
             }
@@ -2724,6 +2761,34 @@ class TerminalController {
             "window.displays",
             "window.display",
             "workspace.list",
+            "chief.open",
+            "chief.status",
+            "chief.projects",
+            "chief.started",
+            "chief.tell",
+            "chief.show",
+            "chief.send",
+            "chief.ask",
+            "chief.sessions",
+            "chief.resume",
+            "chief.memory.add",
+            "chief.memory.list",
+            "chief.memory.forget",
+            "chief.memory.path",
+            "chief.task",
+            "device.list",
+            "device.open",
+            "device.resolve",
+            "device.up",
+            "device.down",
+            "device.reconnect",
+            "device.remove",
+            "device.rename",
+            "device.log",
+            "device.scan",
+            "device.add",
+            "device.doctor",
+            "device.find_port",
             "workspace.create",
             "workspace.cloud_vm_open",
             "workspace.cloud_vm_terminal_ready",
@@ -5651,7 +5716,7 @@ class TerminalController {
     /// availability before the `lines` validation), and routing precedence —
     /// including the global-dock branch the witness grew after the original
     /// prototype — are byte-faithful to the coordinator witness this replaces.
-    private nonisolated func v2SurfaceReadText(params: [String: Any]) -> V2CallResult {
+    nonisolated func v2SurfaceReadText(params: [String: Any]) -> V2CallResult {
         var includeScrollback = v2Bool(params, "scrollback") ?? false
         let lineLimit = v2Int(params, "lines")
         if lineLimit != nil {
@@ -6043,6 +6108,8 @@ class TerminalController {
                 data: nil
             )
         }
+        // `fleet chief tell` waits for the agent's own prompt-submit report.
+        events.forEach(ChiefPromptSubmitLog.shared.record)
         guard !isBatch || events.allSatisfy({
             $0.source == "pi"
                 && $0.hookEventName == .postToolUse
@@ -14465,6 +14532,10 @@ class TerminalController {
                 params: request.params,
                 executionContext: executionContext
             )
+        case let method where method.hasPrefix("mobile.chief."):
+            result = v2MobileChiefDispatch(method: method, params: request.params)
+        case let method where method.hasPrefix("mobile.speech."):
+            result = await v2MobileSpeechDispatch(method: method, params: request.params)
         case let method where method.hasPrefix("mobile.browser."):
             result = await v2MobileBrowserDispatch(
                 method: method,

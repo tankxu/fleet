@@ -889,6 +889,8 @@ struct ContentView: View {
     @AppStorage(MinimalModeTitlebarDebugSettings.trafficLightTitlebarLeadingInsetKey) private var titlebarTrafficLightTitlebarLeadingInset = MinimalModeTitlebarDebugSettings.defaultTrafficLightTitlebarLeadingInset
     @AppStorage(PaneChromeSettings.activePaneBorderColorKey) private var activePaneBorderColorHex = PaneChromeSettings.defaultColorHex
     @AppStorage(FleetCanvasSettings.enabledKey) private var fleetCanvasEnabled = FleetCanvasSettings.defaultEnabled
+    @AppStorage(FleetCanvasPageStore.defaultsKey) private var fleetCanvasStoredPages = ""
+    @AppStorage(FleetCanvasLayoutTreeStore.defaultsKey) private var fleetCanvasLegacyStoredTree = ""
     @AppStorage(CmuxExtensionSidebarSelection.defaultsKey)
     private var selectedLeftSidebarProviderId = CmuxExtensionSidebarSelection.defaultProviderId
     @LiveSetting(\.betaFeatures.extensions) private var leftSidebarExtensionsExperimentalEnabled
@@ -2879,6 +2881,11 @@ struct ContentView: View {
             reconcileMountedWorkspaceIds()
         })
 
+        // Switching fleet-canvas pages changes which workspaces are on screen.
+        view = AnyView(view.onChange(of: fleetCanvasStoredPages) { _, _ in
+            reconcileMountedWorkspaceIds()
+        })
+
         // Prime background workspaces off-screen. Rendering them just to run a task
         // mounts every keepAllAlive tab view and can materialize hidden terminals.
         view = AnyView(view.task(id: backgroundWorkspacePrimeCoordinator.taskKey(for: tabManager)) {
@@ -3562,7 +3569,15 @@ struct ContentView: View {
         let effectiveSelectedId = selectedId ?? tabManager.selectedTabId
         if fleetCanvasEnabled {
             mountedWorkspaceIds = orderedTabIds
-            let changes = WorkspacePortalRenderingPlan(previousStatesByWorkspaceId: lastReconciledPortalRenderingStatesByWorkspaceId, mountedWorkspaceIds: Set(orderedTabIds), orderedWorkspaceIds: orderedTabIds).applying(to: &lastReconciledPortalRenderingStatesByWorkspaceId)
+            // Only the selected page's cards are on the board. A workspace on
+            // another page has no card, so its terminal must stop rendering or it
+            // keeps drawing at its last frame, over the cards that replaced it.
+            let visibleIds = FleetCanvasPageStore.visibleWorkspaceIds(
+                storedPages: fleetCanvasStoredPages,
+                legacyTree: fleetCanvasLegacyStoredTree,
+                workspaceIds: orderedTabIds
+            )
+            let changes = WorkspacePortalRenderingPlan(previousStatesByWorkspaceId: lastReconciledPortalRenderingStatesByWorkspaceId, mountedWorkspaceIds: Set(visibleIds), orderedWorkspaceIds: orderedTabIds).applying(to: &lastReconciledPortalRenderingStatesByWorkspaceId)
             let workspaces = Dictionary(currentTabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             for change in changes { workspaces[change.workspaceId]?.setPortalRenderingEnabled(change.isEnabled, reason: "fleetCanvas") }
             return
@@ -3698,7 +3713,13 @@ struct ContentView: View {
 
         // Disable before clearing retiringWorkspaceId: unmount teardown does not
         // hide portals during transient rebuilds or cancel stale layout follow-ups.
-        if let retiring, let workspace = tabManager.tabs.first(where: { $0.id == retiring }) {
+        // The fleet canvas keeps every workspace on screen, so the one losing
+        // focus is not retiring at all; disabling it here hid its terminal until
+        // the canvas re-enabled it a moment later, which flashed the card and
+        // forced a full surface redraw on every focus switch.
+        if !fleetCanvasEnabled,
+           let retiring,
+           let workspace = tabManager.tabs.first(where: { $0.id == retiring }) {
             workspace.setPortalRenderingEnabled(false, reason: "workspaceHandoff")
             lastReconciledPortalRenderingStatesByWorkspaceId[workspace.id] = false
         }
@@ -15069,11 +15090,9 @@ struct SidebarFooterButtons: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if shows(.account) || shows(.mobileConnect) || shows(.help) {
+            // Fleet has no accounts, so the sidebar shows no account button.
+            if shows(.mobileConnect) || shows(.help) {
                 HStack(spacing: 0) {
-                    if shows(.account), CmuxFeatureFlags.shared.isSidebarAccountButtonEnabled {
-                        SidebarAccountMenuButton()
-                    }
                     if shows(.mobileConnect), CmuxFeatureFlags.shared.isMobileConnectButtonEnabled {
                         SidebarMobileConnectButton()
                     }

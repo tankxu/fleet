@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Post-install auth gate for a tagged cmux iOS DEV build on a physical iPhone.
-# Answers programmatically, with no screenshots: "is this tagged build on the
-# phone signed in and paired to its tagged Mac right now?"
+# Post-install pairing gate for a tagged Fleet iOS DEV build on a physical
+# iPhone. Answers programmatically, with no screenshots: "is this tagged build on
+# the phone paired to its tagged Mac, with a usable RPC session, right now?"
+# Fleet has no accounts; the QR device pairing is the only credential.
 #
 # Mechanism (persisted-state probe): relaunch the installed app WITHOUT
 # injecting credentials or an attach ticket, then wait for the tagged Mac to
@@ -9,19 +10,18 @@
 # dogfood client id. The Mac emits that event only after the app completes a
 # workspace.list AND holds a live event subscription with workspace+terminal
 # topics over the paired route (Sources/Mobile/MobileHostService.swift), which
-# a signed-out or unpaired install can never reach from the login screen.
-# Because the relaunch injects nothing, only PERSISTED sign-in/pairing state
-# can pass, so this detects exactly the installed-but-signed-out builds that
-# raw `devicectl device install app` or CMUX_ALLOW_UNAUTHENTICATED_INSTALL
-# produce.
+# an unpaired install can never reach. Because the relaunch injects nothing,
+# only PERSISTED pairing state can pass, so this detects exactly the
+# installed-but-unpaired builds that raw `devicectl device install app` or
+# CMUX_ALLOW_UNAUTHENTICATED_INSTALL produce.
 #
 # Usage:
 #   scripts/verify-iphone-auth.sh --tag <tag> [--device-id <id>] [--timeout <s>]
 #
 # Device id defaults to CMUX_IPHONE_DEVICE_ID, then the first line of
 # ~/.config/cmux/iphone-device-id. Timeout defaults to
-# CMUX_VERIFY_IPHONE_AUTH_TIMEOUT_SECONDS or 45 (a plain relaunch must rebuild
-# its broker discovery + Iroh route before the RPC session is usable).
+# CMUX_VERIFY_IPHONE_AUTH_TIMEOUT_SECONDS or 20 (a plain relaunch probes the
+# Mac's LAN/Tailscale routes and dials whichever answers).
 #
 # Prints exactly one final PASS:/FAIL: line on stdout; FAIL includes the
 # reason and the exact retry command. Exit 0 PASS, 1 FAIL, 2 usage/environment.
@@ -29,7 +29,7 @@ set -euo pipefail
 
 TAG=""
 DEVICE_ID=""
-TIMEOUT="${CMUX_VERIFY_IPHONE_AUTH_TIMEOUT_SECONDS:-45}"
+TIMEOUT="${CMUX_VERIFY_IPHONE_AUTH_TIMEOUT_SECONDS:-20}"
 
 usage() { sed -n '2,27p' "$0"; }
 
@@ -76,7 +76,7 @@ RETRY_CMD="scripts/mobile-dev-launch.sh --tag $TAG --device --device-id $DEVICE_
 
 fail() {
   local reason="$1"
-  printf 'FAIL: %s on %s is NOT verified signed in + paired\n' "$BUNDLE_ID" "$DEVICE_ID"
+  printf 'FAIL: %s on %s is NOT verified paired + connected\n' "$BUNDLE_ID" "$DEVICE_ID"
   printf 'reason: %s\n' "$reason"
   printf 'retry: %s\n' "$RETRY_CMD"
   exit 1
@@ -128,11 +128,11 @@ if ! READINESS_CURSOR="$(cmux_attach_readiness_cursor "$TAG" "$REPO_ROOT")"; the
   fail "could not read the tagged Mac's event stream (socket up but not answering)"
 fi
 
-# --- credential-free relaunch -------------------------------------------------
+# --- injection-free relaunch -------------------------------------------------
 # Inject ONLY the deterministic client id (needed to attribute the readiness
 # event to this exact phone+bundle; it is not a secret and the app persists it
-# anyway). Explicitly drop any ambient credential/ticket injection so a caller
-# that exports DEVICECTL_CHILD_* cannot turn this probe into a fresh sign-in.
+# anyway). Explicitly drop any ambient ticket injection so a caller that
+# exports DEVICECTL_CHILD_* cannot turn this probe into a fresh pairing.
 EXPECTED_CLIENT_ID="$(cmux_attach_dogfood_client_id "$BUNDLE_ID" "$DEVICE_ID")"
 STARTED_MS="$(cmux_attach_monotonic_milliseconds)"
 if ! env -u DEVICECTL_CHILD_CMUX_UITEST_STACK_EMAIL \
@@ -147,7 +147,7 @@ fi
 if ! READY_EVENT="$(cmux_attach_wait_for_usable_session \
     "$TAG" "$REPO_ROOT" "$READINESS_CURSOR" "$TIMEOUT" "$EXPECTED_CLIENT_ID" \
     2>/dev/null)"; then
-  fail "no usable RPC session within ${TIMEOUT}s of a credential-free relaunch: the app is signed out, unpaired, or its Mac route is down"
+  fail "no usable RPC session within ${TIMEOUT}s of a plain relaunch: the app is unpaired, or no LAN/Tailscale route reaches the Mac"
 fi
 LATENCY_MS="$(($(cmux_attach_monotonic_milliseconds) - STARTED_MS))"
 
@@ -166,5 +166,5 @@ else
   echo "warning: verification passed but the readiness receipt could not be persisted at $RECEIPT_PATH; this PASS exit code is authoritative, receipt-consuming automation will not see this run" >&2
 fi
 
-printf 'PASS: %s on %s is signed in + paired (usable RPC session with tagged Mac '\''%s'\'' in %sms)\n' \
+printf 'PASS: %s on %s is paired + connected (usable RPC session with tagged Mac '\''%s'\'' in %sms)\n' \
   "$BUNDLE_ID" "$DEVICE_ID" "$TAG" "$LATENCY_MS"

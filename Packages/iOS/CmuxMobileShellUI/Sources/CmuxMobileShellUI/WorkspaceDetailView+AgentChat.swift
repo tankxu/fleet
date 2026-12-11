@@ -98,6 +98,7 @@ extension WorkspaceDetailView {
                     set: { chatDrafts[session.id] = $0 }
                 ),
                 onExitChat: {
+                    AgentChatViewMemory().remember(chat: false, for: session)
                     withAnimation(.snappy(duration: 0.28)) {
                         isChatMode = false
                     }
@@ -388,12 +389,16 @@ extension WorkspaceDetailView {
     /// chosen session. Shared by the toolbar button and the menu row.
     private func toggleChatMode() {
         if isChatMode {
+            if let session = chosenChatSession {
+                AgentChatViewMemory().remember(chat: false, for: session)
+            }
             withAnimation(.snappy(duration: 0.28)) { isChatMode = false }
             pinnedChatSessionID = nil
             return
         }
         guard let openingSession = chatToggleSession,
               ensureChatConversationStore(for: openingSession) != nil else { return }
+        AgentChatViewMemory().remember(chat: true, for: openingSession)
         store.recordAppEvent(
             .chatSessionSelected,
             correlationID: openingSession.id
@@ -406,6 +411,45 @@ extension WorkspaceDetailView {
             isChatMode = true
         }
         pinnedChatSessionID = openingSession.id
+    }
+
+    /// Identity for opening the selected terminal's session in its remembered
+    /// view: re-checked when the tab, its session, or the connection changes.
+    var rememberedChatViewKey: String {
+        let connected = store.connectionState == .connected ? 1 : 0
+        return "\(selectedTerminalID ?? "")#\(sessionForSelectedTerminal?.id ?? "")#\(connected)"
+    }
+
+    /// Opens the selected terminal's session in the chat view when that is its
+    /// remembered view (Claude Code sessions by default, see
+    /// ``AgentChatViewMemory``). Runs once per session while this workspace is
+    /// shown, so it never overrides a switch the user makes afterwards.
+    func applyRememberedChatView() {
+        guard let session = sessionForSelectedTerminal,
+              autoChatViewSessionID != session.id else { return }
+        if isChatMode {
+            autoChatViewSessionID = session.id
+            return
+        }
+        guard AgentChatViewMemory().opensInChat(session) else {
+            autoChatViewSessionID = session.id
+            return
+        }
+        // Not connected yet: the next key change (connected) tries again.
+        guard ensureChatConversationStore(for: session) != nil else { return }
+        autoChatViewSessionID = session.id
+        store.recordAppEvent(.chatOpenedByDefault, correlationID: session.id)
+        isChatMode = true
+        pinnedChatSessionID = session.id
+    }
+
+    /// A different tab was picked while chat showed another tab's session:
+    /// leave that chat so the new tab opens in its own view.
+    func leaveChatForOtherTerminal() {
+        guard isChatMode, let selectedTerminalID,
+              let pinned = chosenChatSession, pinned.terminalID != selectedTerminalID else { return }
+        isChatMode = false
+        pinnedChatSessionID = nil
     }
 
     /// Keeps the active transcript store warm without retaining stores for every

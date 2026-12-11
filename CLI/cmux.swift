@@ -5516,6 +5516,12 @@ struct CMUXCLI {
                 print(handle)
             }
 
+        case "chief":
+            try runChiefCommand(commandArgs, client: client, jsonOutput: jsonOutput, windowOverride: windowId)
+
+        case "device", "devices":
+            try runDeviceCommand(commandArgs, client: client, jsonOutput: jsonOutput)
+
         case "read-screen":
             let (wsArg, rem0) = parseOption(commandArgs, name: "--workspace")
             let (sfArg, rem1) = parseOption(rem0, name: "--surface")
@@ -16246,6 +16252,8 @@ struct CMUXCLI {
             With no id or ref, --surface uses the calling fleet surface.
             """)
         case "sessions", "session-debug": return sessionsUsage()
+        case "chief": return Self.chiefUsage + "\n\n" + Self.chiefDispatchUsage
+        case "device", "devices": return Self.deviceUsage
         case "feedback":
             return """
             Usage: fleet feedback
@@ -18189,7 +18197,7 @@ struct CMUXCLI {
         optionValue(args, name: "--window") ?? windowOverride
     }
 
-    private func applyWindowOrCallerContext(to params: inout [String: Any], client: SocketClient, windowRaw: String?) throws {
+    func applyWindowOrCallerContext(to params: inout [String: Any], client: SocketClient, windowRaw: String?) throws {
         if let windowHandle = try normalizeWindowHandle(windowRaw, client: client) {
             params["window_id"] = windowHandle
             return

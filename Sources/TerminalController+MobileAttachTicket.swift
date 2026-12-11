@@ -33,6 +33,11 @@ extension TerminalController {
         // other workspace from the paired iPhone falls back to Stack
         // Auth verification, which is brittle on real-world networks.
         let isMacScope = scope?.lowercased() == "mac"
+        // Fleet dev launches pair a freshly installed build over LAN/Tailscale:
+        // the ticket then carries a one-time enrollment offer and the Mac's
+        // local addresses, like the pairing window's QR code. Only the local
+        // control socket can ask for it.
+        let includePairingOffer = v2Bool(params, "include_pairing_offer") ?? false
 
         if let error = mobileWorkspaceIDValidationError(params: params) {
             return error
@@ -74,7 +79,8 @@ extension TerminalController {
                 ttl: ttl,
                 routeID: routeID,
                 routeKind: routeKind,
-                target: target
+                target: target,
+                includePairingOffer: includePairingOffer
             )
             return .ok(payload)
         } catch MobileAttachTicketStoreError.noRoutes {

@@ -3,7 +3,7 @@ public import SwiftUI
 import CmuxFoundation
 
 /// Persisted sidebar backdrop settings captured as a value.
-public struct SidebarBackdropSettingsSnapshot {
+public struct SidebarBackdropSettingsSnapshot: Equatable {
     /// Raw `sidebarMaterial` value.
     public let materialRawValue: String
 

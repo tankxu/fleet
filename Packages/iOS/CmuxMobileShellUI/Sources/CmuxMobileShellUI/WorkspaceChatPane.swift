@@ -58,6 +58,10 @@ struct WorkspaceChatPane: View {
                 onOpenTerminal: openTerminal
             )
             .environment(\.chatArtifactLoader, artifactLoader(for: loaderKey))
+            // The chat draws over the terminal theme's background, like the
+            // workspace chrome: take that theme's scheme, not the system's, so
+            // a dark terminal never gets light-mode bubbles and text.
+            .environment(\.colorScheme, store.activeTerminalTheme.terminalColorScheme)
         }
         .sheet(
             isPresented: shortcutSettingsPresentation.isPresented,

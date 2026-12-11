@@ -70,7 +70,8 @@ struct MobileSettingsView: View {
                     connectionMethodSettingsSection
                 }
 
-                MobileSettingsAccountSection(signOut: signOut)
+                // Fleet has no accounts (devices pair per Mac), so there is no
+                // account row, sign-out, or account deletion here.
 
                 // Stack team switcher. Only shown when the user belongs to more than
                 // one team. Rendered as an INLINE picker — each team is a row with a
@@ -322,7 +323,7 @@ struct MobileSettingsView: View {
 
                 Section(L10n.string(
                     "mobile.settings.cmuxLabs",
-                    defaultValue: "CMUX Labs"
+                    defaultValue: "Fleet Labs"
                 )) {
                     NavigationLink {
                         TaskComposerShellIconLabView()
@@ -529,6 +530,7 @@ struct MobileSettingsView: View {
                         didFinishSearch: store?.didFinishStoredMacReconnectAttempt == true
                     ),
                     connectionMethod: connectionMethodStore?.method ?? .automatic,
+                    allowsConnectionMethodChoice: connectionMethodStore?.allowsAutomatic ?? true,
                     onSelectConnectionMethod: { connectionMethodStore?.method = $0 },
                     onReachedConnection: {},
                     onSkip: { showingOnboarding = false },
@@ -624,6 +626,11 @@ struct MobileSettingsView: View {
             L10n.string(
                 "mobile.settings.activeTransport.simulator",
                 defaultValue: "Simulator"
+            )
+        case .lan:
+            L10n.string(
+                "mobile.settings.activeTransport.lan",
+                defaultValue: "Local Network"
             )
         }
     }

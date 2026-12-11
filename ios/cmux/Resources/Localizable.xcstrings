@@ -1055,6 +1055,57 @@
         }
       }
     },
+    "mobile.pairing.credentialStoreUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build cannot store pairing credentials."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドではペアリング情報を保存できません。"
+          }
+        }
+      }
+    },
+    "mobile.pairing.enrollmentFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing failed. Show a new QR code on the Mac and scan it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングに失敗しました。Macで新しいQRコードを表示して、もう一度スキャンしてください。"
+          }
+        }
+      }
+    },
+    "mobile.pairing.notPaired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone is not paired with this Mac. Scan the pairing QR code on the Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneはこのMacとペアリングされていません。MacのペアリングQRコードをスキャンしてください。"
+          }
+        }
+      }
+    },
     "mobile.simulatorStream.appSwitcher": {
       "extractionState": "manual",
       "localizations": {
@@ -1435,13 +1486,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Return to cmux to resume the browser mirror."
+            "value": "Return to Fleet to resume the browser mirror."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmuxに戻るとブラウザのミラーリングが再開します。"
+            "value": "Fleetに戻るとブラウザのミラーリングが再開します。"
           }
         }
       }
@@ -1962,13 +2013,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No computers yet. Auto-Connect finds Macs running cmux 0.64.20 or later. Both devices must be signed in to the same cmux account, and the Mac must keep cmux running while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+            "value": "No computers yet. On your Mac, open Fleet and choose Open Tailscale Pairing, then tap Scan Pairing Code here. Both devices must be on the same Tailscale network or local network."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コンピュータがありません。自動接続で表示されるのは、Mac版cmux 0.64.20以降を実行しているMacです。両方のデバイスで同じcmuxアカウントにサインインし、cmuxを起動したまま両方のデバイスをオンラインにしてください。いずれかの条件を満たしていない場合、Macは自動的には表示されません。代わりにTailscaleを使うには、「設定」を開き、「接続方法」をタップして「Tailscaleのみ」を選択してください。"
+            "value": "まだコンピュータがありません。MacでFleetを開いて「Open Tailscale Pairing」を選び、ここで「ペアリングコードをスキャン」をタップしてください。両方の端末が同じTailscaleネットワークまたはローカルネットワーク上にある必要があります。"
           }
         }
       }
@@ -2370,13 +2421,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presence is the Mac's own heartbeat to the presence service, which is currently a DEV-only feature. Stable cmux Macs don't announce it yet, so a Mac you're connected to may show no server heartbeat. If presence says online but This phone is not connected, the Mac is reachable elsewhere but not from your phone, usually a Tailscale or route problem."
+            "value": "Presence is the Mac's own heartbeat to the presence service, which is currently a DEV-only feature. Stable Fleet Macs don't announce it yet, so a Mac you're connected to may show no server heartbeat. If presence says online but This phone is not connected, the Mac is reachable elsewhere but not from your phone, usually a Tailscale or route problem."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プレゼンスは Mac 自身のプレゼンスサービスへのハートビートで、現在は DEV 限定の機能です。安定版の cmux Mac はまだ通知しないため、接続中の Mac でもサーバーハートビートが表示されないことがあります。プレゼンスがオンラインなのに「この電話」が未接続の場合、Mac は他からは到達できるが電話からは到達できません。通常は Tailscale かルートの問題です。"
+            "value": "プレゼンスは Mac 自身のプレゼンスサービスへのハートビートで、現在は DEV 限定の機能です。安定版の Fleet Mac はまだ通知しないため、接続中の Mac でもサーバーハートビートが表示されないことがあります。プレゼンスがオンラインなのに「この電話」が未接続の場合、Mac は他からは到達できるが電話からは到達できません。通常は Tailscale かルートの問題です。"
           }
         }
       }
@@ -2727,13 +2778,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reachable, but cmux isn't listening"
+            "value": "Reachable, but Fleet isn't listening"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "到達可能ですが、cmux が応答していません"
+            "value": "到達可能ですが、Fleet が応答していません"
           }
         }
       }
@@ -2897,13 +2948,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trying to reach the selected cmux build."
+            "value": "Trying to reach the selected Fleet build."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択した cmux ビルドに接続しようとしています。"
+            "value": "選択した Fleet ビルドに接続しようとしています。"
           }
         }
       }
@@ -2931,13 +2982,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connection cleanup is stuck. Restart cmux on this device before reconnecting."
+            "value": "Connection cleanup is stuck. Restart Fleet on this device before reconnecting."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "接続のクリーンアップが停止しています。再接続する前に、このデバイスのcmuxを再起動してください。"
+            "value": "接続のクリーンアップが停止しています。再接続する前に、このデバイスのFleetを再起動してください。"
           }
         }
       }
@@ -2982,13 +3033,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The live connection dropped. The selected cmux build may still be online. Tap Reconnect."
+            "value": "The live connection dropped. The selected Fleet build may still be online. Tap Reconnect."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ライブ接続が切断されました。選択した cmux ビルドはまだオンラインの可能性があります。再接続をタップしてください。"
+            "value": "ライブ接続が切断されました。選択した Fleet ビルドはまだオンラインの可能性があります。再接続をタップしてください。"
           }
         }
       }
@@ -3118,13 +3169,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Devices and their cmux builds come from your team's registry. Tap a build to connect, then a workspace to open it."
+            "value": "Devices and their Fleet builds come from your team's registry. Tap a build to connect, then a workspace to open it."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "デバイスとそのcmuxビルドはチームのレジストリから取得されます。ビルドをタップして接続し、ワークスペースをタップして開きます。"
+            "value": "デバイスとそのFleetビルドはチームのレジストリから取得されます。ビルドをタップして接続し、ワークスペースをタップして開きます。"
           }
         }
       }
@@ -3288,13 +3339,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For Auto-Connect to find a Mac, run cmux 0.64.20 or later on the Mac, sign in to cmux on both devices with the same account, and keep cmux running on the Mac while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+            "value": "To add a Mac, open Fleet on it and choose Open Tailscale Pairing, then scan its code with Scan Pairing Code. Both devices must be on the same Tailscale network or local network."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動接続でMacを見つけるには、Macでcmux 0.64.20以降を起動し、両方のデバイスでcmuxに同じアカウントでサインインし、cmuxを起動したまま両方のデバイスをオンラインにしてください。いずれかの条件を満たしていない場合、Macは自動的には表示されません。代わりにTailscaleを使うには、「設定」を開き、「接続方法」をタップして「Tailscaleのみ」を選択してください。"
+            "value": "Macを追加するには、MacでFleetを開いて「Open Tailscale Pairing」を選び、「ペアリングコードをスキャン」でそのコードをスキャンします。両方の端末が同じTailscaleネットワークまたはローカルネットワーク上にある必要があります。"
           }
         }
       }
@@ -3526,13 +3577,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emails your feedback to the cmux team, stamped with your app version and device."
+            "value": "Emails your feedback to the Fleet team, stamped with your app version and device."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アプリのバージョンとデバイス情報を付けて、フィードバックを cmux チームにメールで送信します。"
+            "value": "アプリのバージョンとデバイス情報を付けて、フィードバックを Fleet チームにメールで送信します。"
           }
         }
       }
@@ -3594,13 +3645,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update cmux on your Mac to stream browser panes"
+            "value": "Update Fleet on your Mac to stream browser panes"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ブラウザペインをストリーミングするにはMacのcmuxを更新してください"
+            "value": "ブラウザペインをストリーミングするにはMacのFleetを更新してください"
           }
         }
       }
@@ -4359,13 +4410,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux iOS"
+            "value": "Fleet iOS"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux iOS"
+            "value": "Fleet iOS"
           }
         }
       }
@@ -4614,13 +4665,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install the latest cmux on your paired Macs to sync their notification history."
+            "value": "Install the latest Fleet on your paired Macs to sync their notification history."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ペアリングしたMacのcmuxを最新版に更新すると、通知履歴を同期できます。"
+            "value": "ペアリングしたMacのFleetを最新版に更新すると、通知履歴を同期できます。"
           }
         }
       }
@@ -4648,13 +4699,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update cmux on your Mac"
+            "value": "Update Fleet on your Mac"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macのcmuxを更新してください"
+            "value": "MacのFleetを更新してください"
           }
         }
       }
@@ -4682,13 +4733,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-Connect needs cmux 0.64.20 or later on your Mac for its authenticated, end-to-end encrypted connection."
+            "value": "Auto-Connect needs Fleet 0.64.20 or later on your Mac for its authenticated, end-to-end encrypted connection."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-Connectには、認証済みのエンドツーエンド暗号化接続に対応したMac版cmux 0.64.20以降が必要です。"
+            "value": "Auto-Connectには、認証済みのエンドツーエンド暗号化接続に対応したMac版Fleet 0.64.20以降が必要です。"
           }
         }
       }
@@ -4716,13 +4767,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux 0.64.17 still works over Tailscale. Choose Connect iPhone/iPad on that Mac and scan its Pair iPhone code once."
+            "value": "Fleet 0.64.17 still works over Tailscale. Choose Connect iPhone/iPad on that Mac and scan its Pair iPhone code once."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux 0.64.17でもTailscale経由で接続できます。Macで「Connect iPhone/iPad」を選び、「Pair iPhone」のコードを一度スキャンしてください。"
+            "value": "Fleet 0.64.17でもTailscale経由で接続できます。Macで「Connect iPhone/iPad」を選び、「Pair iPhone」のコードを一度スキャンしてください。"
           }
         }
       }
@@ -4767,13 +4818,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check cmux on your Mac"
+            "value": "Check Fleet on your Mac"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macのcmuxを確認"
+            "value": "MacのFleetを確認"
           }
         }
       }
@@ -4818,13 +4869,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requires cmux 0.64.20 or later on your Mac."
+            "value": "Requires Fleet 0.64.20 or later on your Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac版cmux 0.64.20以降が必要です。"
+            "value": "Mac版Fleet 0.64.20以降が必要です。"
           }
         }
       }
@@ -4852,13 +4903,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Works with cmux 0.64.17 or later. Scan once to authorize the Mac."
+            "value": "Works with Fleet 0.64.17 or later. Scan once to authorize the Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac版cmux 0.64.17以降で動作します。一度スキャンしてMacを承認します。"
+            "value": "Mac版Fleet 0.64.17以降で動作します。一度スキャンしてMacを承認します。"
           }
         }
       }
@@ -4903,13 +4954,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Works with cmux 0.64.17 or later. Install Tailscale on both devices and join the same network. On 0.64.17, choose Connect iPhone/iPad and scan the Pair iPhone code once."
+            "value": "Put both devices on the same Tailscale network or local network. On your Mac, open Fleet, choose Open Tailscale Pairing, and scan its code once."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux 0.64.17以降で動作します。両方のデバイスにTailscaleをインストールし、同じネットワークに参加してください。0.64.17では「Connect iPhone/iPad」を選び、「Pair iPhone」のコードを一度スキャンします。"
+            "value": "両方の端末を同じTailscaleネットワークまたはローカルネットワークに接続します。MacでFleetを開き、「Open Tailscale Pairing」を選んで、表示されたコードを一度スキャンします。"
           }
         }
       }
@@ -4944,6 +4995,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iroh"
+          }
+        }
+      }
+    },
+    "mobile.settings.activeTransport.lan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルネットワーク"
           }
         }
       }
@@ -5039,13 +5107,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requires cmux 0.64.20 or later on your Mac. Connects automatically over an authenticated, end-to-end encrypted connection."
+            "value": "Requires Fleet 0.64.20 or later on your Mac. Connects automatically over an authenticated, end-to-end encrypted connection."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac版cmux 0.64.20以降が必要です。認証済みのエンドツーエンド暗号化接続で自動的に接続します。"
+            "value": "Mac版Fleet 0.64.20以降が必要です。認証済みのエンドツーエンド暗号化接続で自動的に接続します。"
+          }
+        }
+      }
+    },
+    "mobile.settings.connectionMethod.pairedOnlyFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet connects only to Macs you pair by scanning their pairing code in this app, over Tailscale or the local network. After pairing, it reconnects to that Mac on its own."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleetは、このアプリでペアリングコードを読み取ってペアリングしたMacにだけ、Tailscaleまたはローカルネットワーク経由で接続します。ペアリング後は、そのMacに自動で再接続します。"
           }
         }
       }
@@ -5090,13 +5175,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Works with cmux 0.64.17 or later on your Mac. Install Tailscale on both devices, join the same network, then scan the Mac's pairing code once. cmux stays disconnected until that local authorization exists."
+            "value": "Works with Fleet 0.64.17 or later on your Mac. Install Tailscale on both devices, join the same network, then scan the Mac's pairing code once. Fleet stays disconnected until that local authorization exists."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac版cmux 0.64.17以降で動作します。両方のデバイスにTailscaleをインストールして同じネットワークに参加し、Macのペアリングコードを一度スキャンしてください。そのローカル承認が完了するまでcmuxは未接続のままになります。"
+            "value": "Mac版Fleet 0.64.17以降で動作します。両方のデバイスにTailscaleをインストールして同じネットワークに参加し、Macのペアリングコードを一度スキャンしてください。そのローカル承認が完了するまでFleetは未接続のままになります。"
           }
         }
       }
@@ -5192,13 +5277,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux uses Iroh by default. It connects directly to your Mac when possible and uses a cmux relay when needed. Your Mac's identity and cmux account are verified end to end, so the relay cannot read terminal traffic."
+            "value": "Fleet uses Iroh by default. It connects directly to your Mac when possible and uses a Fleet relay when needed. Your Mac's identity and Fleet account are verified end to end, so the relay cannot read terminal traffic."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmuxはデフォルトでIrohを使用します。可能な場合はMacへ直接接続し、必要な場合のみcmuxリレーを使用します。MacのIDとcmuxアカウントはエンドツーエンドで検証されるため、リレーはターミナル通信を読み取れません。"
+            "value": "FleetはデフォルトでIrohを使用します。可能な場合はMacへ直接接続し、必要な場合のみFleetリレーを使用します。MacのIDとFleetアカウントはエンドツーエンドで検証されるため、リレーはターミナル通信を読み取れません。"
           }
         }
       }
@@ -5277,13 +5362,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After cmux admits both devices over Iroh, Tailscale, WireGuard, another VPN, or the same LAN may become a faster direct path. They are optional, and Iroh keeps its encryption and identity checks."
+            "value": "After Fleet admits both devices over Iroh, Tailscale, WireGuard, another VPN, or the same LAN may become a faster direct path. They are optional, and Iroh keeps its encryption and identity checks."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmuxがIroh上で両方の端末を認証した後、Tailscale、WireGuard、別のVPN、または同じLANが、より高速な直接経路になる場合があります。これらは任意で、Irohの暗号化とID検証は維持されます。"
+            "value": "FleetがIroh上で両方の端末を認証した後、Tailscale、WireGuard、別のVPN、または同じLANが、より高速な直接経路になる場合があります。これらは任意で、Irohの暗号化とID検証は維持されます。"
           }
         }
       }
@@ -5294,13 +5379,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign this phone and the Mac in to the same cmux account."
+            "value": "Sign this phone and the Mac in to the same Fleet account."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このiPhoneとMacを同じcmuxアカウントでサインインします。"
+            "value": "このiPhoneとMacを同じFleetアカウントでサインインします。"
           }
         }
       }
@@ -5311,13 +5396,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leave cmux running on the Mac so Iroh can reconnect."
+            "value": "Leave Fleet running on the Mac so Iroh can reconnect."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Irohが再接続できるよう、Macでcmuxを起動したままにします。"
+            "value": "Irohが再接続できるよう、MacでFleetを起動したままにします。"
           }
         }
       }
@@ -5464,13 +5549,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep both signed in to the same cmux account too. Pairing checks that they match."
+            "value": "On your Mac, open Fleet's Tailscale Pairing and scan its code here. Each code pairs one device."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方を同じcmuxアカウントでもサインインしておきます。ペアリング時に一致を確認します。"
+            "value": "MacでFleetの「Tailscale Pairing」を開き、表示されたコードをここでスキャンします。1つのコードで1台をペアリングします。"
           }
         }
       }
@@ -5515,13 +5600,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux runs your terminals and AI coding agents on your Mac. Watch, type, and respond from your phone. Every agent alert stays in Notifications, and push alerts are optional when you want an immediate heads-up away from the app."
+            "value": "Fleet runs your terminals and AI coding agents on your Mac. Watch, type, and respond from your phone. Every agent alert stays in Notifications, and push alerts are optional when you want an immediate heads-up away from the app."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmuxはMac上でターミナルとAIコーディングエージェントを動かします。iPhoneから状況を確認し、入力して対応できます。エージェントからの通知はすべて「通知」に時系列で残り、アプリを離れているときのプッシュ通知は必要に応じて有効にできます。"
+            "value": "FleetはMac上でターミナルとAIコーディングエージェントを動かします。iPhoneから状況を確認し、入力して対応できます。エージェントからの通知はすべて「通知」に時系列で残り、アプリを離れているときのプッシュ通知は必要に応じて有効にできます。"
           }
         }
       }
@@ -5549,13 +5634,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac is signed in to a different cmux account. Sign out and sign back in with the account that owns this Mac."
+            "value": "This Mac no longer accepts this device. Scan a fresh pairing code from Fleet on the Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このMacは別のcmuxアカウントでサインインしています。サインアウトして、このMacを所有するアカウントでサインインし直してください。"
+            "value": "このMacはこの端末を受け付けなくなりました。MacのFleetで新しいペアリングコードを表示してスキャンしてください。"
           }
         }
       }
@@ -5566,13 +5651,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Mac is reachable, but cmux isn't running there (or mobile pairing is off). Open cmux on the Mac, then try again."
+            "value": "Your Mac is reachable, but Fleet isn't running there (or mobile pairing is off). Open Fleet on the Mac, then try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macには接続できますが、cmuxが起動していません（またはモバイルのペア設定がオフです）。Macでcmuxを開いてから、もう一度お試しください。"
+            "value": "Macには接続できますが、Fleetが起動していません（またはモバイルのペア設定がオフです）。MacでFleetを開いてから、もう一度お試しください。"
           }
         }
       }
@@ -5600,13 +5685,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This dev build is signed in to cmux's development auth environment, so its account can never match a Mac running the release app — even with the same email."
+            "value": "This dev build is signed in to Fleet's development auth environment, so its account can never match a Mac running the release app — even with the same email."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この開発ビルドは cmux の開発用認証環境にサインインしているため、同じメールアドレスでも、リリース版アプリを実行している Mac のアカウントとは一致しません。"
+            "value": "この開発ビルドは Fleet の開発用認証環境にサインインしているため、同じメールアドレスでも、リリース版アプリを実行している Mac のアカウントとは一致しません。"
           }
         }
       }
@@ -5617,13 +5702,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone uses cmux's production sign-in, but this Mac runs a dev build on the development auth environment, so their accounts can never match — even with the same email."
+            "value": "This iPhone uses Fleet's production sign-in, but this Mac runs a dev build on the development auth environment, so their accounts can never match — even with the same email."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone は cmux の本番サインインを使用していますが、この Mac は開発用認証環境の開発ビルドを実行しているため、同じメールアドレスでもアカウントは一致しません。"
+            "value": "この iPhone は Fleet の本番サインインを使用していますが、この Mac は開発用認証環境の開発ビルドを実行しているため、同じメールアドレスでもアカウントは一致しません。"
           }
         }
       }
@@ -5634,13 +5719,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't verify your account with this Mac. Make sure both devices are signed in with the same email, then try again."
+            "value": "This Mac didn't accept the pairing. In Fleet on the Mac, open Tailscale Pairing, then scan the new code."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Mac でアカウントを確認できませんでした。両方のデバイスが同じメールアドレスでサインインしていることを確認してから、もう一度お試しください。"
+            "value": "このMacはペアリングを受け付けませんでした。MacのFleetで「Tailscale Pairing」を開き、新しいコードをスキャンしてください。"
           }
         }
       }
@@ -5753,13 +5838,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No response from %@:%d. Make sure the Mac is awake, cmux is running, and the private route is active."
+            "value": "No response from %@:%d. Make sure the Mac is awake, Fleet is running, and both devices are on the same Tailscale network or local network."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@:%d から応答がありません。Macが起動していてcmuxが実行中であり、プライベート経路が有効か確認してください。"
+            "value": "%@:%d から応答がありません。Macが起動していてFleetが実行中であり、両方の端末が同じTailscaleネットワークまたはローカルネットワーク上にあるか確認してください。"
           }
         }
       }
@@ -5838,13 +5923,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone build cannot connect to that cmux build."
+            "value": "This iPhone build cannot connect to that Fleet build."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone ビルドは、その cmux ビルドに接続できません。"
+            "value": "この iPhone ビルドは、その Fleet ビルドに接続できません。"
           }
         }
       }
@@ -5923,13 +6008,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pair with a Mac running the release cmux app, or use a development-channel iPhone build for dev Macs."
+            "value": "Pair with a Mac running the release Fleet app, or use a development-channel iPhone build for dev Macs."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リリース版の cmux アプリを実行している Mac とペアリングするか、開発用の Mac には開発チャネルの iPhone ビルドを使用してください。"
+            "value": "リリース版の Fleet アプリを実行している Mac とペアリングするか、開発用の Mac には開発チャネルの iPhone ビルドを使用してください。"
           }
         }
       }
@@ -5957,13 +6042,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Settings > cmux > Local Network, then try again."
+            "value": "Settings > Fleet > Local Network, then try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定 > cmux > ローカルネットワーク を開いてから、もう一度お試しください。"
+            "value": "設定 > Fleet > ローカルネットワーク を開いてから、もう一度お試しください。"
           }
         }
       }
@@ -5974,13 +6059,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your saved computer will reconnect automatically after you update cmux on the Mac. You do not need to sign out or pair again."
+            "value": "Your saved computer will reconnect automatically after you update Fleet on the Mac. You do not need to sign out or pair again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macのcmuxをアップデートすると、保存済みのコンピュータに自動的に再接続します。サインアウトや再ペアリングは不要です。"
+            "value": "MacのFleetをアップデートすると、保存済みのコンピュータに自動的に再接続します。サインアウトや再ペアリングは不要です。"
           }
         }
       }
@@ -5991,13 +6076,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open cmux on your Mac, then scan the QR or link from it again."
+            "value": "Open Fleet on your Mac, then scan the QR or link from it again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macでcmuxを開いてから、そのQRコードまたはリンクをもう一度スキャンしてください。"
+            "value": "MacでFleetを開いてから、そのQRコードまたはリンクをもう一度スキャンしてください。"
           }
         }
       }
@@ -6025,13 +6110,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Force-quit and reopen cmux on this iPhone, then reconnect. If this returns, restart cmux on the Mac."
+            "value": "Force-quit and reopen Fleet on this iPhone, then reconnect. If this returns, restart Fleet on the Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このiPhoneでcmuxを強制終了して開き直し、再接続してください。再発する場合は、Macのcmuxを再起動してください。"
+            "value": "このiPhoneでFleetを強制終了して開き直し、再接続してください。再発する場合は、MacのFleetを再起動してください。"
           }
         }
       }
@@ -6042,13 +6127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iroh reconnects automatically. For a saved private-network fallback, connect both devices to that network, wake the Mac, and open cmux."
+            "value": "Connect both devices to the same Tailscale network or local network, wake the Mac, and open Fleet. This phone reconnects automatically."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Irohは自動的に再接続します。保存済みのプライベートネットワークをフォールバックに使う場合は、両方の端末をそのネットワークに接続し、Macを起こしてcmuxを開いてください。"
+            "value": "両方の端末を同じTailscaleネットワークまたはローカルネットワークに接続し、Macを起こしてFleetを開いてください。この端末は自動的に再接続します。"
           }
         }
       }
@@ -6059,13 +6144,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On cmux 0.64.17, open Pair iPhone. On newer versions, open Tailscale Pairing. Then scan a fresh QR or link."
+            "value": "On your Mac, open Fleet's Tailscale Pairing, then scan a fresh code or link."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux 0.64.17では「Pair iPhone」を開きます。新しいバージョンでは「Tailscale Pairing」を開き、新しいQRコードまたはリンクをスキャンしてください。"
+            "value": "MacでFleetの「Tailscale Pairing」を開き、新しいコードまたはリンクをスキャンしてください。"
           }
         }
       }
@@ -6093,13 +6178,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Both devices must be signed in to the same cmux account."
+            "value": "Pair this device again by scanning a fresh code from Fleet on your Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方の端末が同じcmuxアカウントでサインインしている必要があります。"
+            "value": "MacのFleetで新しいコードを表示し、スキャンしてこの端末をもう一度ペアリングしてください。"
           }
         }
       }
@@ -6110,13 +6195,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update cmux from the App Store (or TestFlight), then scan again."
+            "value": "Install the latest Fleet build on this iPhone, then scan again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Store（またはTestFlight）でcmuxを更新してから、もう一度スキャンしてください。"
+            "value": "このiPhoneに最新のFleetをインストールしてから、もう一度スキャンしてください。"
           }
         }
       }
@@ -6144,13 +6229,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This isn't a cmux pairing QR. On cmux 0.64.17, scan the Pair iPhone code. On newer versions, scan the code in Tailscale Pairing."
+            "value": "This isn't a Fleet pairing code. On your Mac, open Fleet's Tailscale Pairing and scan the code shown there."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "これはcmuxのペアリングQRコードではありません。cmux 0.64.17では「Pair iPhone」のコードをスキャンします。新しいバージョンでは「Tailscale Pairing」のコードをスキャンしてください。"
+            "value": "これはFleetのペアリングコードではありません。MacでFleetの「Tailscale Pairing」を開き、表示されたコードをスキャンしてください。"
           }
         }
       }
@@ -6161,13 +6246,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS blocked the connection. Allow cmux to use the Local Network in iOS Settings, then try again."
+            "value": "iOS blocked the connection. Allow Fleet to use the Local Network in iOS Settings, then try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOSが接続をブロックしました。iOSの設定でcmuxにローカルネットワークの使用を許可してから、もう一度お試しください。"
+            "value": "iOSが接続をブロックしました。iOSの設定でFleetにローカルネットワークの使用を許可してから、もう一度お試しください。"
           }
         }
       }
@@ -6178,13 +6263,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update cmux on this Mac to connect securely."
+            "value": "Update Fleet on this Mac to connect securely."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "安全に接続するには、このMacのcmuxをアップデートしてください。"
+            "value": "安全に接続するには、このMacのFleetをアップデートしてください。"
           }
         }
       }
@@ -6195,13 +6280,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This code points at the Mac itself (localhost), so your iPhone can't use it. On cmux 0.64.17, open Pair iPhone. On newer versions, open Tailscale Pairing. Then scan a fresh code."
+            "value": "This code points at the Mac itself (localhost), so your iPhone can't use it. On your Mac, open Fleet's Tailscale Pairing and scan a fresh code."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このコードはMac自身（localhost）を指しているため、iPhoneからは使えません。cmux 0.64.17では「Pair iPhone」を開きます。新しいバージョンでは「Tailscale Pairing」を開き、新しいコードをスキャンしてください。"
+            "value": "このコードはMac自身（localhost）を指しているため、iPhoneからは使えません。MacでFleetの「Tailscale Pairing」を開き、新しいコードをスキャンしてください。"
           }
         }
       }
@@ -6263,7 +6348,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux paused new connections because earlier connection cleanups are still stuck."
+            "value": "Fleet paused new connections because earlier connection cleanups are still stuck."
           }
         },
         "ja": {
@@ -6416,13 +6501,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This QR needs a newer version of cmux. Update the app and try again."
+            "value": "This QR needs a newer version of Fleet. Update the app and try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このQRコードには新しいバージョンのcmuxが必要です。アプリを更新してからもう一度お試しください。"
+            "value": "このQRコードには新しいバージョンのFleetが必要です。アプリを更新してからもう一度お試しください。"
           }
         }
       }
@@ -6467,13 +6552,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone is running cmux %@, but the Mac is running cmux %@. Pairing across different compatibility levels can break terminal input, workspace sync, or notifications. Continue only if you trust this Mac and accept that some features may fail."
+            "value": "This iPhone is running Fleet %@, but the Mac is running Fleet %@. Pairing across different compatibility levels can break terminal input, workspace sync, or notifications. Continue only if you trust this Mac and accept that some features may fail."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone は cmux %@ を実行していますが、Mac は cmux %@ を実行しています。異なる互換性レベル間でペアリングすると、ターミナル入力、ワークスペース同期、通知が壊れる可能性があります。この Mac を信頼し、一部の機能が失敗する可能性を受け入れる場合のみ続行してください。"
+            "value": "この iPhone は Fleet %@ を実行していますが、Mac は Fleet %@ を実行しています。異なる互換性レベル間でペアリングすると、ターミナル入力、ワークスペース同期、通知が壊れる可能性があります。この Mac を信頼し、一部の機能が失敗する可能性を受け入れる場合のみ続行してください。"
           }
         }
       }
@@ -6569,13 +6654,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is on cmux %2$@. Updating to %3$@ or later adds: %4$@."
+            "value": "%1$@ is on Fleet %2$@. Updating to %3$@ or later adds: %4$@."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@はcmux %2$@を実行中です。%3$@以降に更新すると次の機能が使えます：%4$@"
+            "value": "%1$@はFleet %2$@を実行中です。%3$@以降に更新すると次の機能が使えます：%4$@"
           }
         }
       }
@@ -6586,13 +6671,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Updating %1$@ to cmux %2$@ or later adds: %3$@."
+            "value": "Updating %1$@ to Fleet %2$@ or later adds: %3$@."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@をcmux %2$@以降に更新すると次の機能が使えます：%3$@。"
+            "value": "%1$@をFleet %2$@以降に更新すると次の機能が使えます：%3$@。"
           }
         }
       }
@@ -6807,13 +6892,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This computer is signed in to a different cmux account. Sign out and sign back in with that account."
+            "value": "This computer no longer accepts this device. Scan a fresh pairing code from Fleet on the computer."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このコンピュータは別の cmux アカウントでサインインしています。そのアカウントでサインアウトしてからサインインし直してください。"
+            "value": "このコンピュータはこの端末を受け付けなくなりました。コンピュータのFleetで新しいペアリングコードを表示してスキャンしてください。"
           }
         }
       }
@@ -6943,13 +7028,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device must be signed in to the same cmux account as the computer you pair with."
+            "value": "This device must be signed in to the same Fleet account as the computer you pair with."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このデバイスは、ペアリングするコンピュータと同じ cmux アカウントでサインインしている必要があります。"
+            "value": "このデバイスは、ペアリングするコンピュータと同じ Fleet アカウントでサインインしている必要があります。"
           }
         }
       }
@@ -7113,13 +7198,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your cmux data was deleted, but account sign-in cleanup did not finish. Try Delete Account again to complete deletion."
+            "value": "Your Fleet data was deleted, but account sign-in cleanup did not finish. Try Delete Account again to complete deletion."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux のデータは削除されましたが、アカウントのサインイン情報のクリーンアップは完了しませんでした。削除を完了するには、もう一度「アカウントを削除」をお試しください。"
+            "value": "Fleet のデータは削除されましたが、アカウントのサインイン情報のクリーンアップは完了しませんでした。削除を完了するには、もう一度「アカウントを削除」をお試しください。"
           }
         }
       }
@@ -7130,13 +7215,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your account sign-in was deleted, but some cmux cleanup did not finish. You will be signed out. Contact support if cmux data is still visible."
+            "value": "Your account sign-in was deleted, but some Fleet cleanup did not finish. You will be signed out. Contact support if Fleet data is still visible."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アカウントのサインイン情報は削除されましたが、一部の cmux クリーンアップは完了しませんでした。サインアウトします。cmux データがまだ表示される場合はサポートにお問い合わせください。"
+            "value": "アカウントのサインイン情報は削除されましたが、一部の Fleet クリーンアップは完了しませんでした。サインアウトします。Fleet データがまだ表示される場合はサポートにお問い合わせください。"
           }
         }
       }
@@ -7198,13 +7283,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This permanently deletes your cmux account and cmux data. You will be signed out on this device."
+            "value": "This permanently deletes your Fleet account and Fleet data. You will be signed out on this device."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux アカウントと cmux のデータを完全に削除します。このデバイスではサインアウトされます。"
+            "value": "Fleet アカウントと Fleet のデータを完全に削除します。このデバイスではサインアウトされます。"
           }
         }
       }
@@ -7436,13 +7521,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "CMUX Labs"
+            "value": "Fleet Labs"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "CMUX ラボ"
+            "value": "Fleet ラボ"
           }
         }
       }
@@ -7624,15 +7709,15 @@
     "mobile.settings.keepMacAwake.footer": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Prevents this Mac from sleeping while cmux is open. Its display can still turn off." } },
-        "ja": { "stringUnit": { "state": "translated", "value": "cmuxが開いている間、このMacがスリープするのを防ぎます。ディスプレイはオフにできます。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Prevents this Mac from sleeping while Fleet is open. Its display can still turn off." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Fleetが開いている間、このMacがスリープするのを防ぎます。ディスプレイはオフにできます。" } }
       }
     },
     "mobile.settings.keepMacAwake.updateRequired": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Update cmux on this Mac to control Keep Mac Awake from iPhone." } },
-        "ja": { "stringUnit": { "state": "translated", "value": "iPhoneから「Macをスリープさせない」を操作するには、このMacのcmuxをアップデートしてください。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Update Fleet on this Mac to control Keep Mac Awake from iPhone." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "iPhoneから「Macをスリープさせない」を操作するには、このMacのFleetをアップデートしてください。" } }
       }
     },
     "mobile.settings.legalSupport": {
@@ -7920,13 +8005,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux iOS support"
+            "value": "Fleet iOS support"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux iOS サポート"
+            "value": "Fleet iOS サポート"
           }
         }
       }
@@ -7954,13 +8039,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switches which cmux team's computers and devices this app shows."
+            "value": "Switches which Fleet team's computers and devices this app shows."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このアプリに表示する cmux チームのコンピュータとデバイスを切り替えます。"
+            "value": "このアプリに表示する Fleet チームのコンピュータとデバイスを切り替えます。"
           }
         }
       }
@@ -8005,13 +8090,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When off, cmux does not send iPhone or iPad product analytics."
+            "value": "When off, Fleet does not send iPhone or iPad product analytics."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オフの場合、cmux は iPhone または iPad の製品分析を送信しません。"
+            "value": "オフの場合、Fleet は iPhone または iPad の製品分析を送信しません。"
           }
         }
       }
@@ -8022,13 +8107,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When off, cmux does not send iPhone or iPad product analytics or crash reports."
+            "value": "When off, Fleet does not send iPhone or iPad product analytics or crash reports."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オフの場合、cmux は iPhone または iPad の製品分析やクラッシュレポートを送信しません。"
+            "value": "オフの場合、Fleet は iPhone または iPad の製品分析やクラッシュレポートを送信しません。"
           }
         }
       }
@@ -8345,13 +8430,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To see your computer's terminals here, sign in to the same cmux account on both devices and keep cmux running on the computer. The step you are on is marked below."
+            "value": "To see your computer's terminals here, pair this phone with Fleet on the computer and keep Fleet running there. The step you are on is marked below."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ここでコンピュータのターミナルを表示するには、両方の端末で同じcmuxアカウントにサインインし、コンピュータでcmuxを起動したままにします。今いるステップは下に印が付いています。"
+            "value": "ここでコンピュータのターミナルを表示するには、この端末をコンピュータのFleetとペアリングし、Fleetを起動したままにします。今いるステップは下に印が付いています。"
           }
         }
       }
@@ -8362,13 +8447,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To see your computer's terminals here, sign in to the same cmux account on both devices and keep cmux running on the computer. Connection is automatic after that."
+            "value": "To see your computer's terminals here, pair this phone with Fleet on the computer and keep Fleet running there. Connection is automatic after that."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ここでコンピュータのターミナルを表示するには、両方の端末で同じcmuxアカウントにサインインし、コンピュータでcmuxを起動したままにします。あとは自動的に接続されます。"
+            "value": "ここでコンピュータのターミナルを表示するには、この端末をコンピュータのFleetとペアリングし、Fleetを起動したままにします。あとは自動的に接続されます。"
           }
         }
       }
@@ -8379,13 +8464,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If both devices are on Tailscale, another VPN, or the same network, cmux can use it as a faster direct path. The connection stays encrypted and verified either way."
+            "value": "Tailscale encrypts the connection. On a plain local network, requests are still signed and verified, but traffic is not encrypted."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方の端末がTailscale、別のVPN、または同じネットワーク上にある場合、cmuxはそれをより高速な直接経路として使うことがあります。どの経路でも接続の暗号化と検証は保たれます。"
+            "value": "Tailscaleは接続を暗号化します。通常のローカルネットワークでもリクエストは署名・検証されますが、通信内容は暗号化されません。"
           }
         }
       }
@@ -8396,13 +8481,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install cmux on your computer, sign in to the same account, and leave it running. The computer then appears on this phone automatically. To pair through Tailscale, install Tailscale on both devices and connect them to the same Tailscale network. On cmux 0.64.17, choose Connect iPhone/iPad and scan its Pair iPhone code. On newer versions, open Tailscale Pairing and scan its code here."
+            "value": "Run Fleet on your computer and leave it running. Put both devices on the same Tailscale network or local network, then open Tailscale Pairing in Fleet and scan its code here."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コンピュータにcmuxをインストールし、同じcmuxアカウントでサインインしたまま起動しておきます。コンピュータは自動的にこの端末に表示されます。Tailscale経由でペアリングするには、両方のデバイスにTailscaleをインストールし、同じTailscaleネットワークに接続してください。cmux 0.64.17では「Connect iPhone/iPad」を選び、「Pair iPhone」のコードをスキャンします。新しいバージョンでは「Tailscale Pairing」を開き、表示されたコードをここでスキャンします。"
+            "value": "コンピュータでFleetを起動したままにします。両方の端末を同じTailscaleネットワークまたはローカルネットワークに接続し、Fleetで「Tailscale Pairing」を開いて、表示されたコードをここでスキャンします。"
           }
         }
       }
@@ -8413,13 +8498,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download cmux"
+            "value": "Download Fleet"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmuxをダウンロード"
+            "value": "Fleetをダウンロード"
           }
         }
       }
@@ -8430,13 +8515,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run cmux on your computer"
+            "value": "Run Fleet on your computer"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コンピュータでcmuxを起動"
+            "value": "コンピュータでFleetを起動"
           }
         }
       }
@@ -8447,13 +8532,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The computer rejected this phone's sign-in, so the two are on different cmux accounts or this phone's session is stale. Sign either one out and back in so both use the same account, then try again."
+            "value": "The computer rejected this phone, so it was unpaired or this phone's pairing is stale. Scan a fresh pairing code from Fleet on the computer, then try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コンピュータがこの端末のサインインを拒否しました。両者が別々のcmuxアカウントになっているか、この端末のセッションが古くなっています。どちらかでいったんサインアウトし、両方が同じアカウントになるようにサインインし直してから、もう一度お試しください。"
+            "value": "コンピュータがこの端末を拒否しました。ペアリングが解除されたか、この端末のペアリング情報が古くなっています。コンピュータのFleetで新しいペアリングコードをスキャンしてから、もう一度お試しください。"
           }
         }
       }
@@ -8481,13 +8566,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux connects through Iroh, which links this phone to your computer directly when possible and through an encrypted cmux relay when not. Both devices verify your account, and the relay cannot read your terminals. No network setup is required."
+            "value": "Fleet connects directly to your computer over Tailscale or the local network. No Fleet server is involved; every request is signed with this phone's pairing key."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmuxはIrohで接続します。可能な場合はこの端末とコンピュータを直接つなぎ、できない場合は暗号化されたcmuxリレーを経由します。両方の端末でアカウントを検証するため、リレーがターミナルの内容を読むことはできません。ネットワークの設定は不要です。"
+            "value": "FleetはTailscaleまたはローカルネットワーク経由でコンピュータに直接接続します。Fleetのサーバーは使わず、すべてのリクエストはこの端末のペアリングキーで署名されます。"
           }
         }
       }
@@ -8515,13 +8600,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Both devices must be signed in to the same cmux account. A private network never replaces that check."
+            "value": "Each pairing code works once and only for the Mac that shows it. A network never replaces pairing."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方の端末は同じcmuxアカウントでサインインする必要があります。プライベートネットワークがこの確認を置き換えることはありません。"
+            "value": "ペアリングコードは1回限りで、表示したMacにだけ使えます。ネットワークがペアリングの代わりになることはありません。"
           }
         }
       }
@@ -8532,13 +8617,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to cmux on this phone with the same account your computer uses. Once you sign in, your computer is found automatically."
+            "value": "Scan the pairing code from Fleet on your computer. Once paired, your computer reconnects automatically."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末で、コンピュータと同じアカウントを使ってcmuxにサインインします。サインインすると、コンピュータは自動的に見つかります。"
+            "value": "コンピュータのFleetに表示されたペアリングコードをスキャンします。ペアリング後は自動的に再接続します。"
           }
         }
       }
@@ -8617,13 +8702,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You paired this computer before, but it is not reachable now. Wake it and make sure cmux is running; this phone reconnects on its own."
+            "value": "You paired this computer before, but it is not reachable now. Wake it and make sure Fleet is running; this phone reconnects on its own."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このコンピュータは以前ペアリング済みですが、今は到達できません。コンピュータを起こしてcmuxが実行中か確認してください。この端末は自動的に再接続します。"
+            "value": "このコンピュータは以前ペアリング済みですが、今は到達できません。コンピュータを起こしてFleetが実行中か確認してください。この端末は自動的に再接続します。"
           }
         }
       }
@@ -9008,13 +9093,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux could not finish checking your saved session. Check your connection, then retry."
+            "value": "Fleet could not finish checking your saved session. Check your connection, then retry."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux は保存済みセッションの確認を完了できませんでした。接続を確認してから再試行してください。"
+            "value": "Fleet は保存済みセッションの確認を完了できませんでした。接続を確認してから再試行してください。"
           }
         }
       }
@@ -9076,13 +9161,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux"
+            "value": "Fleet"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux"
+            "value": "Fleet"
           }
         }
       }
@@ -11007,13 +11092,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Mac could not list this folder. If this is a protected folder such as Downloads, allow cmux access in Mac System Settings › Privacy & Security › Files & Folders, then retry."
+            "value": "The Mac could not list this folder. If this is a protected folder such as Downloads, allow Fleet access in Mac System Settings › Privacy & Security › Files & Folders, then retry."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macでこのフォルダの一覧を取得できませんでした。Downloadsなどの保護されたフォルダの場合は、Macの「システム設定」＞「プライバシーとセキュリティ」＞「ファイルとフォルダ」でcmuxのアクセスを許可してから、もう一度お試しください。"
+            "value": "Macでこのフォルダの一覧を取得できませんでした。Downloadsなどの保護されたフォルダの場合は、Macの「システム設定」＞「プライバシーとセキュリティ」＞「ファイルとフォルダ」でFleetのアクセスを許可してから、もう一度お試しください。"
           }
         }
       }
@@ -11058,13 +11143,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow cmux to access this location on the Mac, then retry."
+            "value": "Allow Fleet to access this location on the Mac, then retry."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macでcmuxにこの場所へのアクセスを許可してから、もう一度お試しください。"
+            "value": "MacでFleetにこの場所へのアクセスを許可してから、もう一度お試しください。"
           }
         }
       }
@@ -11126,13 +11211,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install the latest cmux on the Mac to browse every accessible folder."
+            "value": "Install the latest Fleet on the Mac to browse every accessible folder."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macのcmuxを最新版に更新すると、アクセス可能なすべてのフォルダを参照できます。"
+            "value": "MacのFleetを最新版に更新すると、アクセス可能なすべてのフォルダを参照できます。"
           }
         }
       }
@@ -11143,13 +11228,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update cmux on This Mac"
+            "value": "Update Fleet on This Mac"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このMacのcmuxを更新してください"
+            "value": "このMacのFleetを更新してください"
           }
         }
       }
@@ -11500,13 +11585,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update cmux on this Mac to search its folders. You can still choose a recent location."
+            "value": "Update Fleet on this Mac to search its folders. You can still choose a recent location."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このMacのフォルダを検索するにはcmuxを更新してください。最近使った場所は引き続き選べます。"
+            "value": "このMacのフォルダを検索するにはFleetを更新してください。最近使った場所は引き続き選べます。"
           }
         }
       }
@@ -11789,7 +11874,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux couldn’t save this draft safely. Reopen the composer and try again."
+            "value": "Fleet couldn’t save this draft safely. Reopen the composer and try again."
           }
         },
         "ja": {
@@ -11959,13 +12044,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Describe the outcome. cmux opens a workspace and puts your agent to work."
+            "value": "Describe the outcome. Fleet opens a workspace and puts your agent to work."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "実現したいことを入力すると、cmuxがワークスペースを開き、エージェントを起動します。"
+            "value": "実現したいことを入力すると、Fleetがワークスペースを開き、エージェントを起動します。"
           }
         }
       }
@@ -13965,13 +14050,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux could not finish restoring this session. Check that the selected cmux build is running, then retry."
+            "value": "Fleet could not finish restoring this session. Check that the selected Fleet build is running, then retry."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux はこのセッションの復元を完了できませんでした。選択した cmux ビルドが起動していることを確認してから、再試行してください。"
+            "value": "Fleet はこのセッションの復元を完了できませんでした。選択した Fleet ビルドが起動していることを確認してから、再試行してください。"
           }
         }
       }
@@ -16957,13 +17042,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your relay preference needs attention. cmux is keeping an unselected provider disabled."
+            "value": "Your relay preference needs attention. Fleet is keeping an unselected provider disabled."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リレー設定を確認してください。cmux は未選択のプロバイダーを無効のまま維持しています。"
+            "value": "リレー設定を確認してください。Fleet は未選択のプロバイダーを無効のまま維持しています。"
           }
         }
       }
@@ -18096,13 +18181,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verified from cmux"
+            "value": "Verified from Fleet"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux から検証済み"
+            "value": "Fleet から検証済み"
           }
         }
       }
@@ -18181,13 +18266,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected cmux Relays"
+            "value": "Selected Fleet Relays"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択した cmux リレー"
+            "value": "選択した Fleet リレー"
           }
         }
       }
@@ -18351,13 +18436,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use a private route for Tailscale alternatives, a company VPN, or a network you operate. cmux still authenticates the Mac before use."
+            "value": "Use a private route for Tailscale alternatives, a company VPN, or a network you operate. Fleet still authenticates the Mac before use."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale の代替、会社の VPN、または自分で運用するネットワークにプライベートルートを使用します。使用前に cmux が Mac を認証します。"
+            "value": "Tailscale の代替、会社の VPN、または自分で運用するネットワークにプライベートルートを使用します。使用前に Fleet が Mac を認証します。"
           }
         }
       }
@@ -18538,13 +18623,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When enabled, cmux requires a reachable direct, local-network, or private-network path and will not fall back to a relay. Applies on the next reconnect."
+            "value": "When enabled, Fleet requires a reachable direct, local-network, or private-network path and will not fall back to a relay. Applies on the next reconnect."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "有効にすると、cmuxは到達可能な直接経路、ローカルネットワーク経路、またはプライベートネットワーク経路を必要とし、リレーにはフォールバックしません。次回の再接続時に適用されます。"
+            "value": "有効にすると、Fleetは到達可能な直接経路、ローカルネットワーク経路、またはプライベートネットワーク経路を必要とし、リレーにはフォールバックしません。次回の再接続時に適用されます。"
           }
         }
       }
@@ -18572,13 +18657,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps this device's Iroh connections on cmux relays instead of direct or local-network paths. Applies on the next reconnect."
+            "value": "Keeps this device's Iroh connections on Fleet relays instead of direct or local-network paths. Applies on the next reconnect."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このデバイスの Iroh 接続を、直接経路やローカルネットワーク経路ではなく cmux リレー経由に固定します。次回の再接続時に適用されます。"
+            "value": "このデバイスの Iroh 接続を、直接経路やローカルネットワーク経路ではなく Fleet リレー経由に固定します。次回の再接続時に適用されます。"
           }
         }
       }
@@ -18606,13 +18691,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Direct peer-to-peer stays enabled. cmux verifies a signed relay catalog, so fleet changes do not require an app update."
+            "value": "Direct peer-to-peer stays enabled. Fleet verifies a signed relay catalog, so fleet changes do not require an app update."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ピアツーピアの直接接続は有効なままです。cmux は署名済みリレーカタログを検証するため、フリート変更にアプリ更新は不要です。"
+            "value": "ピアツーピアの直接接続は有効なままです。Fleet は署名済みリレーカタログを検証するため、フリート変更にアプリ更新は不要です。"
           }
         }
       }
@@ -18946,13 +19031,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the same cmux account on both devices. Your Mac connects automatically."
+            "value": "Scan the pairing code shown by Fleet on your Mac. After that, your Mac connects automatically."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方の端末で同じcmuxアカウントにサインインすると、Macに自動で接続されます。"
+            "value": "MacのFleetに表示されたペアリングコードをスキャンします。その後はMacに自動で接続されます。"
           }
         }
       }
@@ -19524,13 +19609,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install Tailscale on both devices and use the same Tailscale network. On cmux 0.64.17, choose Connect iPhone/iPad and scan the Pair iPhone code. On newer versions, open Tailscale Pairing and scan its code here. To use Auto-Connect instead, open Settings, tap Connection Method, and choose Auto-Connect."
+            "value": "Put both devices on the same Tailscale network or local network. On your Mac, open Fleet, choose Open Tailscale Pairing, and scan its code here."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方のデバイスにTailscaleをインストールし、同じTailscaleネットワークを使用してください。cmux 0.64.17では「Connect iPhone/iPad」を選び、「Pair iPhone」のコードをスキャンします。新しいバージョンでは「Tailscale Pairing」を開き、表示されたコードをここでスキャンします。代わりに自動接続を使うには、「設定」を開き、「接続方法」をタップして「自動接続」を選択してください。"
+            "value": "両方の端末を同じTailscaleネットワークまたはローカルネットワークに接続します。MacでFleetを開き、「Open Tailscale Pairing」を選んで、表示されたコードをここでスキャンします。"
           }
         }
       }
@@ -19541,13 +19626,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install Tailscale on both devices and use the same Tailscale network. On cmux 0.64.17, choose Connect iPhone/iPad and scan the Pair iPhone code. On newer versions, open Tailscale Pairing and scan its code here."
+            "value": "Put both devices on the same Tailscale network or local network. On your Mac, open Fleet, choose Open Tailscale Pairing, and scan its code here."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "両方のデバイスにTailscaleをインストールし、同じTailscaleネットワークを使用してください。cmux 0.64.17では「Connect iPhone/iPad」を選び、「Pair iPhone」のコードをスキャンします。新しいバージョンでは「Tailscale Pairing」を開き、表示されたコードをここでスキャンします。"
+            "value": "両方の端末を同じTailscaleネットワークまたはローカルネットワークに接続します。MacでFleetを開き、「Open Tailscale Pairing」を選んで、表示されたコードをここでスキャンします。"
           }
         }
       }
@@ -19729,7 +19814,7 @@
     "mobile.notifications.macForwarding": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Forward Alerts from This Mac"}},"ja":{"stringUnit":{"state":"translated","value":"このMacから通知を転送"}}}},
     "mobile.notifications.macMode": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Forwarding Mode"}},"ja":{"stringUnit":{"state":"translated","value":"転送モード"}}}},
     "mobile.notifications.macMutationFailed": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"The Mac did not save that change. Its last confirmed settings were restored."}},"ja":{"stringUnit":{"state":"translated","value":"Macに変更を保存できませんでした。最後に確認された設定に戻しました。"}}}},
-    "mobile.notifications.macUpdateRequired": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Update cmux on this Mac to change forwarding from iPhone."}},"ja":{"stringUnit":{"state":"translated","value":"iPhoneから転送設定を変更するには、このMacのcmuxをアップデートしてください。"}}}},
+    "mobile.notifications.macUpdateRequired": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Update Fleet on this Mac to change forwarding from iPhone."}},"ja":{"stringUnit":{"state":"translated","value":"iPhoneから転送設定を変更するには、このMacのFleetをアップデートしてください。"}}}},
     "mobile.notifications.mode.always": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Always"}},"ja":{"stringUnit":{"state":"translated","value":"常に"}}}},
     "mobile.notifications.mode.onlyWhenAway": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Only When Away"}},"ja":{"stringUnit":{"state":"translated","value":"離席中のみ"}}}},
     "mobile.notifications.phoneEnabled": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Allow Push Alerts on This iPhone"}},"ja":{"stringUnit":{"state":"translated","value":"このiPhoneでプッシュ通知を許可"}}}},
@@ -19775,8 +19860,8 @@
     "mobile.notifications.test.queued": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Queued on Mac. iOS delivery is still pending."}},"ja":{"stringUnit":{"state":"translated","value":"Macのキューに追加しました。iOSへの配信はまだ確認中です。"}}}},
     "mobile.notifications.test.send": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Send Test Alert"}},"ja":{"stringUnit":{"state":"translated","value":"テスト通知を送信"}}}},
     "mobile.notifications.test.unavailable": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"The Mac could not confirm a queue stage."}},"ja":{"stringUnit":{"state":"translated","value":"Macでキューの状態を確認できませんでした。"}}}},
-    "push.test.body": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Your Mac sent a test alert to cmux."}},"ja":{"stringUnit":{"state":"translated","value":"Mac から cmux にテスト通知が送信されました。"}}}},
-    "push.test.title": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"cmux Notification Test"}},"ja":{"stringUnit":{"state":"translated","value":"cmux 通知テスト"}}}},
+    "push.test.body": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Your Mac sent a test alert to Fleet."}},"ja":{"stringUnit":{"state":"translated","value":"Mac から Fleet にテスト通知が送信されました。"}}}},
+    "push.test.title": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Fleet Notification Test"}},"ja":{"stringUnit":{"state":"translated","value":"Fleet 通知テスト"}}}},
     "push.generic.body": {
       "extractionState": "manual",
       "localizations": {
@@ -19800,13 +19885,2183 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux"
+            "value": "Fleet"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "cmux"
+            "value": "Fleet"
+          }
+        }
+      }
+    },
+    "mobile.tabs.chief": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Attachment"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添付を追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첨부 추가"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加附件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入附件"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take Photo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を撮る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 찍기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを選択"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 선택"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇檔案"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.photos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo Library"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ライブラリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 보관함"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片图库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片圖庫"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제거"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.tooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is larger than 100 MB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルは 100 MB を超えています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일은 100MB보다 큽니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件超过 100 MB。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個檔案超過 100 MB。"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read this item."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この項目を読み込めませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 항목을 읽을 수 없습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这个项目。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取這個項目。"
+          }
+        }
+      }
+    },
+    "mobile.chief.attachment.uploadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload failed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロードに失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업로드하지 못했습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传失败。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上傳失敗。"
+          }
+        }
+      }
+    },
+    "mobile.chief.tab.chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채팅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對話"
+          }
+        }
+      }
+    },
+    "mobile.chief.tab.tasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タスク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任務"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.agentFinished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェント完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 완료"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agent 完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agent 完成"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.agentNeedsInput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent needs input"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントが入力待ち"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 입력 대기 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agent 等待输入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agent 等待輸入"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.answered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You answered"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "응답함"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已回复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已回覆"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.created": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requested"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依頼"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청함"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提出需求"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提出需求"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.decision": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs your decision"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの判断が必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "결정이 필요함"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要你决定"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要你決定"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.dispatched": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started an agent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントを起動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 시작"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "派出 agent"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "派出 agent"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.merged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged a request"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依頼を統合"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청 병합"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并了需求"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合併了需求"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備註"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.report": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汇报"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯報"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.status": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status changed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状態を変更"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 변경"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态变更"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態變更"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.told": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Told the agent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントに指示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트에게 전달"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发给 agent"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "發給 agent"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.event.userMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You added"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加の指示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가 지시"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你补充了"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你補充了"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依頼"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需求"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需求"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.result": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結果"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "결과"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结果"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結果"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maybe finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了済みかも"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되었을 수 있음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能已完成"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.status.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.status.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실패"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.status.running": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진행 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行中"
+          }
+        }
+      }
+    },
+    "mobile.chief.task.status.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for you"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの対応待ち"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 응답 대기 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等你决定"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等你決定"
+          }
+        }
+      }
+    },
+    "mobile.chief.tasks.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests you send Chief show up here, with what came of them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief に送った依頼と、その結果がここに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief에게 보낸 요청과 그 결과가 여기에 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你发给 Chief 的每个需求和处理结果都会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你傳給 Chief 的每個需求和處理結果都會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "mobile.chief.tasks.emptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Tasks Yet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タスクはまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 작업이 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有任务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有任務"
+          }
+        }
+      }
+    },
+    "mobile.chief.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief wants to run"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief が実行しようとしています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief가 실행하려고 합니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 想要运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 想要執行"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.deny": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deny"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "거부"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒绝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒絕"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.always": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always Allow “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” を常に許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 항상 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终允许“%@”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一律允許「%@」"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용됨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已允许"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已允許"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denied"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "거부됨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拒绝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拒絕"
+          }
+        }
+      }
+    },
+    "mobile.chief.approval.expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not answered"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未回答"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "응답하지 않음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未回答"
+          }
+        }
+      }
+    },
+    "mobile.chief.composer.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message Chief"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief にメッセージ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief에게 메시지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给 Chief 发消息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳訊息給 Chief"
+          }
+        }
+      }
+    },
+    "mobile.chief.earlierOnMac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier messages are on your Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のメッセージは Mac にあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 메시지는 Mac에 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更早的消息在你的 Mac 上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "較早的訊息在你的 Mac 上。"
+          }
+        }
+      }
+    },
+    "mobile.chief.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask Chief to start agents, check on them, or tell you what changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントの起動や状況確認、変更点のまとめを Chief に頼めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief에게 에이전트를 시작하거나, 상태를 확인하거나, 무엇이 바뀌었는지 알려 달라고 요청하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 Chief 启动代理、查看进度，或告诉你有什么变化。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請 Chief 啟動代理、查看進度，或告訴你有什麼變化。"
+          }
+        }
+      }
+    },
+    "mobile.chief.error.answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't answer. The request may have expired."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答できませんでした。リクエストの期限が切れた可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "응답하지 못했습니다. 요청이 만료되었을 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法回答，该请求可能已过期。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法回覆，該請求可能已過期。"
+          }
+        }
+      }
+    },
+    "mobile.chief.error.send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't send the message to Chief."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief にメッセージを送信できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief에게 메시지를 보내지 못했습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将消息发送给 Chief。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將訊息傳送給 Chief。"
+          }
+        }
+      }
+    },
+    "mobile.chief.error.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't stop Chief."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief を停止できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief를 중지하지 못했습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法停止 Chief。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法停止 Chief。"
+          }
+        }
+      }
+    },
+    "mobile.chief.event.finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
+    "mobile.chief.event.needsInput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs input"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力待ち"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 필요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要输入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要輸入"
+          }
+        }
+      }
+    },
+    "mobile.chief.loadFailed.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 시도"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試一次"
+          }
+        }
+      }
+    },
+    "mobile.chief.loadFailed.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't Load Chief"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief を読み込めませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief를 불러오지 못했습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载 Chief"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入 Chief"
+          }
+        }
+      }
+    },
+    "mobile.chief.memory.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief remembered this"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief がこれを記憶しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief가 이것을 기억했습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 记住了这一点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 記住了這一點"
+          }
+        }
+      }
+    },
+    "mobile.chief.notConnected.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Connected"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未接続"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결되지 않음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線"
+          }
+        }
+      }
+    },
+    "mobile.chief.notConnected.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to your Mac to talk to Chief."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief と話すには Mac に接続してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief와 대화하려면 Mac에 연결하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接到你的 Mac 才能与 Chief 对话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線到你的 Mac 才能與 Chief 對話。"
+          }
+        }
+      }
+    },
+    "mobile.chief.report.from": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report from %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ からのレポート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 보고"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 %@ 的报告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來自 %@ 的報告"
+          }
+        }
+      }
+    },
+    "mobile.chief.send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送"
+          }
+        }
+      }
+    },
+    "mobile.chief.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "mobile.chief.tool.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "mobile.chief.tool.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실패"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        }
+      }
+    },
+    "mobile.chief.tool.running": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行中"
+          }
+        }
+      }
+    },
+    "mobile.chief.unsupported.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief Isn't Available"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief は利用できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief를 사용할 수 없음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 不可用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 無法使用"
+          }
+        }
+      }
+    },
+    "mobile.chief.unsupported.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Fleet on this Mac to talk to Chief from your phone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone から Chief と話すには、この Mac の Fleet をアップデートしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴대폰에서 Chief와 대화하려면 이 Mac의 Fleet을 업데이트하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新这台 Mac 上的 Fleet，才能在手机上与 Chief 对话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請更新這台 Mac 上的 Fleet，才能在手機上與 Chief 對話。"
+          }
+        }
+      }
+    },
+    "mobile.chief.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "處理中…"
           }
         }
       }

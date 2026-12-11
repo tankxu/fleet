@@ -9,9 +9,9 @@ struct OnboardingConnectionPreview: View {
     var body: some View {
         VStack(spacing: density.previewContentSpacing) {
             HStack(spacing: density.previewDeviceSpacing) {
-                deviceIcon(systemImage: "desktopcomputer", tint: .indigo)
+                deviceIcon(systemImage: "desktopcomputer", tint: .accentColor)
                 accountLink
-                deviceIcon(systemImage: "iphone", tint: .blue)
+                deviceIcon(systemImage: "iphone", tint: .accentColor)
             }
 
             connectionStatus

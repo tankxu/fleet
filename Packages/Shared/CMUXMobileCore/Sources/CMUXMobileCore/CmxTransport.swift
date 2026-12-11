@@ -209,7 +209,7 @@ public struct CmxAttachRoute: Codable, Equatable, Sendable {
         }
 
         switch (kind, endpoint) {
-        case (.tailscale, .hostPort), (.debugLoopback, .hostPort), (.iroh, .peer), (.websocket, .url):
+        case (.tailscale, .hostPort), (.lan, .hostPort), (.debugLoopback, .hostPort), (.iroh, .peer), (.websocket, .url):
             break
         default:
             throw CmxAttachRouteError.endpointMismatch(kind: kind, endpoint: endpoint)
@@ -288,6 +288,17 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
     /// structural validity condition; see ``isExpired(at:)``.
     public let expiresAt: Date?
     public let authToken: String?
+    /// The one-time device-pairing offer a v4 pairing QR carries, or `nil`.
+    ///
+    /// Deliberately excluded from ``CodingKeys``: the offer is a short-lived
+    /// secret that must reach enrollment and nothing else, so it is never
+    /// encoded, persisted with a paired Mac, or echoed over RPC.
+    public let pairingEnrollment: CmxPairingEnrollmentOffer?
+    /// Non-Tailscale addresses (LAN, WireGuard) a v4 pairing QR advertises
+    /// for third-party clients, as `l=<host>:<port>` items. Fleet for iPhone
+    /// dials only ``routes``; these are hints for devices that cannot run
+    /// Tailscale. Like ``pairingEnrollment`` they are never encoded.
+    public let localNetworkEndpoints: [CmxManualPairingEntry]
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -339,7 +350,9 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
         macAppBuild: String? = nil,
         routes: [CmxAttachRoute],
         expiresAt: Date? = nil,
-        authToken: String? = nil
+        authToken: String? = nil,
+        pairingEnrollment: CmxPairingEnrollmentOffer? = nil,
+        localNetworkEndpoints: [CmxManualPairingEntry] = []
     ) throws {
         self.version = version
         self.workspaceID = workspaceID
@@ -354,6 +367,8 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
         self.routes = routes
         self.expiresAt = expiresAt
         self.authToken = authToken
+        self.pairingEnrollment = pairingEnrollment
+        self.localNetworkEndpoints = localNetworkEndpoints
         try validate()
     }
 
@@ -370,7 +385,10 @@ public struct CmxAttachTicket: Codable, Equatable, Sendable {
                 throw CmxAttachTicketError.emptyAuthToken
             }
         }
-        guard !routes.isEmpty else {
+        // A pairing offer may advertise only local-network endpoints (a Mac
+        // without Tailscale pairing a LAN device); every other ticket needs
+        // a dialable route.
+        guard !routes.isEmpty || (pairingEnrollment != nil && !localNetworkEndpoints.isEmpty) else {
             throw CmxAttachTicketError.noRoutes
         }
         for route in routes {

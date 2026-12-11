@@ -621,10 +621,7 @@ private struct MobileIrohDiagnosticsSection: View {
                 Label(
                     L10n.string(
                         "mobile.iroh.attention",
-                        defaultValue: """
-                        Your relay preference needs attention. cmux is keeping an unselected provider \
-                        disabled.
-                        """
+                        defaultValue: "Your relay preference needs attention. Fleet is keeping an unselected provider disabled."
                     ),
                     systemImage: "exclamationmark.triangle.fill"
                 )

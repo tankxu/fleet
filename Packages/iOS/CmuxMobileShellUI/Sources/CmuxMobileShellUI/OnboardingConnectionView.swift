@@ -6,6 +6,8 @@ import SwiftUI
 struct OnboardingConnectionView: View {
     let phase: OnboardingConnectionPhase
     let connectionMethod: MobileConnectionMethod
+    /// `false` when only one method exists (Fleet), so there is nothing to pick.
+    let allowsConnectionMethodChoice: Bool
     let onSelectConnectionMethod: (MobileConnectionMethod) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -28,7 +30,7 @@ struct OnboardingConnectionView: View {
     /// The method choice stays visible while there is still a decision to act
     /// on; once connected it disappears (Settings keeps the control).
     private var showsMethodPicker: Bool {
-        phase == .idle || phase == .fallback
+        allowsConnectionMethodChoice && (phase == .idle || phase == .fallback)
     }
 
     private var visual: some View {
@@ -96,15 +98,12 @@ struct OnboardingConnectionView: View {
         if connectionMethod == .tailscale {
             return L10n.string(
                 "mobile.onboarding.connect.tailscaleBody",
-                defaultValue: """
-                Works with cmux 0.64.17 or later. Install Tailscale on both devices and join the same network. \
-                On 0.64.17, choose Connect iPhone/iPad and scan the Pair iPhone code once.
-                """
+                defaultValue: "Put both devices on the same Tailscale network or local network. On your Mac, open Fleet, choose Open Tailscale Pairing, and scan its code once."
             )
         }
         return L10n.string(
             "mobile.onboarding.connect.body",
-            defaultValue: "Use the same Fleet account on both devices. Your Mac connects automatically."
+            defaultValue: "Scan the pairing code shown by Fleet on your Mac. After that, your Mac connects automatically."
         )
     }
 }

@@ -130,6 +130,35 @@ extension AppDelegate {
         return true
     }
 
+    /// "New Page" for the fleet board, next to the ways to make a workspace.
+    /// Absent when the window shows a single workspace instead of the board.
+    func newFleetPageMenuItem(windowId: UUID) -> NSMenuItem? {
+        guard UserDefaults.standard.bool(forKey: FleetCanvasSettings.enabledKey) else { return nil }
+        let item = NSMenuItem(
+            title: String(localized: "fleetCanvas.pages.newPage", defaultValue: "New Page"),
+            action: #selector(performNewFleetPageMenuItem(_:)),
+            keyEquivalent: ""
+        )
+        item.target = self
+        item.representedObject = windowId as NSUUID
+        item.image = NSImage(systemSymbolName: "rectangle.stack.badge.plus", accessibilityDescription: nil)
+        let shortcut = KeyboardShortcutSettings.shortcut(for: .newFleetPage)
+        if let keyEquivalent = shortcut.menuItemKeyEquivalent {
+            item.keyEquivalent = keyEquivalent
+            item.keyEquivalentModifierMask = shortcut.modifierFlags
+        }
+        return item
+    }
+
+    @objc func performNewFleetPageMenuItem(_ sender: NSMenuItem) {
+        guard let windowId = sender.representedObject as? UUID,
+              let context = mainWindowContexts.values.first(where: { $0.windowId == windowId }),
+              FleetCanvasPageCommand.post(.newPage, to: context.tabManager) else {
+            NSSound.beep()
+            return
+        }
+    }
+
     @objc func performNewWorkspaceContextMenuItem(_ sender: NSMenuItem) {
         guard let box = sender.representedObject as? NewWorkspaceContextMenuActionBox,
               let context = mainWindowContexts.values.first(where: { $0.windowId == box.windowId }),

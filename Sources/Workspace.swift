@@ -10146,6 +10146,15 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
         terminalPanel.hostedView.ensureFocus(for: id, surfaceId: preferredPanelId)
     }
 
+    /// A click on a panel of this workspace while another one is selected (a fleet-canvas
+    /// card): the panel becomes this workspace's focused one, and so does the window's
+    /// memory of where this workspace was left, which the selection that follows restores.
+    func focusPanelForPendingSelection(_ panelId: UUID) {
+        guard panels[panelId] != nil else { return }
+        focusPanel(panelId)
+        owningTabManager?.rememberFocusedSurface(tabId: id, surfaceId: panelId)
+    }
+
     func focusPanel(
         _ panelId: UUID,
         previousHostedView: GhosttySurfaceScrollView? = nil,

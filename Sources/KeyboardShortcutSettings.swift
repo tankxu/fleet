@@ -166,6 +166,11 @@ enum KeyboardShortcutSettings {
         case canvasDistributeHorizontally
         case canvasDistributeVertically
 
+        // Fleet board pages
+        case selectFleetPageByNumber
+        case newFleetPage
+        case toggleChief
+
         // File Explorer
         case toggleRightSidebar = "toggleFileExplorer"
         case fileExplorerOpenSelection
@@ -326,6 +331,9 @@ enum KeyboardShortcutSettings {
             case .canvasEqualizeHeights: return String(localized: "shortcut.canvasEqualizeHeights.label", defaultValue: "Canvas: Equalize Heights")
             case .canvasDistributeHorizontally: return String(localized: "shortcut.canvasDistributeHorizontally.label", defaultValue: "Canvas: Distribute Horizontally")
             case .canvasDistributeVertically: return String(localized: "shortcut.canvasDistributeVertically.label", defaultValue: "Canvas: Distribute Vertically")
+            case .selectFleetPageByNumber: return String(localized: "shortcut.selectFleetPageByNumber.label", defaultValue: "Select Page 1…9")
+            case .newFleetPage: return String(localized: "shortcut.newFleetPage.label", defaultValue: "New Page")
+            case .toggleChief: return String(localized: "shortcut.toggleChief.label", defaultValue: "Show or Hide Chief")
             case .toggleRightSidebar: return String(localized: "shortcut.toggleRightSidebar.label", defaultValue: "Toggle Right Sidebar")
             case .fileExplorerOpenSelection: return String(localized: "shortcut.fileExplorerOpenSelection.label", defaultValue: "File Explorer: Open Selection")
             case .fileExplorerOpenSelectionFinderAlias: return String(localized: "shortcut.fileExplorerOpenSelectionFinderAlias.label", defaultValue: "File Explorer: Open Selection (Finder Alias)")
@@ -563,7 +571,8 @@ enum KeyboardShortcutSettings {
             case .moveSurfaceToPaneDown:
                 return StoredShortcut(key: "↓", command: true, shift: true, option: true, control: false)
             case .selectSurfaceByNumber:
-                return StoredShortcut(key: "1", command: false, shift: false, option: false, control: true)
+                // Fleet: Ctrl+digit belongs to board pages.
+                return StoredShortcut(key: "1", command: true, shift: false, option: false, control: true)
             case .newSurface:
                 return StoredShortcut(key: "t", command: true, shift: false, option: false, control: false)
             case .toggleTerminalCopyMode:
@@ -583,6 +592,13 @@ enum KeyboardShortcutSettings {
                 return StoredShortcut(key: "k", command: true, shift: true, option: false, control: false)
             case .selectWorkspaceByNumber:
                 return StoredShortcut(key: "1", command: true, shift: false, option: false, control: false)
+            case .selectFleetPageByNumber:
+                // Ctrl+digit: off the board the event falls through to the terminal.
+                return StoredShortcut(key: "1", command: false, shift: false, option: false, control: true)
+            case .newFleetPage:
+                return StoredShortcut(key: "n", command: true, shift: false, option: false, control: true)
+            case .toggleChief:
+                return StoredShortcut(key: "c", command: true, shift: true, option: false, control: false)
             case .moveWorkspaceUp: return StoredShortcut(key: "[", command: true, shift: false, option: true, control: true)
             case .moveWorkspaceDown: return StoredShortcut(key: "]", command: true, shift: false, option: true, control: true)
             case .toggleRightSidebar:
@@ -770,7 +786,7 @@ enum KeyboardShortcutSettings {
                 )
             case .globalSearch:
                 return .accepted(shortcut)
-            case .selectSurfaceByNumber, .selectWorkspaceByNumber:
+            case .selectSurfaceByNumber, .selectWorkspaceByNumber, .selectFleetPageByNumber:
                 return resolvedNumberedDigitShortcut(shortcut)
             default:
                 return .accepted(shortcut)

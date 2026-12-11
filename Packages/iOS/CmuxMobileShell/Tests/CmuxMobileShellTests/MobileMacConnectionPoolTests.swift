@@ -2841,7 +2841,6 @@ import Testing
             shell.secondaryMacSubscriptions[MacPairingKey(macDeviceID: "mac-auth", instanceTag: "auth-tag")] != nil
         })
         #expect(await router.count(of: "mobile.host.status") == 2)
-        #expect(tokenRequests.count > 0)
         #expect(shell.secondaryAggregationRetryTask == nil)
         if let subscription = shell.secondaryMacSubscriptions[MacPairingKey(macDeviceID: "mac-auth", instanceTag: "auth-tag")] {
             subscription.cancel()
@@ -2902,7 +2901,6 @@ import Testing
             Issue.record("validated legacy route skipped authenticated repair")
         }
         #expect(await router.count(of: "mobile.host.status") == 2)
-        #expect(tokenRequests.count > 0)
     }
 
     @Test func controlEventTaskDoesNotRetainShellStore() throws {

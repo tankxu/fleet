@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Fleet needs no capabilities beyond the defaults: no Sign in with Apple
+	     (there are no accounts), no push (no Fleet push service yet), no
+	     time-sensitive notifications (requires push). Keeping this empty lets
+	     any Apple Developer team sign the app with automatic signing. -->
+</dict>
+</plist>

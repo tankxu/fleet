@@ -1,0 +1,5 @@
+// Copy to Fleet.local.xcconfig (gitignored) and fill in your Apple team.
+// Team ID: developer.apple.com → Account → Membership details.
+DEVELOPMENT_TEAM = XXXXXXXXXX
+// Optional: override the bundle id if com.tankxu.fleet.ios is taken in your team.
+// PRODUCT_BUNDLE_IDENTIFIER = com.tankxu.fleet.ios

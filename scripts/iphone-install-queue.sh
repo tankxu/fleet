@@ -44,7 +44,7 @@
 # iPhone auth gate when the app never reaches a signed-in + paired session). A
 # failed signed launch never falls back to a plain launch; the entry moves to
 # needs-auth/ with the error preserved, and the notification reports the TRUE
-# state (installed but SIGN-IN FAILED) with the exact retry command. As a
+# state (installed but PAIRING FAILED) with the exact retry command. As a
 # backstop against a launcher that lies with exit 0, the drain also requires a
 # FRESH readiness receipt (the durable proof mobile-dev-launch writes only
 # after the gate passes) before counting an entry as verified.
@@ -498,7 +498,7 @@ drain_entry() {
   # signed-in + paired mobile.rpc.ready event for this exact device). Any
   # pre-existing receipt was removed above, so existence means this launch.
   if [[ ! -f "$receipt" ]]; then
-    finish_needs_auth "launcher exited 0 but left no fresh readiness receipt ($receipt); treat as NOT signed in"
+    finish_needs_auth "launcher exited 0 but left no fresh readiness receipt ($receipt); treat as NOT paired"
     return $?
   fi
 
@@ -572,18 +572,18 @@ cmd_drain() {
   needs_auth_slugs="${needs_auth_slugs# }"
   if [[ -n "$installed_tags" ]]; then
     notify "iPhone install queue: installed $installed_tags" \
-      "Auto-installed on the iPhone and VERIFIED signed in + paired (auth gate PASS): $installed_tags"
+      "Auto-installed on the iPhone and VERIFIED paired + paired (auth gate PASS): $installed_tags"
   fi
   if [[ -n "$unverified_tags" ]]; then
     notify "iPhone install queue: installed $unverified_tags (auth NOT verified)" \
-      "Installed with a human-authorized auth opt-out; NOT verified signed in: $unverified_tags. Check with: scripts/verify-iphone-auth.sh --tag <tag>"
+      "Installed with a human-authorized auth opt-out; NOT verified paired: $unverified_tags. Check with: scripts/verify-iphone-auth.sh --tag <tag>"
   fi
   local na_slug na_tag na_device na_reason
   for na_slug in $needs_auth_slugs; do
     na_tag="$(meta_field "$NEEDS_AUTH_DIR/$na_slug/meta.json" tag 2>/dev/null || echo "$na_slug")"
     na_device="$(meta_field "$NEEDS_AUTH_DIR/$na_slug/meta.json" device_id 2>/dev/null || true)"
     na_reason="$(head -n1 "$NEEDS_AUTH_DIR/$na_slug/error.txt" 2>/dev/null || echo 'no reason recorded')"
-    notify "iPhone install queue: $na_tag installed but SIGN-IN FAILED" \
+    notify "iPhone install queue: $na_tag installed but PAIRING FAILED" \
       "$na_reason — the app on the phone is NOT signed in. Entry kept in needs-auth. Retry: scripts/mobile-dev-launch.sh --tag $na_tag --device${na_device:+ --device-id $na_device} --ensure-mac, or scripts/iphone-install-queue.sh retry --tag $na_tag && scripts/iphone-install-queue.sh drain"
   done
   if [[ "$had_failure" -eq 1 ]]; then

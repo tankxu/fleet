@@ -3,6 +3,8 @@
 enum MobilePrimaryTab: Hashable {
     case workspaces
     case notifications
+    /// Fleet's Chief chat on the connected Mac.
+    case chief
     case search
 }
 #endif

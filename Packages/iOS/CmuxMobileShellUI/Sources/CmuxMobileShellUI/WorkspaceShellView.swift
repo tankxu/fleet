@@ -152,7 +152,8 @@ private struct WorkspaceShellRenderPresentation {
 
 struct WorkspaceShellView: View {
     @Bindable var store: CMUXMobileShellStore
-    let signOut: @MainActor @Sendable () -> Void
+    /// nil in Fleet: the device has no account to sign out of.
+    let signOut: (@MainActor @Sendable () -> Void)?
     var isInitialConnectionLoading = false
     var initialConnectionTimedOut = false
     var retryInitialConnection: (() -> Void)?
@@ -170,7 +171,8 @@ struct WorkspaceShellView: View {
     @State var compactNavigationPath: [MobileWorkspacePreview.ID] = []
     @State var pendingCompactCreateNavigationWorkspaceIDs: Set<MobileWorkspacePreview.ID>?
     #if os(iOS)
-    @State private var selectedPrimaryTab: MobilePrimaryTab = .workspaces
+    /// Fleet opens on Chief, its first tab.
+    @State private var selectedPrimaryTab: MobilePrimaryTab = .chief
     @State private var notificationNavigationPath: [MobileWorkspacePreview.ID] = []
     @State private var notificationSearchNavigationPath: [MobileWorkspacePreview.ID] = []
     @State private var workspaceSearchNavigationPath: [MobileWorkspacePreview.ID] = []
@@ -254,7 +256,8 @@ struct WorkspaceShellView: View {
                 notificationUnreadCount: presentation.notificationUnreadCount,
                 taskComposerAction: usesCompactStack && !compactNavigationPath.isEmpty
                     ? nil
-                    : taskComposerAction
+                    : taskComposerAction,
+                chief: AnyView(ChiefChatView(store: store))
             ) {
                 workspaceTabContent(
                     canCreateWorkspaceForSelection: presentation.canCreateWorkspaceForSelection
@@ -924,7 +927,7 @@ struct WorkspaceShellView: View {
             if notificationNavigationPath.last != workspaceID {
                 notificationNavigationPath = [workspaceID]
             }
-        case .search:
+        case .chief, .search:
             break
         }
     }
@@ -989,6 +992,7 @@ struct WorkspaceShellView: View {
         switch tab {
         case .workspaces: .workspaces
         case .notifications: .notifications
+        case .chief: .chief
         case .search: .search
         }
     }

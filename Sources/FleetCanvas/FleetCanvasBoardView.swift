@@ -3,15 +3,18 @@ import CmuxAppKitSupportUI
 import SwiftUI
 
 /// The fleet canvas: every workspace in the window as a live card, arranged by a
-/// binary layout tree.
+/// layout tree per page, one page at a time.
 ///
-/// The board owns the tree, drag state, and persistence; cards receive immutable
-/// geometry plus closures, so nothing below the `ForEach` boundary holds the tab
-/// manager.
+/// The board owns the pages, drag state, and persistence; cards and the page bar
+/// receive immutable values plus closures, so nothing below the `ForEach`
+/// boundary holds the tab manager.
 struct FleetCanvasBoardView: View {
     @ObservedObject var tabManager: TabManager
     let appearance: WindowAppearanceSnapshot
 
+    @AppStorage(FleetCanvasPageStore.defaultsKey) private var storedPages = ""
+
+    /// The single tree stored before pages existed, read once to become page 1.
     @AppStorage(FleetCanvasLayoutTreeStore.defaultsKey) private var storedTree = ""
 
     /// Tree while a divider is being dragged or a drop is being applied. Kept out
@@ -36,6 +39,12 @@ struct FleetCanvasBoardView: View {
     /// card's terminal area where SwiftUI never sees them.
     @State private var bridgedIntent: FleetCanvasDropIntent?
 
+    @State private var pageSetCache = FleetCanvasPageSetDecodeCache()
+
+    /// Chief's unread badge beside the page bar. Narrow on purpose: it changes
+    /// only with the count, never with Chief's streaming text.
+    @ObservedObject private var chiefUnread = ChiefUnreadIndicator.shared
+
     private static let endThickness: CGFloat = 24
 
     /// Height of a card's own chrome: its header plus the pane's tab/action bar.
@@ -43,13 +52,47 @@ struct FleetCanvasBoardView: View {
     private static let cardChromeHeight: CGFloat = 96
 
     private static let boardPadding: CGFloat = 16
+    private static let pageBarBottomInset: CGFloat = 10
     private static let spacing: CGFloat = 16
 
     var body: some View {
+        let pageSet = resolvedPageSet(for: tabManager.tabs.map(\.id))
+        board(pageSet: pageSet)
+            // Floats over the cards in its own child window: the layout keeps
+            // every point it had before pages existed. A single page has
+            // nothing to page between, so the bar only appears with a second;
+            // Chief's unread badge brings the panel up on its own.
+            .background {
+                if pageSet.pages.count > 1 || chiefUnread.count > 0 {
+                    FleetCanvasFloatingPanel(bottomInset: Self.pageBarBottomInset) {
+                        bottomBar(pageSet: pageSet)
+                    }
+                }
+            }
+        .onChange(of: tabManager.selectedTabId) { _, selectedWorkspaceId in
+            revealPage(containing: selectedWorkspaceId)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .fleetCanvasPageCommand, object: tabManager)) { notification in
+            switch FleetCanvasPageCommand.command(from: notification) {
+            case .select(let number):
+                let pageSet = currentPageSet()
+                guard let index = FleetCanvasPageCommand.pageIndex(forNumber: number, pageCount: pageSet.pages.count) else { return }
+                showPage(pageSet.pages[index].id)
+            case .newPage:
+                addPage()
+            case .reveal(let workspaceId):
+                revealPage(containing: workspaceId)
+            case nil:
+                break
+            }
+        }
+    }
+
+    private func board(pageSet: FleetCanvasPageSet) -> some View {
         GeometryReader { proxy in
             let workspaces = tabManager.tabs
             let selectedWorkspaceId = tabManager.selectedTabId
-            let tree = resolvedTree(for: workspaces.map(\.id))
+            let tree = resolvedTree(in: pageSet)
             let canvas = CGRect(origin: .zero, size: proxy.size)
                 .insetBy(dx: Self.boardPadding, dy: Self.boardPadding)
             let solution = tree?.solve(in: canvas, spacing: Self.spacing) ?? .empty
@@ -69,7 +112,8 @@ struct FleetCanvasBoardView: View {
                             size: frame.rect.size,
                             dropEdge: groupEdge(in: intent, for: frame.workspaceId),
                             isInGroup: tree?.isInsideGroup(frame.workspaceId) ?? false,
-                            tree: tree
+                            pageCount: pageSet.pages.count,
+                            pageIndex: pageSet.selectedPageIndex
                         )
                         .frame(width: frame.rect.width, height: frame.rect.height)
                         .offset(x: frame.rect.minX, y: frame.rect.minY)
@@ -90,6 +134,10 @@ struct FleetCanvasBoardView: View {
                     )
                     .frame(width: divider.rect.width, height: divider.rect.height)
                     .offset(x: divider.rect.minX, y: divider.rect.minY)
+                }
+                if tree == nil {
+                    emptyPage
+                        .frame(width: proxy.size.width, height: proxy.size.height)
                 }
                 // Insertion line for the resolved intent: a gap between members, or
                 // one end of the board.
@@ -263,7 +311,8 @@ struct FleetCanvasBoardView: View {
         size: CGSize,
         dropEdge: FleetCanvasLayoutEdge?,
         isInGroup: Bool,
-        tree: FleetCanvasLayoutNode?
+        pageCount: Int,
+        pageIndex: Int
     ) -> some View {
         let workspaceId = workspace.id
         return FleetWorkspaceCard(
@@ -275,6 +324,8 @@ struct FleetCanvasBoardView: View {
             isMultiSelected: multiSelection.contains(workspaceId),
             isInGroup: isInGroup,
             multiSelectionCount: multiSelection.count,
+            pageCount: pageCount,
+            pageIndex: pageIndex,
             onSelect: { [weak workspace] in
                 guard let workspace else { return }
                 // A plain click is focus, so it also ends any grouping selection —
@@ -291,10 +342,10 @@ struct FleetCanvasBoardView: View {
                 }
             },
             onGroupSelection: { axis in
-                groupMultiSelection(axis: axis, tree: tree)
+                groupMultiSelection(axis: axis, tree: currentTree())
             },
             onExitGroup: {
-                guard let tree else { return }
+                guard let tree = currentTree() else { return }
                 let updated = tree.liftingOutOfGroup(workspaceId)
                 guard updated != tree else { return }
                 store(updated)
@@ -310,8 +361,18 @@ struct FleetCanvasBoardView: View {
                 // Same path as the sidebar close button and the close shortcut, so a
                 // pinned workspace still asks and a running process still warns.
                 tabManager.closeWorkspaceWithConfirmation(workspace)
+            },
+            onMoveToPage: { pageIndex in
+                let pageSet = currentPageSet()
+                if let pageIndex {
+                    guard pageSet.pages.indices.contains(pageIndex) else { return }
+                    moveWorkspace(workspaceId, in: pageSet, to: pageSet.moving(workspaceId, toPage: pageSet.pages[pageIndex].id))
+                } else {
+                    moveWorkspace(workspaceId, in: pageSet, to: pageSet.movingToNewPage(workspaceId))
+                }
             }
         )
+        .equatable()
     }
 
     private func groupMultiSelection(axis: FleetCanvasSplitAxis, tree: FleetCanvasLayoutNode?) {
@@ -322,14 +383,141 @@ struct FleetCanvasBoardView: View {
         store(updated)
     }
 
-    /// The tree in effect: a live edit, else what was stored, else a generated
-    /// layout — always reconciled against the window's current workspaces, since
-    /// the tree outlives the workspaces it describes.
-    private func resolvedTree(for workspaceIds: [UUID]) -> FleetCanvasLayoutNode? {
-        let base = liveTree
-            ?? FleetCanvasLayoutTreeStore.tree(in: storedTree)
-            ?? FleetCanvasLayoutNode.balanced(workspaceIds: workspaceIds)
-        return base?.reconciled(with: workspaceIds)
+    /// The pages in effect: what was stored (or the pre-pages tree as page 1),
+    /// always reconciled against the window's current workspaces, since the pages
+    /// outlive the workspaces they describe. With nothing stored, every
+    /// workspace lands on one generated page.
+    private func resolvedPageSet(for workspaceIds: [UUID]) -> FleetCanvasPageSet {
+        let stored = pageSetCache.pageSet(in: storedPages, legacyTree: storedTree)
+            ?? .singlePage(nil)
+        return stored.reconciled(with: workspaceIds)
+    }
+
+    /// The selected page's tree: a live edit when a divider is being dragged,
+    /// else the stored one.
+    private func resolvedTree(in pageSet: FleetCanvasPageSet) -> FleetCanvasLayoutNode? {
+        let pageWorkspaceIds = pageSet.selectedPage.tree?.workspaceIds ?? []
+        return liveTree?.reconciled(with: pageWorkspaceIds) ?? pageSet.selectedPage.tree
+    }
+
+    /// The pages as of now, for closures. An equal card keeps the closures it was
+    /// first given, so pages captured when they were built could be stale.
+    private func currentPageSet() -> FleetCanvasPageSet {
+        resolvedPageSet(for: tabManager.tabs.map(\.id))
+    }
+
+    /// The selected page's tree as of now, for card closures.
+    private func currentTree() -> FleetCanvasLayoutNode? {
+        resolvedTree(in: currentPageSet())
+    }
+
+    /// A page with no cards yet. Without this an empty page is a blank board
+    /// that reads as broken rather than as a place to put work.
+    private var emptyPage: some View {
+        VStack(spacing: 10) {
+            Text(String(localized: "fleetCanvas.pages.emptyTitle", defaultValue: "This page is empty"))
+                .cmuxFont(size: 13, weight: .medium)
+                .foregroundStyle(.secondary)
+            Button(String(localized: "fleetCanvas.pages.newWorkspace", defaultValue: "New Workspace")) {
+                // Same path as the New Workspace shortcut; the workspace joins the
+                // selected page because new workspaces always do.
+                tabManager.addWorkspace()
+            }
+            .controlSize(.regular)
+        }
+        .environment(\.colorScheme, appearance.chromeColorScheme)
+    }
+
+    /// The page bar, centered, with Chief's unread badge to its right. An
+    /// invisible copy of the badge on the left keeps the page bar exactly where
+    /// it sits without one; with a single page the badge is centered alone.
+    @ViewBuilder
+    private func bottomBar(pageSet: FleetCanvasPageSet) -> some View {
+        let badge = chiefUnread.count > 0 ? chiefBadge : nil
+        HStack(spacing: 8) {
+            if pageSet.pages.count > 1 {
+                if let badge {
+                    badge.hidden().accessibilityHidden(true)
+                }
+                pageBar(pageSet: pageSet)
+            }
+            if let badge { badge }
+        }
+    }
+
+    private var chiefBadge: FleetChiefUnreadBadge {
+        FleetChiefUnreadBadge(
+            count: chiefUnread.count,
+            preview: chiefUnread.preview,
+            colorScheme: appearance.chromeColorScheme,
+            onOpen: { ChiefPanelController.shared.show(activate: true) }
+        )
+    }
+
+    private func pageBar(pageSet: FleetCanvasPageSet) -> some View {
+        FleetCanvasPageBar(
+            items: pageSet.pages.enumerated().map { index, page in
+                FleetCanvasPageBarItem(id: page.id, number: index + 1)
+            },
+            selectedPageId: pageSet.selectedPageId,
+            colorScheme: appearance.chromeColorScheme,
+            onSelect: { pageId in showPage(pageId) },
+            onAdd: { addPage() },
+            onRemove: { pageId in
+                let updated = currentPageSet().removingPage(pageId)
+                store(updated)
+                focusVisibleWorkspace(in: updated)
+            },
+            onDropWorkspace: { workspaceId, pageId in
+                endWorkspaceDragRegistration()
+                let pageSet = currentPageSet()
+                moveWorkspace(workspaceId, in: pageSet, to: pageSet.moving(workspaceId, toPage: pageId))
+            }
+        )
+    }
+
+    /// Commits a card's move to another page. Shared by the page bar's drop
+    /// target and the card's Move to Page menu so both behave the same.
+    private func moveWorkspace(_ workspaceId: UUID, in pageSet: FleetCanvasPageSet, to updated: FleetCanvasPageSet) {
+        guard updated != pageSet else { return }
+        multiSelection.remove(workspaceId)
+        store(updated)
+        focusVisibleWorkspace(in: updated)
+    }
+
+    private func addPage() {
+        multiSelection.removeAll()
+        store(currentPageSet().addingPage())
+    }
+
+    private func showPage(_ pageId: UUID) {
+        let pageSet = currentPageSet()
+        guard pageSet.selectedPageId != pageId else { return }
+        let updated = pageSet.selectingPage(pageId)
+        multiSelection.removeAll()
+        store(updated)
+        focusVisibleWorkspace(in: updated)
+    }
+
+    /// Moves keyboard focus onto the selected page when the focused workspace is
+    /// not on it, so typing never goes to a terminal the board is not showing.
+    private func focusVisibleWorkspace(in pageSet: FleetCanvasPageSet) {
+        let visible = pageSet.selectedPage.tree?.workspaceIds ?? []
+        guard let selected = tabManager.selectedTabId, !visible.contains(selected),
+              let first = visible.first,
+              let workspace = tabManager.tabs.first(where: { $0.id == first }) else { return }
+        tabManager.selectWorkspace(workspace)
+    }
+
+    /// Brings the page holding a newly focused workspace into view, so the
+    /// sidebar, `Next Workspace`, and the numbered shortcuts can reach any page.
+    private func revealPage(containing workspaceId: UUID?) {
+        guard let workspaceId else { return }
+        let pageSet = currentPageSet()
+        let updated = pageSet.selectingPage(containing: workspaceId)
+        guard updated != pageSet else { return }
+        multiSelection.removeAll()
+        store(updated)
     }
 
     /// The dragged workspace, read from the drag pasteboard rather than from view
@@ -375,15 +563,19 @@ struct FleetCanvasBoardView: View {
     }
 
     private func store(_ tree: FleetCanvasLayoutNode) {
+        store(currentPageSet().replacingSelectedTree(tree))
+    }
+
+    private func store(_ pageSet: FleetCanvasPageSet) {
         liveTree = nil
-        storedTree = FleetCanvasLayoutTreeStore.encode(tree)
-        syncWorkspaceOrder(to: tree)
+        storedPages = FleetCanvasPageStore.encode(pageSet)
+        syncWorkspaceOrder(to: pageSet.workspaceOrder)
     }
 
     /// Pushes the board's visual order back into the workspace list.
     ///
     /// Without this the board grows a second, private ordering: the canvas reads
-    /// left-to-right off the layout tree while `Next Workspace`, the numbered
+    /// page by page, left-to-right off each layout tree, while `Next Workspace`, the numbered
     /// selection shortcuts, and the sidebar all cycle through `tabManager.tabs`.
     /// Rearranging cards then makes "next" jump to whatever is visually left,
     /// because the two orders have drifted apart. One order, owned by the tab
@@ -392,8 +584,7 @@ struct FleetCanvasBoardView: View {
     /// The reorder goes through the shared batch API so pinned-workspace and group
     /// placement rules still apply; a rejected plan simply leaves the list as it
     /// was rather than forcing an illegal order.
-    private func syncWorkspaceOrder(to tree: FleetCanvasLayoutNode) {
-        let layoutOrder = tree.workspaceIds
+    private func syncWorkspaceOrder(to layoutOrder: [UUID]) {
         guard layoutOrder != tabManager.tabs.map(\.id) else { return }
         _ = tabManager.reorderWorkspaces(orderedWorkspaceIds: layoutOrder)
     }

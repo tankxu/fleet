@@ -43,10 +43,10 @@ struct cmuxApp: App {
             discoveryCompatibilityPolicy: buildCompatibilityPolicy,
             diagnosticLog: diagnosticLog
         )
-        let connectivityInvalidationServiceURL = PresenceClient
-            .resolvedServiceBaseURL(
-                isDevelopmentAuthChannel: auth.authEnvironment == .development
-            )
+        // Fleet runs no Iroh relay or trust broker: the phone reaches the Mac
+        // only over LAN and Tailscale, so Iroh never starts or logs.
+        iroh.disable()
+        let connectivityInvalidationServiceURL = PresenceClient.resolvedServiceBaseURL()
         let connectivityInvalidationBaseURL = connectivityInvalidationServiceURL
             .flatMap { URL(string: $0) }
         if connectivityInvalidationBaseURL == nil {
@@ -72,10 +72,21 @@ struct cmuxApp: App {
         let fallbackRegistrations = supportedKinds.map { kind in
             CmxRouteTransportFactoryRegistration(kind: kind, factory: networkFactory)
         }
+        // LAN and WireGuard routes run over Fleet's encrypted local channel,
+        // keyed by the same Keychain pairing the RPC layer signs with.
+        #if DEBUG && targetEnvironment(simulator)
+        // Unsigned Simulator dev builds cannot write the Keychain.
+        let devicePairingCredentials = SimulatorDevicePairingCredentialStore()
+        #else
+        let devicePairingCredentials = KeychainDevicePairingCredentialStore()
+        #endif
+        let localChannelFactory = CmxLocalChannelByteTransportFactory { macDeviceID in
+            await devicePairingCredentials.credential(forMacDeviceID: macDeviceID)
+        }
         let registrations = [
             CmxRouteTransportFactoryRegistration(
-                kind: .iroh,
-                factory: iroh.transportFactory
+                kind: .lan,
+                factory: localChannelFactory
             ),
         ] + fallbackRegistrations
         let transportFactory: CmxRouteTransportFactory
@@ -90,6 +101,7 @@ struct cmuxApp: App {
             stackAccessTokenProvider: CMUXMobileRuntime.stackAccessTokenProvider(from: auth.coordinator),
             stackAccessTokenForStatusProvider: CMUXMobileRuntime.stackAccessTokenForStatusProvider(from: auth.coordinator),
             stackAccessTokenForceRefresher: CMUXMobileRuntime.stackAccessTokenForceRefresher(from: auth.coordinator),
+            devicePairingCredentials: devicePairingCredentials,
             independentEventByteStreamProvider: { request in
                 try await iroh.serverEventByteStream(for: request)
             },
@@ -154,7 +166,7 @@ struct cmuxApp: App {
             mobileRootScene
             #endif
         }
-        .environment(\.irohSettingsController, Self.root.iroh)
+        // No Networking (Iroh relay) settings page: Fleet runs no Iroh.
         .environment(
             \.dogfoodAttachPreparation,
             DogfoodAttachPreparation {

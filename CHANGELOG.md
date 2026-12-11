@@ -2,6 +2,23 @@
 
 All notable changes to cmux are documented here.
 
+## [0.1.3] - 2026-12-11
+
+### Added
+- Chief: a floating window that starts, resumes and watches agents across every workspace, with an unread badge, choice buttons in replies, file and image attachments, a task list per request, and a Tasks view; it can be pinned in front of everything.
+- Fleet Canvas pages: Ctrl+1…9 switches pages (surfaces move to Ctrl+Cmd+1…9), New Page in the + menu, and Move to Page in the card menu.
+- Terminal: hover an image path to preview it, Cmd-click paths wrapped across rows, and "Run" selected text in a new split.
+- Devices: pair an iPhone with a QR code and reach it over the local network or Tailscale; Xcode reaches a paired iPhone on another network over Tailscale; on-device speech-to-text for paired devices.
+- The Fleet iPhone app talks to Chief on the paired Mac (Chief is its first tab) and opens Claude Code sessions in a chat view.
+
+### Changed
+- Fleet has no accounts: no sign-in, and it never talks to cmux's servers. The phone reaches the Mac only over the local network or Tailscale, authorized by device pairing.
+
+### Fixed
+- A click in an inactive card focuses the pane that was clicked, and showing a workspace switches to its page.
+- Open in Default Browser stays visible in narrow browser panes.
+- Cards that did not change are no longer re-rendered.
+
 ## [0.1.2] - 2026-10-06
 
 ### Changed

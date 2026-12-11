@@ -151,6 +151,11 @@ extension MobileShellComposite {
     nonisolated static func hasUsableTailscaleAuthorization(
         in macs: [MobilePairedMac]
     ) -> Bool {
+        // A local-network route is keyed by this device's own pairing, so a
+        // saved one is usable without any Tailscale grant.
+        if macs.contains(where: { $0.routes.contains { $0.kind == .lan } }) {
+            return true
+        }
         var authorizedEndpoints: Set<MobileTailscaleAuthorizationEndpoint> = []
         for mac in macs {
             for route in mac.legacyTailscaleRoutes ?? [] {
@@ -232,8 +237,9 @@ extension MobileShellComposite {
     ///
     /// `tailscaleRequirement` represents the user's explicit Tailscale-only
     /// connection method. Only stored Tailscale routes carrying a device-local
-    /// grant remain; Iroh is not retained as a fallback, and a method change
-    /// alone grants nothing.
+    /// grant, and local-network routes sealed by the device pairing, remain;
+    /// Iroh is not retained as a fallback, and a method change alone grants
+    /// nothing.
     static func storedReconnectRoutes(
         _ routes: [CmxAttachRoute],
         supportedKinds: [CmxAttachTransportKind],
@@ -252,12 +258,22 @@ extension MobileShellComposite {
         }
         let irohRoutes = ordered.filter { $0.kind == .iroh }
         if let tailscaleRequirement {
+            // A stored Tailscale route without a grant is still dialable
+            // sealed with this device's pairing. Without this, a Mac paired
+            // from the Camera app (no grant) was unreachable away from home.
+            if supportedKinds.isEmpty || supportedKinds.contains(.lan) {
+                ordered = CmxSealedRoutes.addingSealedTwins(to: ordered)
+                    .sorted(by: Self.routeSortsBefore)
+            }
             let authorizedTailscale = ordered.filter { route in
-                legacyTailscaleAuthorizationEvidence(
-                    for: route,
-                    macDeviceID: tailscaleRequirement.macDeviceID,
-                    persistedRoutes: tailscaleRequirement.grantRoutes
-                ) != nil
+                // Local-network routes authorize themselves through the
+                // encrypted channel's pairing handshake.
+                route.kind == .lan
+                    || legacyTailscaleAuthorizationEvidence(
+                        for: route,
+                        macDeviceID: tailscaleRequirement.macDeviceID,
+                        persistedRoutes: tailscaleRequirement.grantRoutes
+                    ) != nil
             }
             return authorizedTailscale
         }

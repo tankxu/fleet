@@ -13,7 +13,7 @@ import Testing
 struct MobilePairingConnectionTransitionTests {
     private func makeReady() -> MobilePairingModel.Ready {
         MobilePairingModel.Ready(
-            attachURL: "cmux-ios://attach?v=2&r=100.64.0.1:7777",
+            attachURL: "fleet-ios://attach?v=2&r=100.64.0.1:7777",
             tailscaleLines: ["100.64.0.1:7777"],
             manualEntry: CmxManualPairingEntry(host: "100.64.0.1", port: 7777)
         )
@@ -137,6 +137,47 @@ struct MobilePairingConnectionTransitionTests {
             endpoint: .hostPort(host: "127.0.0.1", port: 7777)
         )
         #expect(MobilePairingModel.PairingRoutePlan.make(routes: [loopback]) == nil)
+    }
+
+    @Test("A Mac without Tailscale still pairs LAN and WireGuard devices")
+    func localNetworkEndpointsAloneProduceAPlan() throws {
+        #expect(MobilePairingModel.PairingRoutePlan.make(
+            routes: [],
+            hasLocalNetworkEndpoints: true
+        ) != nil)
+        #expect(MobilePairingModel.PairingRoutePlan.make(
+            routes: [],
+            hasLocalNetworkEndpoints: false
+        ) == nil)
+    }
+
+    @Test("Only RFC 1918 addresses count as local-network endpoints")
+    func privateIPv4Classification() {
+        for host in ["10.0.0.2", "172.16.0.1", "172.31.255.254", "192.168.1.20"] {
+            #expect(MobileLocalNetworkAddresses.isPrivateIPv4(host), "\(host)")
+        }
+        for host in ["100.64.0.5", "172.32.0.1", "8.8.8.8", "127.0.0.1", "192.169.0.1", "fd00::1", "10.0.0"] {
+            #expect(!MobileLocalNetworkAddresses.isPrivateIPv4(host), "\(host)")
+        }
+    }
+
+    @Test("The Bonjour name is advertised only when it is a plain DNS label")
+    func bonjourHostName() {
+        #expect(MobileLocalNetworkAddresses.bonjourHost(localHostName: "MBP") == "MBP.local")
+        #expect(MobileLocalNetworkAddresses.bonjourHost(localHostName: "Tanks-MacBook-Pro") == "Tanks-MacBook-Pro.local")
+        for name in ["", "  ", "Tank's Mac", "mac.local", "名字", String(repeating: "a", count: 64)] {
+            #expect(MobileLocalNetworkAddresses.bonjourHost(localHostName: name) == nil, "\(name)")
+        }
+    }
+
+    @Test("Virtual machine bridges are not advertised as local-network endpoints")
+    func virtualMachineInterfacesAreSkipped() {
+        for name in ["bridge100", "bridge101", "vmnet1", "vmnet8", "vnic0"] {
+            #expect(MobileLocalNetworkAddresses.isVirtualMachineInterface(name), "\(name)")
+        }
+        for name in ["en0", "en1", "bridge0", "utun4", "bridge"] {
+            #expect(!MobileLocalNetworkAddresses.isVirtualMachineInterface(name), "\(name)")
+        }
     }
 
     private func irohRoute() throws -> CmxAttachRoute {

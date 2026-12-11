@@ -238,6 +238,7 @@ private enum ArtifactConsumerSentinel: Error {
 }
 
 private struct ArtifactAdapterRuntime: MobileSyncRuntime {
+    var devicePairingCredentials: any CmxDevicePairingCredentialStoring { CmxFixedDevicePairingCredentials() }
     let transportFactory: any CmxByteTransportFactory
     let artifactLaneProvider: MobileArtifactLaneProvider?
     let stackAccessTokenProvider: @Sendable () async throws -> String = { "test-token" }

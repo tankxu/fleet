@@ -253,7 +253,7 @@ final class TerminalOutputCollector {
     let store = CMUXMobileShellStore.preview()
 
     store.signIn()
-    store.pairingCode = "cmux-ios://attach?v=1&payload=invalid"
+    store.pairingCode = "fleet-ios://attach?v=1&payload=invalid"
     store.connectPreviewHost()
     await Task.yield()
 
@@ -275,7 +275,7 @@ final class TerminalOutputCollector {
       "transport": "debug_loopback"
     }
     """
-    let url = try #require(URL(string: "cmux-ios://pair?v=1&payload=\(base64URLEncode(Data(json.utf8)))"))
+    let url = try #require(URL(string: "fleet-ios://pair?v=1&payload=\(base64URLEncode(Data(json.utf8)))"))
     let store = CMUXMobileShellStore.preview()
 
     store.signIn()
@@ -416,7 +416,7 @@ final class TerminalOutputCollector {
     #expect(store.activeTicket?.macDeviceID == "active-mac")
 
     let warningResult = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&pc=2&av=0.65.0&ab=9&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&pc=2&av=0.65.0&ab=9&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
 
     #expect(warningResult == .needsUserApproval)
@@ -475,7 +475,7 @@ final class TerminalOutputCollector {
     await router.waitForFirstWorkspaceListRequest()
 
     let warningResult = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&pc=2&av=0.65.0&ab=9&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&pc=2&av=0.65.0&ab=9&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
     await router.releaseFirstWorkspaceListResponse()
     let slowResult = await slowTask.value
@@ -1485,7 +1485,7 @@ final class TerminalOutputCollector {
         ticket,
         routeDisclosureMode: .legacyPrivateNetworkCompatibility
     )
-    let url = "cmux-ios://attach?v=\(ticket.version)&payload=\(base64URLEncode(payload))"
+    let url = "fleet-ios://attach?v=\(ticket.version)&payload=\(base64URLEncode(payload))"
     let responses = ScriptedTransportResponses([
         try rpcWorkspaceListFrame(workspaceID: "qr-workspace", title: "QR Workspace"),
     ])
@@ -1534,7 +1534,7 @@ final class TerminalOutputCollector {
     )
 
     store.signIn()
-    await store.connectPairingURL("cmux-ios://attach?v=2&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)")
+    await store.connectPairingURL("fleet-ios://attach?v=2&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)")
 
     #expect(store.connectionState == .disconnected)
     #expect(store.activeTicket == nil)
@@ -1565,7 +1565,7 @@ final class TerminalOutputCollector {
 
     store.signIn()
     let result = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&ub=mac-user&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&ub=mac-user&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
 
     #expect(result == .failed)
@@ -1598,7 +1598,7 @@ final class TerminalOutputCollector {
 
     store.signIn()
     let result = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&ub=mac-user&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&ub=mac-user&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
 
     #expect(result == .failed)
@@ -1645,7 +1645,7 @@ final class TerminalOutputCollector {
 
     store.signIn()
     let result = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&ub=phone-user&pc=2&av=0.65.0&ab=9&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&ub=phone-user&pc=2&av=0.65.0&ab=9&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
 
     #expect(result == .needsUserApproval)
@@ -1696,7 +1696,7 @@ final class TerminalOutputCollector {
 
     store.signIn()
     let result = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&ub=phone-user&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&ub=phone-user&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
 
     #expect(result == .needsUserApproval)
@@ -1741,7 +1741,7 @@ final class TerminalOutputCollector {
 
     store.signIn()
     let result = await store.connectPairingURLResult(
-        "cmux-ios://attach?v=2&ub=phone-user&pc=1&av=0.65.0&ab=95&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
+        "fleet-ios://attach?v=2&ub=phone-user&pc=1&av=0.65.0&ab=95&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)"
     )
 
     #expect(result == .failed)
@@ -1776,7 +1776,7 @@ final class TerminalOutputCollector {
     )
 
     store.signIn()
-    await store.connectPairingURL("cmux-ios://attach?v=2&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)")
+    await store.connectPairingURL("fleet-ios://attach?v=2&pc=1&r=100.71.210.41:\(CmxMobileDefaults.defaultHostPort)")
 
     #expect(store.connectionState == .disconnected)
     #expect(store.activeTicket == nil)
@@ -1794,7 +1794,7 @@ final class TerminalOutputCollector {
     let store = CMUXMobileShellStore.preview()
 
     store.signIn()
-    let result = await store.connectPairingURLResult("cmux-ios://attach?v=2&r=127.0.0.1:\(CmxMobileDefaults.defaultHostPort)")
+    let result = await store.connectPairingURLResult("fleet-ios://attach?v=2&r=127.0.0.1:\(CmxMobileDefaults.defaultHostPort)")
 
     #expect(result == .failed)
     #expect(store.connectionState == .disconnected)
@@ -2739,7 +2739,7 @@ private func attachURL(for ticket: CmxAttachTicket) throws -> URL {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .iso8601
     let payload = base64URLEncode(try encoder.encode(ticket.withCurrentMacPairingCompatibilityVersionForTest()))
-    return try #require(URL(string: "cmux-ios://attach?v=\(ticket.version)&payload=\(payload)"))
+    return try #require(URL(string: "fleet-ios://attach?v=\(ticket.version)&payload=\(payload)"))
 }
 
 private extension CmxAttachTicket {

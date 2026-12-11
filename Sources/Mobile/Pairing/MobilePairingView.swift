@@ -4,16 +4,13 @@ import CMUXMobileCore
 import CmuxAuthRuntime
 import SwiftUI
 
-/// The macOS Tailscale QR flow for pairing an iPhone with this Mac.
+/// The macOS QR flow for pairing a device with this Mac.
 ///
-/// Automatic Iroh discovery needs no QR. This window walks the user through
-/// same-account authorization and shows the Tailscale code used when the
-/// iPhone's connection method is explicitly set to Tailscale.
+/// Each displayed code carries a one-time offer that enrolls exactly one
+/// device; no account is involved. The window also lists paired devices so
+/// any of them can be unpaired.
 struct MobilePairingView: View {
-    @State private var model = MobilePairingModel()
-    @State private var signInModel = AccountSignInModel(
-        flow: AppDelegate.shared?.auth?.accountFlow
-    )
+    @State var model = MobilePairingModel()
     /// The manual-entry value that was just copied (the host or the port
     /// string), so only the matching button shows the brief "Copied" flash.
     /// The two values can never collide: one is a host, the other a port.
@@ -24,14 +21,9 @@ struct MobilePairingView: View {
     /// can grow to reveal it while retaining scrolling on shorter displays.
     private let onContentHeightChange: (CGFloat) -> Void
 
-    /// The shared auth coordinator, observed so the view re-runs `refresh()`
-    /// when sign-in completes or settles. Captured once; stable post-startup.
-    private let coordinator: AuthCoordinator? = AppDelegate.shared?.auth?.coordinator
-    private let accountFlow: HostAccountFlow? = AppDelegate.shared?.auth?.accountFlow
-
     private static let tailscaleDownloadURL = URL(string: "https://tailscale.com/download")!
     /// Where a Mac user goes to get cmux for iPhone while the beta is invite-only.
-    static let iphoneAppURL = URL(string: "https://github.com/manaflow-ai/cmux#founders-edition")!
+    static let iphoneAppURL = URL(string: "https://github.com/tankxu/fleet")!
 
     init(onContentHeightChange: @escaping (CGFloat) -> Void = { _ in }) {
         self.onContentHeightChange = onContentHeightChange
@@ -44,6 +36,8 @@ struct MobilePairingView: View {
                 requirements
                 Divider()
                 content
+                Divider()
+                MobilePairedDevicesSection()
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,23 +58,15 @@ struct MobilePairingView: View {
         }
         .task { await model.refresh() }
         .onDisappear { model.stopObserving() }
-        .onChange(of: coordinator?.isAuthenticated ?? false) { _, _ in
-            Task { await model.refresh() }
-        }
-        .onChange(of: accountFlow?.isPresentingSignIn ?? false) { _, signingIn in
-            // When the browser flow settles (success or cancel), re-evaluate so a
-            // cancelled sign-in returns to the signed-out state instead of spinning.
-            if !signingIn { Task { await model.refresh() } }
-        }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(String(localized: "mobile.pairing.window.heading", defaultValue: "Pair your iPhone with Tailscale"))
+            Text(String(localized: "mobile.pairing.window.heading", defaultValue: "Pair a Device"))
                 .cmuxFont(.title2, weight: .semibold)
             Text(String(
                 localized: "mobile.pairing.window.subheading",
-                defaultValue: "iPhones on your fleet account connect automatically. Use this code only for Tailscale."
+                defaultValue: "Each code pairs one device and expires after 10 minutes. No account is needed."
             ))
                 .cmuxFont(.callout)
                 .foregroundStyle(.secondary)
@@ -92,18 +78,7 @@ struct MobilePairingView: View {
 
     private var requirements: some View {
         VStack(alignment: .leading, spacing: 12) {
-            signInRow
             tailscaleRow
-        }
-    }
-
-    private var signInRow: some View {
-        requirementRow(
-            title: String(localized: "mobile.pairing.req.signIn.title", defaultValue: "Signed in to Fleet"),
-            subtitle: model.signedInEmail
-                ?? String(localized: "mobile.pairing.req.signIn.subtitle", defaultValue: "Sign in to authorize this Mac for pairing.")
-        ) {
-            EmptyView()
         }
     }
 
@@ -193,7 +168,8 @@ struct MobilePairingView: View {
         case .loading:
             loadingContent
         case .signedOut:
-            AccountSignInView(model: signInModel, automaticallyStartsSignIn: false)
+            // Unreachable: Fleet pairing does not depend on an account.
+            loadingContent
         case .preparing:
             centered {
                 ProgressView().controlSize(.small)
@@ -240,16 +216,11 @@ struct MobilePairingView: View {
         .frame(maxWidth: .infinity, minHeight: 200)
     }
 
-    @ViewBuilder
     private var loadingContent: some View {
-        if accountFlow?.isPresentingSignIn == true {
-            AccountSignInView(model: signInModel, automaticallyStartsSignIn: false)
-        } else {
-            centered {
-                ProgressView().controlSize(.small)
-                Text(String(localized: "mobile.pairing.checking", defaultValue: "Checking…"))
-                    .foregroundStyle(.secondary)
-            }
+        centered {
+            ProgressView().controlSize(.small)
+            Text(String(localized: "mobile.pairing.checking", defaultValue: "Checking…"))
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -299,7 +270,7 @@ struct MobilePairingView: View {
             Text(String(
                 localized: "mobile.pairing.codeMode.tailscaleDetail",
                 defaultValue: """
-                Tailscale pairing code. Keep Tailscale connected on both devices. \
+                One-time pairing code. Keep Tailscale connected on both devices. \
                 Both devices must be connected to the same Tailscale network.
                 """
             ))
@@ -312,6 +283,12 @@ struct MobilePairingView: View {
         steps
 
         HStack {
+            // For devices without a camera (embedded clients): paste the
+            // link into the device's setup. It is the same one-time code.
+            copyButton(
+                label: String(localized: "mobile.pairing.copyLink", defaultValue: "Copy Pairing Link"),
+                value: ready.attachURL
+            )
             Spacer()
             Button(String(localized: "mobile.pairing.refresh", defaultValue: "Refresh Code")) {
                 Task { await model.refresh() }

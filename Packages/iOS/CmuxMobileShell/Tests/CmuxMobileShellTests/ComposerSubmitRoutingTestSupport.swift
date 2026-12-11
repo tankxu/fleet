@@ -14,6 +14,7 @@ import Testing
 // MARK: - Runtime double
 
 struct RoutingTestRuntime: MobileSyncRuntime {
+    var devicePairingCredentials: any CmxDevicePairingCredentialStoring { CmxFixedDevicePairingCredentials() }
     var transportFactory: any CmxByteTransportFactory
     var terminalLaneProvider: MobileTerminalLaneProvider? = nil
     var stackAccessTokenProvider: @Sendable () async throws -> String = { "test-stack-token" }

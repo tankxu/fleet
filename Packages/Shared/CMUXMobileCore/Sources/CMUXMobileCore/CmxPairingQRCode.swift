@@ -2,8 +2,19 @@ import Foundation
 
 /// The minimal pairing-QR grammars for Iroh identity and Tailscale routes.
 ///
+/// Fleet pairing codes use v4, which adds a one-time device-pairing offer
+/// (see ``CmxPairingEnrollmentOffer``) to the v2 route grammar and drops the
+/// Stack user id:
+/// `fleet-ios://attach?v=4&c=<code-id>&k=<key>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=...][&l=<host>:<port>...]`.
+/// `r` items are Tailscale routes Fleet for iPhone dials; `l` items are
+/// local-network (LAN, WireGuard) addresses for third-party clients. A code
+/// may carry only `l` items when the Mac has no Tailscale.
+/// Unlike v2 and v3, a v4 code IS a credential: it enrolls one device, once,
+/// within a few minutes of being shown. Everything below about "no auth
+/// token" and "no expiry" describes the older grammars.
+///
 /// Retained Iroh codes carry only the stable EndpointID:
-/// `cmux-ios://attach?v=3&i=<endpoint-id>`.
+/// `fleet-ios://attach?v=3&i=<endpoint-id>`.
 ///
 /// The EndpointID is the only value the phone needs before dialing. The
 /// signed-in trust broker verifies same-account ownership while minting the
@@ -14,7 +25,7 @@ import Foundation
 ///
 /// Tailscale compatibility codes keep the v2 grammar so already-released
 /// clients can still scan them:
-/// `cmux-ios://attach?v=2&ub=<stack-user-id>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=<host>:<port>...]`.
+/// `fleet-ios://attach?v=2&ub=<stack-user-id>&pc=<compat>&av=<version>&ab=<build>&r=<host>:<port>[&r=<host>:<port>...]`.
 ///
 /// Both grammars share these properties:
 /// - **No auth token.** The owner's Stack access token is the host's sole
@@ -53,10 +64,11 @@ public struct CmxPairingQRCode: Sendable {
     /// Distinct from ``CmxAttachTicket/currentVersion`` (the ticket structure
     /// version): v1 URLs carry base64 JSON, v2 carries Tailscale routes, and
     /// v3 carries one bare Iroh EndpointID.
-    public static let version = 3
+    public static let version = 4
 
     private static let tailscaleVersion = 2
     private static let irohVersion = 3
+    private static let enrollmentVersion = 4
 
     /// Defensive cap on routes accepted from a scanned code. The Mac's route
     /// resolver emits at most a couple (MagicDNS name + Tailscale IP); a QR
@@ -90,6 +102,9 @@ public struct CmxPairingQRCode: Sendable {
                 "i=\(identity.endpointID)"
             ]
         case .legacyPrivateNetworkCompatibility:
+            if ticket.pairingEnrollment != nil {
+                return encodeEnrollment(ticket)
+            }
             guard let routes = encodableTailscaleRoutes(of: ticket) else {
                 return nil
             }
@@ -122,6 +137,47 @@ public struct CmxPairingQRCode: Sendable {
         return "\(CmxPairingURLScheme.current)://attach?" + items.joined(separator: "&")
     }
 
+    /// The v4 URL for a ticket carrying a pairing offer: optional Tailscale
+    /// routes plus optional local-network endpoints, at least one of either.
+    private func encodeEnrollment(_ ticket: CmxAttachTicket) -> String? {
+        guard let offer = ticket.pairingEnrollment else { return nil }
+        let tailscaleRoutes: [CmxAttachRoute]
+        if ticket.routes.contains(where: { $0.kind == .tailscale }) {
+            guard let routes = encodableTailscaleRoutes(of: ticket) else { return nil }
+            tailscaleRoutes = routes
+        } else {
+            tailscaleRoutes = []
+        }
+        let localEndpoints = ticket.localNetworkEndpoints.filter {
+            !CmxLoopbackHost().matches($0.host) && isPlainHost($0.host)
+        }
+        guard !tailscaleRoutes.isEmpty || !localEndpoints.isEmpty,
+              localEndpoints.count <= Self.maximumRouteCount else { return nil }
+        var items = [
+            "v=\(Self.enrollmentVersion)",
+            "c=\(offer.codeID)",
+            "k=\(CmxBase64URL().encode(offer.key))",
+        ]
+        if let compatibilityVersion = ticket.macPairingCompatibilityVersion {
+            items.append("pc=\(compatibilityVersion)")
+        }
+        if let version = normalizedNonEmpty(ticket.macAppVersion) {
+            items.append("av=\(percentEncodeQueryValue(version))")
+        }
+        if let build = normalizedNonEmpty(ticket.macAppBuild) {
+            items.append("ab=\(percentEncodeQueryValue(build))")
+        }
+        for route in tailscaleRoutes {
+            if case let .hostPort(host, port) = route.endpoint {
+                items.append("r=\(hostPortString(host: host, port: port))")
+            }
+        }
+        for endpoint in localEndpoints {
+            items.append("l=\(hostPortString(host: endpoint.host, port: endpoint.port))")
+        }
+        return "\(CmxPairingURLScheme.current)://attach?" + items.joined(separator: "&")
+    }
+
     /// Whether `ticket` is expressible in the selected minimal grammar.
     public func canEncode(
         _ ticket: CmxAttachTicket,
@@ -131,7 +187,9 @@ public struct CmxPairingQRCode: Sendable {
         case .irohIdentityOnly:
             encodableIrohIdentity(of: ticket) != nil
         case .legacyPrivateNetworkCompatibility:
-            encodableTailscaleRoutes(of: ticket) != nil
+            ticket.pairingEnrollment != nil
+                ? encodeEnrollment(ticket) != nil
+                : encodableTailscaleRoutes(of: ticket) != nil
         }
     }
 
@@ -203,7 +261,9 @@ public struct CmxPairingQRCode: Sendable {
         guard let version = Self.attachURLVersion(components) else {
             return false
         }
-        return version == Self.tailscaleVersion || version == Self.irohVersion
+        return version == Self.tailscaleVersion
+            || version == Self.irohVersion
+            || version == Self.enrollmentVersion
     }
 
     /// The integer grammar version declared by an attach URL's `v` query item,
@@ -250,6 +310,8 @@ public struct CmxPairingQRCode: Sendable {
             return try decodeTailscale(components)
         case Self.irohVersion:
             return try decodeIroh(components)
+        case Self.enrollmentVersion:
+            return try decodeEnrollment(components)
         default:
             throw MobileSyncPairingPayloadError.invalidURL
         }
@@ -293,6 +355,76 @@ private extension CmxPairingQRCode {
         )
         try ticket.validate()
         return ticket
+    }
+
+    /// Decode the v4 Fleet grammar: Tailscale routes and/or local-network
+    /// endpoints plus a one-time pairing offer.
+    func decodeEnrollment(_ components: URLComponents) throws -> CmxAttachTicket {
+        let items = components.queryItems ?? []
+        guard items.filter({ $0.name == "c" }).count == 1,
+              items.filter({ $0.name == "k" }).count == 1,
+              items.filter({ $0.name == "ub" }).isEmpty,
+              let codeID = queryValue(named: "c", in: components),
+              let keyText = queryValue(named: "k", in: components),
+              let key = CmxBase64URL().decode(keyText),
+              let offer = try? CmxPairingEnrollmentOffer(codeID: codeID, key: key) else {
+            throw MobileSyncPairingPayloadError.invalidURL
+        }
+        let rawRoutes = items.filter { $0.name == "r" }.compactMap(\.value)
+        let rawLocal = items.filter { $0.name == "l" }.compactMap(\.value)
+        guard !rawRoutes.isEmpty || !rawLocal.isEmpty,
+              rawRoutes.count <= Self.maximumRouteCount,
+              rawLocal.count <= Self.maximumRouteCount else {
+            throw MobileSyncPairingPayloadError.invalidURL
+        }
+        let routes = try rawRoutes.enumerated().map { index, rawRoute -> CmxAttachRoute in
+            let (host, port) = try parseHostPort(rawRoute)
+            guard !CmxLoopbackHost().matches(host) else {
+                throw MobileSyncPairingPayloadError.loopbackRouteRejected
+            }
+            return try CmxAttachRoute(
+                id: synthesizedRouteID(index: index),
+                kind: .tailscale,
+                endpoint: .hostPort(host: host, port: port),
+                priority: synthesizedRoutePriority(index: index)
+            )
+        }
+        let localEndpoints = try rawLocal.map { raw -> CmxManualPairingEntry in
+            let (host, port) = try parseHostPort(raw)
+            guard !CmxLoopbackHost().matches(host) else {
+                throw MobileSyncPairingPayloadError.loopbackRouteRejected
+            }
+            return CmxManualPairingEntry(host: host, port: port)
+        }
+        // Local endpoints are dialable routes too, tried after Tailscale:
+        // when Tailscale is off on the phone its route fails fast, while a
+        // LAN address away from home only fails after the connect timeout.
+        let localRoutes = try localEndpoints.enumerated().map { index, endpoint in
+            try CmxAttachRoute(
+                id: index == 0 ? CmxAttachTransportKind.lan.rawValue : "\(CmxAttachTransportKind.lan.rawValue)_\(index + 1)",
+                kind: .lan,
+                endpoint: .hostPort(host: endpoint.host, port: endpoint.port),
+                priority: synthesizedRoutePriority(index: Self.maximumRouteCount + index)
+            )
+        }
+        return try CmxAttachTicket(
+            workspaceID: "",
+            terminalID: nil,
+            macDeviceID: "",
+            macDisplayName: nil,
+            macPairingCompatibilityVersion: queryInt(named: "pc", in: components) ?? 0,
+            macAppVersion: queryValue(named: "av", in: components),
+            macAppBuild: queryValue(named: "ab", in: components),
+            // Each Tailscale route also gets a sealed twin, so a phone without
+            // a device-local Tailscale grant (one that opened the code from
+            // the Camera app) still reaches the Mac over Tailscale, keyed by
+            // the offer while enrolling and by its pairing afterwards.
+            routes: CmxSealedRoutes.addingSealedTwins(to: routes) + localRoutes,
+            expiresAt: nil,
+            authToken: nil,
+            pairingEnrollment: offer,
+            localNetworkEndpoints: localEndpoints
+        )
     }
 
     /// Decode the v3 endpoint-only Iroh grammar.

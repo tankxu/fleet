@@ -77,18 +77,24 @@ resolve_hook_cmux_bin() {
         return 0
     fi
 
+    # Upstream cmux ships its CLI as `cmux`; the Fleet fork ships it as `fleet`.
+    local name
     self_dir="$(cd "$(dirname "$0")" && pwd)"
-    bundled_cli="$self_dir/cmux"
-    if [[ -x "$bundled_cli" ]]; then
-        printf '%s' "$bundled_cli"
-        return 0
-    fi
+    for name in cmux fleet; do
+        bundled_cli="$self_dir/$name"
+        if [[ -f "$bundled_cli" && -x "$bundled_cli" ]]; then
+            printf '%s' "$bundled_cli"
+            return 0
+        fi
+    done
 
-    bundled_cli="$(command -v cmux 2>/dev/null || true)"
-    if [[ -n "$bundled_cli" ]]; then
-        printf '%s' "$bundled_cli"
-        return 0
-    fi
+    for name in cmux fleet; do
+        bundled_cli="$(command -v "$name" 2>/dev/null || true)"
+        if [[ -n "$bundled_cli" ]]; then
+            printf '%s' "$bundled_cli"
+            return 0
+        fi
+    done
 
     printf '%s' "cmux"
 }

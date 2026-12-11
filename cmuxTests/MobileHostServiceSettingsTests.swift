@@ -257,10 +257,10 @@ struct MobileHostTransportRouteCompositionTests {
             irohIdentity: binding.endpointID,
             pathHints: binding.pathHints
         )
-        MobileHostPublicStatusCache.update(routes: [tailscale])
+        MobileHostPublicStatusCache.update(routes: [tailscale], listenerPort: 58_465)
         #expect(MobileHostPublicStatusCache.snapshot().map(\.kind) == [.iroh, .tailscale])
 
-        MobileHostPublicStatusCache.update(routes: [])
+        MobileHostPublicStatusCache.update(routes: [], listenerPort: nil)
         #expect(MobileHostPublicStatusCache.snapshot().map(\.kind) == [.iroh])
     }
 
@@ -319,7 +319,7 @@ struct MobileHostTransportRouteCompositionTests {
             priority: 10
         )
 
-        MobileHostPublicStatusCache.update(routes: [tailscale])
+        MobileHostPublicStatusCache.update(routes: [tailscale], listenerPort: 58_465)
         MobileHostPublicStatusCache.update(
             irohBinding: CmxIrohBrokerBindingMetadata(binding: binding)
         )
@@ -339,17 +339,21 @@ struct MobileHostTransportRouteCompositionTests {
 @Suite(.serialized)
 @MainActor
 struct MobileHostMacScopedMutationAuthorizationTests {
-    @Test func ignoresUnknownAttachTokenForBroadWorkspaceRequests() async {
+    @Test func ignoresUnknownAttachTokenForBroadWorkspaceRequests() async throws {
         let service = MobileHostService.shared
-        service.debugConfigureAcceptedStackAuthTokenForTesting("cmux-dev-token")
-        defer { service.debugConfigureAcceptedStackAuthTokenForTesting(nil) }
+        let offer = await MobileHostDevicePairingService.shared.mintOffer()
+        let client = CmxPairingEnrollmentClient(offer: offer, clientName: "Test device")
+        let credential = try client.complete(
+            with: await MobileHostDevicePairingService.shared.enroll(client.request, macDeviceID: "test-mac")
+        )
         for method in ["workspace.list", "workspace.create"] {
-            let request = MobileHostRPCRequest(
-                id: method,
-                method: method,
-                params: [:],
-                auth: MobileHostRPCAuth(attachToken: "stale-ticket", stackAccessToken: "cmux-dev-token")
-            )
+            let frame = try credential.signedRequestFrame([
+                "id": method,
+                "method": method,
+                "params": [String: Any](),
+                "auth": ["attach_token": "stale-ticket"],
+            ])
+            let request = try MobileHostRPCEnvelope.decodeRequest(frame).get()
             let result = await service.debugAuthorizationError(for: request)
             #expect(result == nil)
         }

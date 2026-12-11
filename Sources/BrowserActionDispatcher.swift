@@ -30,6 +30,8 @@ struct BrowserActionDispatcher {
             return true
         case .openInDefaultBrowser:
             return openInDefaultBrowser(panel)
+        case .copyURL:
+            return copyURL(panel)
         case .focusAddressBar:
             guard panel.chromeVisibility.allowsAddressBarFocus else {
                 return true
@@ -82,6 +84,21 @@ struct BrowserActionDispatcher {
         case .hideFind:
             panel.hideFind()
             return true
+        case .close:
+            return close(panel, target: target)
+        }
+    }
+
+    /// Closes the browser through its host's own close path, so a dirty page or
+    /// a pinned tab still asks exactly as the tab's close button would.
+    private func close(_ panel: BrowserPanel, target: BrowserActionTarget) -> Bool {
+        switch target.host {
+        case .workspace(let workspaceId):
+            guard let manager = appDelegate.tabManagerFor(tabId: workspaceId) else { return false }
+            manager.closePanelWithConfirmation(tabId: workspaceId, surfaceId: panel.id)
+            return true
+        case .workspaceDock, .windowDock:
+            return appDelegate.dock(resolving: target)?.closePanel(panel.id) ?? false
         }
     }
 
@@ -93,6 +110,16 @@ struct BrowserActionDispatcher {
             return false
         }
         return NSWorkspace.shared.open(url)
+    }
+
+    /// Copies the page's address: the same URL Open in Default Browser hands off.
+    private func copyURL(_ panel: BrowserPanel) -> Bool {
+        guard let rawURL = panel.preferredURLStringForOmnibar(), !rawURL.isEmpty else {
+            return false
+        }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        return pasteboard.setString(rawURL, forType: .string)
     }
 
     private func toggleReactGrab(

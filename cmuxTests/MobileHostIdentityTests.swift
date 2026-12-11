@@ -97,7 +97,7 @@ struct MobileHostIdentityTests {
         #expect(phonePush["queue_persistence"] as? String == "save_failed")
         #expect(phonePush["hide_content"] as? Bool == false)
         #expect(phonePush["api_origin"] as? String == "https://cmux-staging.vercel.app")
-        #expect(phonePush["account_scope"] as? String == "verified_same_account")
+        #expect(phonePush["account_scope"] as? String == "verified_paired_device")
     }
 
     @Test func publicStatusNeverDisclosesPhoneForwardingState() {
@@ -170,8 +170,8 @@ struct MobileHostIdentityTests {
         )
         let denied = await MobileHostService.connectionAuthorizationError(
             for: request,
-            authorization: .stackBearer,
-            stackAuthorization: { _ in
+            authorization: .pairedDevice,
+            pairedDeviceAuthorization: { _ in
                 .failure(MobileHostRPCError(
                     code: "unauthorized",
                     message: "Mobile sync authorization failed."
@@ -195,8 +195,8 @@ struct MobileHostIdentityTests {
         )
         let denied = await MobileHostService.connectionAuthorizationError(
             for: request,
-            authorization: .stackBearer,
-            stackAuthorization: { _ in
+            authorization: .pairedDevice,
+            pairedDeviceAuthorization: { _ in
                 .failure(MobileHostRPCError(
                     code: "unauthorized",
                     message: "Mobile sync authorization failed."

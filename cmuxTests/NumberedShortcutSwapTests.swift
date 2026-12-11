@@ -31,7 +31,7 @@ struct NumberedShortcutSwapTests {
             currentShortcut: workspaceDefault
         ))
 
-        #expect(presentation.message == "This shortcut conflicts with Select Surface 1…9 (⌃1…9). Swap shortcuts?")
+        #expect(presentation.message == "This shortcut conflicts with Select Surface 1…9 (⌃⌘1…9). Swap shortcuts?")
         #expect(presentation.swapButtonTitle == "Swap")
         #expect(presentation.canSwap)
         #expect(presentation.undoButtonTitle == "Undo")

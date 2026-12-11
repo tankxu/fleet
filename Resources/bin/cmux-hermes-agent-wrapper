@@ -101,19 +101,24 @@ resolve_cmux_cli() {
         return 1
     fi
 
-    local self_dir
+    # Upstream cmux ships its CLI as `cmux`; the Fleet fork ships it as `fleet`.
+    local self_dir name
     self_dir="$(cd "$(dirname "$0")" && pwd)"
-    candidate="$self_dir/cmux"
-    if [[ -f "$candidate" && -x "$candidate" ]]; then
-        printf '%s' "$candidate"
-        return 0
-    fi
+    for name in cmux fleet; do
+        candidate="$self_dir/$name"
+        if [[ -f "$candidate" && -x "$candidate" ]]; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
 
-    candidate="$(command -v cmux 2>/dev/null || true)"
-    if [[ -n "$candidate" && -f "$candidate" && -x "$candidate" ]]; then
-        printf '%s' "$candidate"
-        return 0
-    fi
+    for name in cmux fleet; do
+        candidate="$(command -v "$name" 2>/dev/null || true)"
+        if [[ -n "$candidate" && -f "$candidate" && -x "$candidate" ]]; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
     return 1
 }
 

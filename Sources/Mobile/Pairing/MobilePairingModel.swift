@@ -37,13 +37,16 @@ final class MobilePairingModel {
 
     /// A minted ticket ready for display.
     struct Ready: Equatable {
-        /// The `cmux-ios://attach?...` URL encoded into the QR code.
+        /// The `fleet-ios://attach?...` URL encoded into the QR code.
         let attachURL: String
         /// Reachable Tailscale `host:port` routes represented by the code.
         let tailscaleLines: [String]
         /// The best route for manual phone entry, behind the "Copy IP" and
         /// "Copy Port" buttons. `nil` when no phone-dialable route exists.
         let manualEntry: CmxManualPairingEntry?
+        /// LAN/WireGuard `host:port` endpoints the code advertises (as `l=`)
+        /// for devices that cannot run Tailscale.
+        var localNetworkLines: [String] = []
 
         /// Whether at least one Tailscale route resolved.
         var reachableViaTailscale: Bool { !tailscaleLines.isEmpty }
@@ -52,8 +55,14 @@ final class MobilePairingModel {
     struct PairingRoutePlan: Equatable, Sendable {
         let disclosureMode: CmxPairingRouteDisclosureMode
 
-        static func make(routes: [CmxAttachRoute]) -> PairingRoutePlan? {
-            guard routes.contains(
+        /// A plan when the code can name at least one address: a phone-
+        /// reachable Tailscale route, or (for LAN/WireGuard devices) a local
+        /// network address.
+        static func make(
+            routes: [CmxAttachRoute],
+            hasLocalNetworkEndpoints: Bool = false
+        ) -> PairingRoutePlan? {
+            guard hasLocalNetworkEndpoints || routes.contains(
                 where: MobilePairingModel.isPhoneReachableTailscaleRoute
             ) else { return nil }
             return PairingRoutePlan(
@@ -72,6 +81,9 @@ final class MobilePairingModel {
     /// Observes host status while a code is shown and tracks new connections.
     /// Cancelled on each refresh.
     private var connectionObservationTask: Task<Void, Never>?
+    /// Re-mints the code shortly before its one-time offer expires, so the
+    /// QR on screen always works.
+    private var codeExpiryTask: Task<Void, Never>?
     /// Bumped on each ``refresh()`` so a slower in-flight run (the UI fires
     /// refresh from several places) can't overwrite a newer result with a stale
     /// ticket. Each run captures its value and bails after an `await` if superseded.
@@ -85,9 +97,8 @@ final class MobilePairingModel {
     ///     default argument, since default args are evaluated nonisolated and
     ///     `MobileHostService.shared` is main-actor isolated.)
     ///   - ticketTTL: Lifetime of the minted attach token in seconds. Defaults
-    ///     to 600. Covers only the RPC/v1 fallback token the mint produces as a
-    ///     side effect; the displayed Tailscale QR carries no token and never
-    ///     expires.
+    ///     to 600. The displayed QR's pairing offer expires on its own TTL
+    ///     (``MobileHostDevicePairingService/offerTTL``) and is re-minted.
     init(host: MobileHostService? = nil, ticketTTL: TimeInterval = 600) {
         self.host = host ?? .shared
         self.ticketTTL = ticketTTL
@@ -101,6 +112,8 @@ final class MobilePairingModel {
     func refresh() async {
         connectionObservationTask?.cancel()
         connectionObservationTask = nil
+        codeExpiryTask?.cancel()
+        codeExpiryTask = nil
         refreshGeneration &+= 1
         let generation = refreshGeneration
         state = .loading
@@ -113,14 +126,10 @@ final class MobilePairingModel {
             )
             return
         }
-        await coordinator.awaitBootstrapped()
-        guard generation == refreshGeneration else { return }
-        guard coordinator.isAuthenticated else {
-            signedInEmail = nil
-            state = .signedOut
-            return
-        }
-        signedInEmail = coordinator.currentUser?.primaryEmail
+        // Fleet pairs devices with a one-time QR offer, not a cmux account, so
+        // the Mac's sign-in state no longer gates pairing.
+        _ = coordinator
+        signedInEmail = nil
         state = .preparing
         enablePairingHost()
         let status = await host.ensureListeningAndReady()
@@ -135,7 +144,11 @@ final class MobilePairingModel {
             )
             return
         }
-        guard let routePlan = PairingRoutePlan.make(routes: status.routes) else {
+        let localEndpoints = MobileHostService.localNetworkEndpoints(port: status.port)
+        guard let routePlan = PairingRoutePlan.make(
+            routes: status.routes,
+            hasLocalNetworkEndpoints: !localEndpoints.isEmpty
+        ) else {
             state = .needsReachableTransport
             observeRouteAvailability()
             return
@@ -145,7 +158,8 @@ final class MobilePairingModel {
                 workspaceID: "",
                 terminalID: nil,
                 ttl: ticketTTL,
-                routeDisclosureMode: routePlan.disclosureMode
+                routeDisclosureMode: routePlan.disclosureMode,
+                includePairingOffer: true
             )
             guard generation == refreshGeneration else { return }
             guard let attachURL = payload["attach_url"] as? String, !attachURL.isEmpty else {
@@ -161,10 +175,12 @@ final class MobilePairingModel {
                 Ready(
                     attachURL: attachURL,
                     tailscaleLines: Self.tailscaleLines(status.routes),
-                    manualEntry: CmxManualPairingEntry.best(in: status.routes)
+                    manualEntry: CmxManualPairingEntry.best(in: status.routes),
+                    localNetworkLines: localEndpoints.map { "\($0.host):\($0.port)" }
                 )
             )
             observeConnections()
+            scheduleCodeRefreshBeforeExpiry(generation: generation)
         } catch MobileAttachTicketStoreError.noRoutes,
                 MobileAttachTicketStoreError.routeUnavailable,
                 MobileAttachTicketStoreError.invalidAttachURL {
@@ -182,13 +198,27 @@ final class MobilePairingModel {
 
     /// Cancels the connection observation. Call when the window closes.
     ///
-    /// There is deliberately no timer to cancel: the displayed code never
-    /// expires and is never regenerated behind the user's back. If a
-    /// Tailscale address changes while the window sits open, the Refresh Code
-    /// button re-mints on demand.
+    /// Also cancels the pre-expiry code refresh.
     func stopObserving() {
         connectionObservationTask?.cancel()
         connectionObservationTask = nil
+        codeExpiryTask?.cancel()
+        codeExpiryTask = nil
+    }
+
+    /// The displayed code's offer is single-use and expires after
+    /// ``MobileHostDevicePairingService/offerTTL``. Re-mint 30s before that
+    /// while the code is still on screen; a connected or superseded state
+    /// cancels the refresh.
+    private func scheduleCodeRefreshBeforeExpiry(generation: Int) {
+        codeExpiryTask?.cancel()
+        codeExpiryTask = Task { [weak self] in
+            // Bounded, cancellable deadline that is itself the behavior (code expiry).
+            try? await ContinuousClock().sleep(for: .seconds(MobileHostDevicePairingService.offerTTL - 30))
+            guard !Task.isCancelled, let self, generation == self.refreshGeneration else { return }
+            guard case .ready = self.state else { return }
+            await self.refresh()
+        }
     }
 
     /// Watches the mobile host's connection status while a code is displayed and

@@ -95,6 +95,10 @@ struct TerminalLinkOpenCoordinator {
             return openExternally(target.url, reason: "fleet browser disabled")
         }
 
+        if request.opensInDefaultBrowser {
+            return openExternally(target.url, reason: "command-option click")
+        }
+
         switch target {
         case .external(let url):
             return openExternally(url, reason: "external target")

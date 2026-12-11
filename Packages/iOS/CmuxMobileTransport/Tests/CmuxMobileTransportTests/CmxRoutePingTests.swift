@@ -58,3 +58,23 @@ import Testing
 
     #expect(result == .unsupportedRoute)
 }
+
+/// Route selection probes a Mac's sealed LAN and Tailscale addresses with a
+/// bare TCP connect; neither may be refused as "needs authorization", or the
+/// phone could never tell which of them answers on the current network.
+@Test(arguments: [CmxAttachTransportKind.lan, .tailscale])
+func pingProbesSealedAndTailscaleRoutesWithABareConnect(kind: CmxAttachTransportKind) async throws {
+    let listener = try PingTestListener()
+    let port = try await listener.start()
+    defer { listener.stop() }
+
+    let route = try CmxAttachRoute(
+        id: kind.rawValue,
+        kind: kind,
+        endpoint: .hostPort(host: "127.0.0.1", port: Int(port))
+    )
+
+    let result = await CmxNetworkRoutePinger().ping(route, timeoutNanoseconds: 5_000_000_000)
+
+    #expect(result.isListening, "got \(result)")
+}

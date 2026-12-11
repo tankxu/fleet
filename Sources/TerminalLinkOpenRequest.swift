@@ -6,4 +6,7 @@ struct TerminalLinkOpenRequest: Sendable {
     let sourceWorkspaceId: UUID?
     let sourcePanelId: UUID?
     let workingDirectory: String?
+    /// The link was clicked with Command-Option: open it in the system default
+    /// browser even when terminal links normally open in Fleet's browser.
+    var opensInDefaultBrowser = false
 }

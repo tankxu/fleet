@@ -103,15 +103,15 @@ cmux 读不了这些配置。
 到 [**Releases**](https://github.com/tankxu/fleet/releases/latest) 下载最新构建，解压后把
 `Fleet.app` 拖进 `/Applications`。
 
-构建是 ad-hoc 签名、未经公证的，所以 macOS 首次启动时会拦下它。清一次隔离属性即可：
+构建用 Apple Development 证书签名，但未经公证，所以 macOS 首次启动时会拦下它。清一次隔离属性即可：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Fleet.app
 ```
 
-然后正常打开。通用二进制，Apple 芯片和 Intel 都能跑。
+然后正常打开。只支持 Apple 芯片（arm64）。
 
-Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.2，基于 cmux 0.64.22 构建。
+Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.3，基于 cmux 0.64.22 构建。
 每个 release 都会写明它所基于的上游版本。
 
 想让 `fleet` 命令进 `PATH`，装好后再链一下：
@@ -139,11 +139,14 @@ app；在别处则指向 Fleet。已有的 `cmux` 命令不会被改动。
 - **登录目前走不通。** Fleet 注册 `fleet://` 作为回调 scheme，因为两个已安装的 app 都声明
   `cmux://` 时，macOS 可能把回调交给错的那一个。服务端的 scheme 白名单需要部署 `fleet`
   之后登录才能完成，临时办法是 `CMUX_AUTH_CALLBACK_SCHEME=cmux`。纯本地使用 —— 终端、
-  工作区、分割、画布 —— 完全不需要账号；登录只影响手机配对、云端工作区和同步。
+  工作区、分割、画布 —— 完全不需要账号，手机配对也不需要（见下文）；登录只影响云端工作区和同步。
 - **发布的构建未经公证。** 这个 fork 背后没有 Developer ID 证书，所以才有上面那步 `xattr`。
   也没有自动更新。
-- **iOS app 仍然是 cmux。** 给它改名需要 Apple Developer 的 App ID、APNs key，以及后端推送
-  路由的改动。
+- **Fleet 的 iPhone 版需要自己编译。** 配对不需要账号，也不需要任何服务器：Mac 的配对窗口
+  显示一次性二维码，手机之后的每个请求都用由它派生的密钥签名（协议和测试向量见
+  [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md)，其他设备也能照此配对）。
+  手机通过 Tailscale 连接 Mac；第三方设备可以走局域网或 WireGuard。用
+  `ios/Config/Fleet.local.xcconfig` 填入你自己的 Apple 开发者团队来签名。暂时没有推送通知。
 - **内部标识符仍然是 `com.cmuxterm`** —— logger subsystem、dispatch queue label、通知名。
   它们不面向用户，而改写其中 225 处纯属折腾，且很容易打错字。
 

@@ -7,6 +7,7 @@ enum BrowserAction {
     case forward
     case reload
     case openInDefaultBrowser
+    case copyURL
     case focusAddressBar
     case toggleFocusMode(reason: String)
     case toggleOmnibar
@@ -24,4 +25,5 @@ enum BrowserAction {
     case findNext
     case findPrevious
     case hideFind
+    case close
 }

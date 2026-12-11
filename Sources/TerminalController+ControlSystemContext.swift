@@ -396,7 +396,9 @@ extension TerminalController: ControlSystemContext {
     // MARK: - mobile.dev_stack_auth.configure (DEBUG)
 
     func controlMobileDevStackAuthSetToken(_ token: String?) {
-        MobileHostService.shared.debugConfigureAcceptedStackAuthTokenForTesting(token)
+        // Fleet's mobile host authorizes devices by pairing signature only and
+        // never accepts a Stack token, dev or otherwise, so this cmux dev hook
+        // is intentionally a no-op.
     }
 #endif
 }

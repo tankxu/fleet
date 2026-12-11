@@ -894,12 +894,6 @@ Options:
                          so macOS launches the freshly-built binary on cmd-click or --launch.
   --launch               Launch the app after building. Without this flag, the script
                          builds and prints the app path but does not open it.
-  --prod-auth            Point this tagged Debug build at production Stack auth,
-                         cmux APIs, and the production Iroh broker.
-  --credentials-file <path>
-                         Bake only the path to a current-user-owned 0600 auth file.
-                         The credential values never enter argv, Info.plist, or
-                         the long-lived Mac process environment.
   --name <app name>      Override app display/bundle name.
   --bundle-id <id>       Override bundle identifier.
   --derived-data <path>  Override derived data path.
@@ -1133,17 +1127,9 @@ while [[ $# -gt 0 ]]; do
       LAUNCH=1
       shift
       ;;
-    --prod-auth)
-      PROD_AUTH=1
-      shift
-      ;;
-    --credentials-file)
-      AUTH_CREDENTIALS_FILE="${2:-}"
-      if [[ -z "$AUTH_CREDENTIALS_FILE" ]]; then
-        echo "error: --credentials-file requires a value" >&2
-        exit 1
-      fi
-      shift 2
+    --prod-auth|--credentials-file)
+      echo "error: $1 was removed: Fleet has no accounts (cmux accounts are a paid cmux service); devices pair over LAN/Tailscale" >&2
+      exit 2
       ;;
     --derived-data)
       DERIVED_DATA="${2:-}"
@@ -1214,7 +1200,8 @@ CMUX_DEV_PORT_RANGE="$(choose_cmux_dev_port_range)"
 CMUX_DEV_PORT_END="$(choose_cmux_dev_port_end "$CMUX_DEV_PORT" "$CMUX_DEV_PORT_RANGE")"
 CMUX_DEV_ORIGIN="http://localhost:${CMUX_DEV_PORT}"
 CMUX_DEV_API_BASE_URL_VALUE="$(cmux_attach_resolve_dev_api_base_url "$CMUX_DEV_ORIGIN")"
-CMUX_IROH_BROKER_BASE_URL_VALUE="${CMUX_IROH_BROKER_BASE_URL:-https://cmux-staging.vercel.app}"
+# Fleet runs no Iroh relay and talks to no cmux service.
+CMUX_IROH_BROKER_BASE_URL_VALUE="${CMUX_IROH_BROKER_BASE_URL:-https://fleet-disabled.invalid}"
 CMUX_AUTH_WWW_ORIGIN_VALUE="$CMUX_DEV_ORIGIN"
 CMUX_WWW_ORIGIN_VALUE="$CMUX_DEV_ORIGIN"
 if [[ "$PROD_AUTH" -eq 1 ]]; then

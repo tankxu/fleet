@@ -459,6 +459,23 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         await routePinger.ping(route)
     }
 
+    /// `routes` with the ones that answer a TCP probe right now first (see
+    /// ``CmxRouteReachabilityRanker``). One pairing QR carries every address
+    /// the Mac has (Tailscale, LAN, Bonjour), and which of them work depends
+    /// on the network the phone is on; this is where the phone picks. Routes
+    /// are only reordered, never dropped. A preview store without a runtime
+    /// dials nothing and skips the probe.
+    func reachabilityRankedRoutes(_ routes: [CmxAttachRoute]) async -> [CmxAttachRoute] {
+        guard runtime != nil, CmxRouteReachabilityRanker.canRank(routes) else { return routes }
+        let ranked = await CmxRouteReachabilityRanker(pinger: routePinger).rank(routes)
+        if ranked.first?.id != routes.first?.id, let first = ranked.first {
+            mobileShellLog.info(
+                "route probe preferred kind=\(first.kind.rawValue, privacy: .public) id=\(first.id, privacy: .public) over id=\(routes.first?.id ?? "", privacy: .public)"
+            )
+        }
+        return ranked
+    }
+
     /// Device-local collapse state for workspace groups (per-device UI preference:
     /// collapsing on the phone must not collapse on the Mac). Seeded once from the
     /// Mac, then phone-owned. `@ObservationIgnored` (views read `workspaceGroups`);
@@ -2853,6 +2870,8 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
             let localHasIroh = localRoutes.contains { $0.kind == .iroh }
             let localCanConnectSecurely = localHasIroh
                 || localRoutes.contains { $0.kind == .debugLoopback }
+                // Sealed by this device's pairing (``CmxLocalChannel``).
+                || localRoutes.contains { $0.kind == .lan }
                 || localRoutes.contains { route in
                     Self.legacyTailscaleAuthorizationEvidence(
                         for: route,
@@ -4219,21 +4238,9 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         let reportedID = cmxCanonicalDeviceID(rawReportedID)
         let resolvedTicket: CmxAttachTicket
         if ticket.macDeviceID.isEmpty,
-           let adopted = try? CmxAttachTicket(
-            version: ticket.version,
-            workspaceID: ticket.workspaceID,
-            terminalID: ticket.terminalID,
-            macDeviceID: reportedID,
-            macDisplayName: ticket.macDisplayName,
-            macUserEmail: ticket.macUserEmail,
-            macUserID: ticket.macUserID,
-            macPairingCompatibilityVersion: ticket.macPairingCompatibilityVersion,
-            macAppVersion: ticket.macAppVersion,
-            macAppBuild: ticket.macAppBuild,
-            routes: ticket.routes,
-            expiresAt: ticket.expiresAt,
-            authToken: ticket.authToken
-            ) {
+           // Keeps the pairing offer: a v4 QR names no Mac id, and the
+           // adopted ticket must still be able to enroll.
+           let adopted = try? ticket.replacing(macDeviceID: reportedID) {
             resolvedTicket = adopted
         } else {
             // An authenticated status response may refresh metadata only for
@@ -4716,6 +4723,22 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
             } catch {
                 mobileShellLog.warning(
                     "secondary client: invalid legacy ticket mac=\(mac.macDeviceID, privacy: .public) error=\(String(describing: error), privacy: .public)"
+                )
+                return .permanentFailure
+            }
+        } else if let localNetworkRoute = pinnedRoutes.first(where: { $0.kind == .lan }) {
+            // Sealed with this device's stored pairing (``CmxLocalChannel``).
+            do {
+                ticket = try Self.storedMacTicket(
+                    name: mac.displayName ?? mac.macDeviceID,
+                    routes: [localNetworkRoute],
+                    pairedMacDeviceID: mac.macDeviceID
+                )
+                route = localNetworkRoute
+                legacyTailscaleAuthorizationEvidence = nil
+            } catch {
+                mobileShellLog.warning(
+                    "secondary client: invalid local-network ticket mac=\(mac.macDeviceID, privacy: .public) error=\(String(describing: error), privacy: .public)"
                 )
                 return .permanentFailure
             }
@@ -8808,12 +8831,23 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         terminalInputRPCPipeline.clear()
         resumeRawTerminalInputDrainWaiters()
         let supportedKinds = runtime?.supportedRouteKinds ?? []
-        let supportedRoutes = supportedRoutes(
+        let priorityOrderedRoutes = supportedRoutes(
             for: ticket,
             supportedKinds: supportedKinds,
             legacyTailscaleRoutes: legacyTailscaleRoutes,
             userTailscalePairingAuthorizations: userTailscalePairingAuthorizations
         )
+        // The routes are dialed one at a time and a black-holed address only
+        // fails at the connect timeout, so dial what answers now first.
+        // A single endpoint (an Iroh peer, one address) has nothing to rank
+        // and keeps the connect path free of an extra suspension point.
+        let supportedRoutes: [CmxAttachRoute]
+        if runtime != nil, CmxRouteReachabilityRanker.canRank(priorityOrderedRoutes) {
+            supportedRoutes = await reachabilityRankedRoutes(priorityOrderedRoutes)
+            guard isConnectCurrent() else { return nil }
+        } else {
+            supportedRoutes = priorityOrderedRoutes
+        }
         guard let firstRoute = supportedRoutes.first else {
             // No route kind this build can dial: set the specific category;
             // the caller records the matching analytics reason from it.
@@ -9230,9 +9264,18 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
                         recordHostAuthenticationFailure(route: route, failure: .identityMismatch)
                         continue routeLoop
                     }
+                    // A signed status names where the Mac is reachable now;
+                    // persisting it puts the Mac's current LAN address ahead of one that
+                    // went stale when its DHCP address changed.
                     let resolvedTicket = Self.ticket(
-                        ticket,
-                        adoptingReportedDeviceID: reportedDeviceID
+                        Self.ticket(
+                            ticket,
+                            adoptingReportedDeviceID: reportedDeviceID
+                        ),
+                        adoptingSealedRoutes: hasAuthenticatedIdentity
+                            && Self.adoptsReportedSealedRoutes(over: route.kind)
+                            ? status.sealedRoutes
+                            : []
                     )
                     candidateTicket = resolvedTicket
                     if previousFocusedConnection == nil {
@@ -9563,7 +9606,10 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
         // disconnected instead of silently switching to Iroh.
         if connectionMethodStore?.method == .tailscale {
             let authorizedTailscale = supportedRoutes.filter { route in
-                Self.legacyTailscaleAuthorizationEvidence(
+                // Local-network routes authorize themselves through the
+                // encrypted channel's pairing handshake.
+                route.kind == .lan
+                    || Self.legacyTailscaleAuthorizationEvidence(
                     for: route,
                     macDeviceID: ticket.macDeviceID,
                     persistedRoutes: legacyTailscaleRoutes
@@ -9656,21 +9702,26 @@ public final class MobileShellComposite: MobileTerminalOutputSinking {
               let reportedDeviceID = reportedDeviceID?
                 .trimmingCharacters(in: .whitespacesAndNewlines),
               !reportedDeviceID.isEmpty,
-              let adopted = try? CmxAttachTicket(
-                version: ticket.version,
-                workspaceID: ticket.workspaceID,
-                terminalID: ticket.terminalID,
-                macDeviceID: reportedDeviceID,
-                macDisplayName: ticket.macDisplayName,
-                macUserEmail: ticket.macUserEmail,
-                macUserID: ticket.macUserID,
-                macPairingCompatibilityVersion: ticket.macPairingCompatibilityVersion,
-                macAppVersion: ticket.macAppVersion,
-                macAppBuild: ticket.macAppBuild,
-                routes: ticket.routes,
-                expiresAt: ticket.expiresAt,
-                authToken: ticket.authToken
-              ) else {
+              let adopted = try? ticket.replacing(macDeviceID: reportedDeviceID) else {
+            return ticket
+        }
+        return adopted
+    }
+
+    /// Whether routes the Mac reports over a `kind` connection may replace
+    /// stored ones. The reply itself is not signed, so only a channel that
+    /// authenticates the Mac end to end (sealed LAN, Iroh) qualifies.
+    static func adoptsReportedSealedRoutes(over kind: CmxAttachTransportKind) -> Bool {
+        kind == .lan || kind == .iroh
+    }
+
+    private static func ticket(
+        _ ticket: CmxAttachTicket,
+        adoptingSealedRoutes sealedRoutes: [CmxAttachRoute]
+    ) -> CmxAttachTicket {
+        let routes = CmxSealedRoutes.mergingReportedRoutes(sealedRoutes, into: ticket.routes)
+        guard routes != ticket.routes,
+              let adopted = try? ticket.replacing(routes: routes) else {
             return ticket
         }
         return adopted

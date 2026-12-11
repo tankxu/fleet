@@ -5,6 +5,7 @@ import Foundation
 @testable import CmuxMobileShell
 
 struct PairingDeadlineRuntime: MobileSyncRuntime {
+    var devicePairingCredentials: any CmxDevicePairingCredentialStoring { CmxFixedDevicePairingCredentials() }
     var transportFactory: any CmxByteTransportFactory = SlowIgnoringCancellationTransportFactory()
     var stackAccessTokenProvider: @Sendable () async throws -> String = { "test-stack-token" }
     var stackAccessTokenForceRefresher: @Sendable () async throws -> String = { "test-stack-token" }

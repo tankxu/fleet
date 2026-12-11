@@ -371,6 +371,8 @@ export const shortcutCategories: ShortcutCategory[] = [
       { id: "canvasZoomOut", combos: [["⌥", "⌘", "-"]], description: { en: "Zoom out", ja: "縮小" } },
       { id: "canvasZoomReset", combos: [["⌘", "0"]], description: { en: "Actual size", ja: "実寸表示" } },
       { id: "canvasTidy", combos: [["⌃", "⌘", "T"]], description: { en: "Tidy panes into a grid", ja: "ペインをグリッドに整列" } },
+      { id: "selectFleetPageByNumber", combos: [["⌃", "⌘", "1…9"]], description: { en: "Select board page 1…9", ja: "ボードのページ1…9を選択" } },
+      { id: "newFleetPage", combos: [["⌃", "⌘", "N"]], description: { en: "New board page", ja: "新規ボードページ" } },
     ],
   },
   {

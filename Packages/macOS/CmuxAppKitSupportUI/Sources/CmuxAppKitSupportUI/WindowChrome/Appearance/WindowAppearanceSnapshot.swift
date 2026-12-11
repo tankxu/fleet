@@ -4,7 +4,7 @@ public import CmuxFoundation
 public import CmuxWorkspaces
 
 /// Resolved window chrome appearance for a single render pass.
-public struct WindowAppearanceSnapshot {
+public struct WindowAppearanceSnapshot: Equatable {
     /// Current terminal background color.
     public let terminalBackgroundColor: NSColor
 

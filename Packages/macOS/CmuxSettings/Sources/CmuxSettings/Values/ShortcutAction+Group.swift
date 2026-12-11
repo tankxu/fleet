@@ -41,6 +41,7 @@ extension ShortcutAction {
              .canvasAlignLeft, .canvasAlignRight, .canvasAlignTop, .canvasAlignBottom,
              .canvasEqualizeWidths, .canvasEqualizeHeights,
              .canvasDistributeHorizontally, .canvasDistributeVertically,
+             .selectFleetPageByNumber, .newFleetPage, .toggleChief,
              .simulatorHome, .simulatorRotateLeft, .simulatorRotateRight,
              .simulatorToggleAppearance, .simulatorToggleSoftwareKeyboard:
             return .panes
