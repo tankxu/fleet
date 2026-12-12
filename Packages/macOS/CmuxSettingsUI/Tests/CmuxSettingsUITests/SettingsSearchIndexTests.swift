@@ -10,6 +10,18 @@ import Testing
 /// it can be tested without touching SwiftUI or AppKit.
 @Suite("SettingsSearchIndex")
 struct SettingsSearchIndexTests {
+    @Test func fleetHidesAccountAndNetworkingSections() {
+        // Fleet has no accounts and no Iroh relays: neither the sidebar nor
+        // search may offer the Account or Networking sections or their rows.
+        let index = SettingsSearchIndex(catalog: SettingCatalog())
+        let ids = index.entries.map(\.id)
+        #expect(!ids.contains("section:account"))
+        #expect(!ids.contains("section:networking"))
+        #expect(!ids.contains { $0.hasPrefix("setting:account:") || $0.hasPrefix("setting:networking:") })
+        #expect(ids.contains("section:app"))
+        #expect(!SettingsSectionID.visibleCases.contains(.account))
+    }
+
     @MainActor
     @Test func settingsWindowRootsReuseRuntimeCachedIndex() throws {
         let catalog = SettingCatalog()
@@ -61,7 +73,7 @@ struct SettingsSearchIndexTests {
         let sectionCount = result.filter {
             if case .section = $0.kind { return true } else { return false }
         }.count
-        #expect(sectionCount == SettingsSectionID.allCases.count)
+        #expect(sectionCount == SettingsSectionID.visibleCases.count)
     }
 
     @Test func tokenizedQueryFiltersBothSectionsAndSettings() {

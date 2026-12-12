@@ -167,38 +167,6 @@ function extractShellFunction(source, name) {
   return source.slice(start, end + 2);
 }
 
-function resolveIOSAPIBaseURL(target, extraEnv = {}) {
-  const source = fs.readFileSync(path.join(repoRoot, "ios/scripts/reload.sh"), "utf8");
-  const resolver = extractShellFunction(source, "cmux_ios_resolve_api_base_url");
-  return run(
-    "bash",
-    ["-c", `${resolver}; cmux_ios_resolve_api_base_url "$1"`, "ios-origin-test", target],
-    {
-      CMUX_IOS_API_BASE_URL: "",
-      CMUX_DEV_API_BASE_URL: "",
-      CMUX_VM_API_BASE_URL: "",
-      CMUX_PORT: "",
-      PROD_AUTH: "0",
-      ...extraEnv,
-    },
-  );
-}
-
-function resolveIOSIrohBrokerBaseURL(extraEnv = {}) {
-  const source = fs.readFileSync(path.join(repoRoot, "ios/scripts/reload.sh"), "utf8");
-  const resolver = extractShellFunction(source, "cmux_ios_resolve_iroh_broker_base_url");
-  return run(
-    "bash",
-    ["-c", `${resolver}; cmux_ios_resolve_iroh_broker_base_url`, "ios-origin-test"],
-    {
-      CMUX_IOS_IROH_BROKER_BASE_URL: "",
-      CMUX_IROH_BROKER_BASE_URL: "",
-      PROD_AUTH: "0",
-      ...extraEnv,
-    },
-  );
-}
-
 async function mintAttachURL(target, payload, maxAttempts = 1) {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cmux-mobile-attach-test-"));
   const scriptsDir = path.join(tempRoot, "scripts");
@@ -232,6 +200,7 @@ async function mintAttachURL(target, payload, maxAttempts = 1) {
       'count="$((count + 1))"',
       'printf "%s" "$count" > "$CMUX_TEST_CALL_COUNTER"',
       'payload="$CMUX_TEST_PAYLOAD_DIRECTORY/$count"',
+      'printf "%s\\n" "$@" > "$payload.args"',
       '[[ -f "$payload.stdout" ]] && cat "$payload.stdout"',
       '[[ -f "$payload.stderr" ]] && cat "$payload.stderr" >&2',
       'status="$(cat "$payload.status" 2>/dev/null || printf 0)"',
@@ -277,6 +246,8 @@ async function mintAttachURL(target, payload, maxAttempts = 1) {
     result.callCount = fs.existsSync(callCounterPath)
       ? Number.parseInt(fs.readFileSync(callCounterPath, "utf8"), 10)
       : 0;
+    const firstArgsPath = path.join(payloadDirectory, "1.args");
+    result.firstArgs = fs.existsSync(firstArgsPath) ? fs.readFileSync(firstArgsPath, "utf8") : "";
     return result;
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -579,70 +550,20 @@ test("dogfood readiness writes a secret-free identity and latency receipt", () =
   assert.doesNotMatch(JSON.stringify(result.receipt), /must-not-appear|access_token/);
 });
 
-test("macOS and iOS reloads share the dev API backend override", () => {
+test("Fleet dev builds bake no cmux service origins", () => {
+  // Fleet has no accounts and runs no Iroh relay: a tagged build must keep the
+  // fleet-disabled.invalid origins instead of cmux's staging or production.
   const macReload = fs.readFileSync(path.join(repoRoot, "scripts/reload.sh"), "utf8");
   const iosReload = fs.readFileSync(path.join(repoRoot, "ios/scripts/reload.sh"), "utf8");
 
-  assert.match(macReload, /CMUX_DEV_API_BASE_URL_VALUE=.*cmux_attach_resolve_dev_api_base_url/);
-  assert.match(macReload, /CMUX_API_BASE_URL="\$CMUX_DEV_API_BASE_URL_VALUE"/);
-  assert.match(iosReload, /explicit_base_url=.*CMUX_DEV_API_BASE_URL/);
-});
-
-test("iOS Simulator defaults to its tagged localhost API", () => {
-  const result = resolveIOSAPIBaseURL("simulator", { CMUX_PORT: "4123" });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "http://localhost:4123");
-});
-
-test("iOS physical-device Debug builds default both services to staging", () => {
-  const api = resolveIOSAPIBaseURL("physical_device", { CMUX_PORT: "4123" });
-  const broker = resolveIOSIrohBrokerBaseURL();
-
-  assert.equal(api.status, 0, api.stderr);
-  assert.equal(api.stdout, "https://cmux-staging.vercel.app");
-  assert.equal(broker.status, 0, broker.stderr);
-  assert.equal(broker.stdout, "https://cmux-staging.vercel.app");
-});
-
-test("iOS service origin overrides win for every Debug target", () => {
-  for (const target of ["simulator", "physical_device"]) {
-    const api = resolveIOSAPIBaseURL(target, {
-      CMUX_IOS_API_BASE_URL: "https://api.dev.example",
-      CMUX_DEV_API_BASE_URL: "https://ignored.example",
-      CMUX_PORT: "4123",
-    });
-    assert.equal(api.status, 0, api.stderr);
-    assert.equal(api.stdout, "https://api.dev.example");
-  }
-
-  const broker = resolveIOSIrohBrokerBaseURL({
-    CMUX_IOS_IROH_BROKER_BASE_URL: "https://relay.dev.example",
-    CMUX_IROH_BROKER_BASE_URL: "https://ignored.example",
-  });
-  assert.equal(broker.status, 0, broker.stderr);
-  assert.equal(broker.stdout, "https://relay.dev.example");
-});
-
-test("iOS production-auth builds keep production service origins", () => {
-  for (const target of ["simulator", "physical_device"]) {
-    const api = resolveIOSAPIBaseURL(target, { PROD_AUTH: "1", CMUX_PORT: "4123" });
-    assert.equal(api.status, 0, api.stderr);
-    assert.equal(api.stdout, "https://cmux.com");
-  }
-
-  const broker = resolveIOSIrohBrokerBaseURL({ PROD_AUTH: "1" });
-  assert.equal(broker.status, 0, broker.stderr);
-  assert.equal(broker.stdout, "https://cmux.com");
-});
-
-test("tagged reloads share a dedicated Iroh broker", () => {
-  const macReload = fs.readFileSync(path.join(repoRoot, "scripts/reload.sh"), "utf8");
-  const iosReload = fs.readFileSync(path.join(repoRoot, "ios/scripts/reload.sh"), "utf8");
-
-  assert.match(macReload, /CMUX_IROH_BROKER_BASE_URL_VALUE=.*cmux-staging\.vercel\.app/);
-  assert.match(macReload, /CMUX_IROH_BROKER_BASE_URL="\$CMUX_IROH_BROKER_BASE_URL_VALUE"/);
-  assert.match(iosReload, /CMUX_IOS_IROH_BROKER_BASE_URL_VALUE=.*cmux_ios_resolve_iroh_broker_base_url/);
-  assert.match(iosReload, /CMUX_IROH_BROKER_BASE_URL="\$CMUX_IOS_IROH_BROKER_BASE_URL_VALUE"/);
+  assert.doesNotMatch(iosReload, /CMUX_API_BASE_URL=|CMUX_IROH_BROKER_BASE_URL=/);
+  assert.doesNotMatch(iosReload, /cmux-staging\.vercel\.app|https:\/\/cmux\.com/);
+  assert.doesNotMatch(iosReload, /--prod-auth\)/);
+  assert.match(
+    macReload,
+    /CMUX_IROH_BROKER_BASE_URL_VALUE="\$\{CMUX_IROH_BROKER_BASE_URL:-https:\/\/fleet-disabled\.invalid\}"/,
+  );
+  assert.doesNotMatch(macReload, /cmux-staging\.vercel\.app/);
 });
 
 test("cloud physical-device archives bake staging origins with override escape hatches", () => {
@@ -663,27 +584,15 @@ test("cloud physical-device archives bake staging origins with override escape h
   assert.match(workflow, /CMUX_IROH_BROKER_BASE_URL="\$iroh_broker_base_url"/);
 });
 
-test("physical-device mint rejects a ticket with only plaintext Tailscale routes", async () => {
-  const result = await mintAttachURL(
-    "physical_device",
-    [attachPayload("tailscale"), attachPayload("tailscale")],
-    2,
-  );
-  assert.equal(result.status, 2);
-  assert.equal(result.stdout, "");
-  assert.equal(result.callCount, 2);
-});
-
-test("physical-device mint waits for asynchronous Iroh publication", async () => {
-  const payload = attachPayload("iroh");
-  const result = await mintAttachURL(
-    "physical_device",
-    [attachPayload("tailscale"), payload],
-    2,
-  );
+test("physical-device mint accepts Tailscale routes and asks for a pairing offer", async () => {
+  // Fleet pairs over LAN/Tailscale with a one-time enrollment offer; there is
+  // no Iroh route to wait for and no account credential to protect.
+  const payload = attachPayload("tailscale");
+  const result = await mintAttachURL("physical_device", [payload], 2);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, payload.attach_url);
-  assert.equal(result.callCount, 2);
+  assert.equal(result.callCount, 1);
+  assert.match(result.firstArgs, /"include_pairing_offer":true/);
 });
 
 test("physical-device mint reports a redacted route-readiness timeout", async () => {

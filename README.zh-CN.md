@@ -72,6 +72,46 @@ Fleet 保留了 cmux 的全部能力，并加上一块**画布**：不再是一�
   **Rename Workspace…**；你手动起的名字不会再被自动标题覆盖。**Close Workspace** 在同一个
   菜单里。菜单只挂在卡片标题栏上 —— 卡片主体是终端，在终端里右键该归终端自己管。
 
+### 分页
+
+一块看板可以有多页，每页是一组自己的卡片。**Ctrl+1…9** 切换页面（切换 surface 改成了
+**Ctrl+Cmd+1…9**），**New Page** 在 + 菜单里，卡片菜单里的 **Move to Page** 把工作区挪到
+另一页。显示某个工作区时会自动切到它所在的页；只有一页时页面栏会隐藏。
+
+## Chief
+
+Chief 是一个浮动的聊天窗口，替你管编码 agent。告诉它你想做什么 —— 开一个新任务、接着做
+昨天的修复、「大家都在忙什么？」—— 它会开工作区、在里面启动或恢复 Claude Code 和 Codex
+会话，并在它们做完或需要你时告诉你。
+
+- **⌘⇧C**（任何 app 里按 ⌥⇧Space）呼出；任何终端里也能用 `fleet chief ask "<消息>"`。
+- 它跑的是你自己的 `claude` 或 `codex` CLI，用的是你已有的订阅，不需要另外的 API key。
+- Fleet 的 agent hooks 会把每个 agent 的状态告诉它，所以它不用读屏幕也知道进展。回复里
+  可以给出按钮供你选择，每个请求都有任务清单，还可以发文件和图片给它。
+- 可以置顶在所有窗口前面，iPhone App 里也能和它对话。
+
+详见 [docs/fleet-chief.md](docs/fleet-chief.md)。
+
+## iPhone 版 Fleet
+
+iPhone App 扫码和 Mac 配对 —— 不需要账号，也不经过任何服务器。Chief 是它的第一个标签页；
+它还能看各工作区的终端，并以聊天视图打开 Claude Code 会话。手机经局域网或 Tailscale 连
+Mac，全程用配对时得到的密钥端到端加密。在 Mac 上打开 **设置 → Mobile → Show Tailscale QR…**，
+再用 App 扫码即可。
+
+**内置 Tailscale：手机上不用开 VPN。** Fleet 可以自己加入你的 tailnet。在 iPhone App 里打开
+**设置 → Tailscale (experimental) → Built-in Tailscale**，点一次「登录 Tailscale…」，用你自己的
+Tailscale 账号批准这个节点（`fleet-iphone`）。之后不管在 Wi‑Fi 还是蜂窝网络下，Fleet 都能连到 Mac 的
+Tailscale 地址，而 Tailscale App 和它的 VPN 可以一直关着。它在 App 内运行 Tailscale 官方的
+[libtailscale](https://github.com/tailscale/libtailscale)，走用户态网络栈：不装 VPN 配置、不建网卡，
+只有 Fleet 自己的连接经过它，所以开着 VPN 就拒绝运行的 App（很多银行 App）照常能用。Mac 端除了
+Tailscale 本身不需要任何改动。节点密钥只存在 App 里、不进备份，随时可以在 Tailscale 后台删除这个节点。
+
+配对的设备还能借用 Mac 做本地语音转文字；**View → Devices…** 能让 Xcode 经 Tailscale
+向另一个网络里的已配对 iPhone/iPad 构建和调试（[docs/fleet-devices.md](docs/fleet-devices.md)）。
+
+没有 App Store 或 TestFlight 版本，见下文「已知限制」。
+
 ## 更小的改动
 
 - **会话跑完时的黄色脉冲。** agent 一停下来、需要你了，它的工作区就开始黄色脉冲闪烁。
@@ -81,6 +121,8 @@ Fleet 保留了 cmux 的全部能力，并加上一块**画布**：不再是一�
   自己的工作目录里把 agent 起起来 —— 不用 `cd`，也不用敲命令。终端空闲时命令直接进当前终端；
   正忙时会在旁边新开一个 pane，所以点一下绝不会打断正在跑的会话。新建终端、新建浏览器和两个
   分割方向也在同一排，整排按钮都可以在 `cmux.json` 里配置。
+- **图片路径悬停预览。** 鼠标停在终端里的图片路径上就能看到图片；路径跨行折断时
+  Cmd-点击也能打开。选中文字后在右键菜单选 **Run**，会在新分割里执行它。
 - **统一的主题色。** 主题强调色（绿色）取代了散落各处的 `Color.accentColor`，包括标签栏的装饰色 ——
   它此前跟随 macOS 系统强调色，而不是 app 自己的主题。
 - **只有一个光标在闪。** Ghostty surface 会沿用创建时的 focus 意图，所以从未获得过 first
@@ -103,15 +145,21 @@ cmux 读不了这些配置。
 到 [**Releases**](https://github.com/tankxu/fleet/releases/latest) 下载最新构建，解压后把
 `Fleet.app` 拖进 `/Applications`。
 
-构建是 ad-hoc 签名、未经公证的，所以 macOS 首次启动时会拦下它。清一次隔离属性即可：
+构建用 Apple Development 证书签名，但未经公证，所以 macOS 首次启动时会拦下它。清一次隔离属性即可：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Fleet.app
 ```
 
-然后正常打开。通用二进制，Apple 芯片和 Intel 都能跑。
+然后正常打开。只支持 Apple 芯片（arm64）。
 
-Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.2，基于 cmux 0.64.22 构建。
+也可以在终端里一行装好：
+
+```bash
+curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.4/Fleet-0.1.4.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
+```
+
+Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.4，基于 cmux 0.64.22 构建。
 每个 release 都会写明它所基于的上游版本。
 
 想让 `fleet` 命令进 `PATH`，装好后再链一下：
@@ -136,14 +184,18 @@ app；在别处则指向 Fleet。已有的 `cmux` 命令不会被改动。
 
 ## 已知限制
 
-- **登录目前走不通。** Fleet 注册 `fleet://` 作为回调 scheme，因为两个已安装的 app 都声明
-  `cmux://` 时，macOS 可能把回调交给错的那一个。服务端的 scheme 白名单需要部署 `fleet`
-  之后登录才能完成，临时办法是 `CMUX_AUTH_CALLBACK_SCHEME=cmux`。纯本地使用 —— 终端、
-  工作区、分割、画布 —— 完全不需要账号；登录只影响手机配对、云端工作区和同步。
+- **Fleet 没有账号。** 没有登录，也从不连接 cmux 的服务器，所以 cmux 的云端工作区和同步
+  用不了。其余一切 —— 终端、工作区、画布、Chief、手机配对 —— 都在本地运行。
 - **发布的构建未经公证。** 这个 fork 背后没有 Developer ID 证书，所以才有上面那步 `xattr`。
   也没有自动更新。
-- **iOS app 仍然是 cmux。** 给它改名需要 Apple Developer 的 App ID、APNs key，以及后端推送
-  路由的改动。
+- **Fleet 的 iPhone 版需要自己编译。** 发布的 iPhone 构建是开发签名，只能装在维护者登记过的
+  设备上。用 `ios/Config/Fleet.local.xcconfig` 填入你自己的 Apple 开发者团队来编译 `ios/`；
+  编译前先运行 `scripts/build-libtailscale-ios.sh`（需要 Go）构建内置 Tailscale 的库。
+  配对不需要账号和服务器：手机的每个请求都用由一次性二维码派生的密钥签名（协议和测试向量见
+  [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md)，其他设备也能照此配对）。
+  暂时没有推送通知。
+- **内置 Tailscale 还是实验功能。** 只有 Fleet 自己连 Mac 的连接走它，App 内的浏览器不走。
+  下载体积会多大约 8 MB。
 - **内部标识符仍然是 `com.cmuxterm`** —— logger subsystem、dispatch queue label、通知名。
   它们不面向用户，而改写其中 225 处纯属折腾，且很容易打错字。
 

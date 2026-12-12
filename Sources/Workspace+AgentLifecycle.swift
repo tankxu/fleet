@@ -515,9 +515,16 @@ extension Workspace {
     ) {
         let targetPanelId = panelId ?? focusedPanelId
         guard let targetPanelId, panels[targetPanelId] != nil else { return }
+        let previous = agentLifecycleStatesByPanelId[targetPanelId]?[key]
         agentLifecycleStatesByPanelId[targetPanelId, default: [:]][key] = lifecycle
         if !AgentHibernationLifecycleStatusKeys.isManualKey(key) {
             recordAgentLifecycleChange(panelId: targetPanelId)
+            if previous != lifecycle {
+                // Chief's progress feed (ChiefService) learns about agents here.
+                var info: [String: Any] = ["workspaceID": id, "panelID": targetPanelId, "key": key, "new": lifecycle.rawValue]
+                if let previous { info["old"] = previous.rawValue }
+                NotificationCenter.default.post(name: ChiefService.agentLifecycleDidChange, object: nil, userInfo: info)
+            }
         }
     }
 

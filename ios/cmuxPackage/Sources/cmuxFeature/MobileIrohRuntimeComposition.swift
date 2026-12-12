@@ -212,6 +212,19 @@ public final class MobileIrohRuntimeComposition:
     private let authObserver = MobileIrohAuthObserver()
 
     private weak var auth: AuthCoordinator?
+
+    /// Whether this app uses Iroh at all. Fleet runs no Iroh relay or trust
+    /// broker and reaches the Mac only over LAN and Tailscale, so it calls
+    /// ``disable()`` at launch: no endpoint starts, no route discovery runs,
+    /// and nothing Iroh-specific is logged.
+    public private(set) var isEnabled = true
+
+    /// Turns Iroh off for this process. Call before ``configure(auth:connectivityInvalidationBaseURL:)``.
+    public func disable() {
+        isEnabled = false
+        authObservationTask?.cancel()
+        authObservationTask = nil
+    }
     private var connectivityInvalidationSubscriber:
         CmxConnectivityInvalidationSubscriber?
     private var connectivityInvalidationAccountID: String?
@@ -518,6 +531,7 @@ public final class MobileIrohRuntimeComposition:
         auth: AuthCoordinator,
         connectivityInvalidationBaseURL: URL? = nil
     ) {
+        guard isEnabled else { return }
         self.auth = auth
         if let connectivityInvalidationBaseURL {
             connectivityInvalidationSubscriber = CmxConnectivityInvalidationSubscriber(
@@ -579,6 +593,7 @@ public final class MobileIrohRuntimeComposition:
     /// bounded pairing attempt. Transport creation calls the same entrypoint,
     /// so readiness policy cannot drift between automatic and interactive use.
     public func prepareForConnection() async {
+        guard isEnabled else { return }
         _ = await settleConnectionReadiness()
     }
 
@@ -587,6 +602,7 @@ public final class MobileIrohRuntimeComposition:
     /// The catalog keeps cached bindings in a separate route-only view, so this
     /// method can never turn an offline cache entry into a first pairing.
     public func discoverLiveMacs() async -> [MobileDiscoveredIrohMac] {
+        guard isEnabled else { return [] }
         diagnosticLog?.record(DiagnosticEvent(.discoveryStarted, a: DiagnosticTransportKind.iroh.rawValue))
         let readiness = await settleConnectionReadiness()
         guard let runtime else {
@@ -870,6 +886,7 @@ public final class MobileIrohRuntimeComposition:
             a: DiagnosticAppLifecyclePhase.background.rawValue
         ))
         requiresFullForegroundRefreshOnNextActive = true
+        guard isEnabled else { return }
         permissionRefreshTask?.cancel()
         permissionRefreshTask = nil
         guard signOutPhase.allowsLifecycle else { return }
@@ -899,6 +916,7 @@ public final class MobileIrohRuntimeComposition:
         ))
         let requiresFullRefresh = requiresFullForegroundRefreshOnNextActive
         requiresFullForegroundRefreshOnNextActive = false
+        guard isEnabled else { return requiresFullRefresh }
         guard requiresFullRefresh else {
             permissionRefreshTask?.cancel()
             let lanPeerDiscovery = lanPeerDiscovery

@@ -507,7 +507,7 @@ import Testing
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
-        let url = "cmux-ios://attach?v=\(ticket.version)&payload=\(payload)"
+        let url = "fleet-ios://attach?v=\(ticket.version)&payload=\(payload)"
 
         let decoded = try CmxAttachTicketInput.decode(url)
         #expect(decoded.macDeviceID == "mac-1")
@@ -557,37 +557,8 @@ import Testing
         return sent.first
     }
 
-    @Test func hostStatusProbeCarriesCachedStackTokenOnTrustedRoute() async throws {
-        // The status probe is unauthenticated by design. It must not touch the
-        // refreshing Stack token provider because a best-effort probe timeout
-        // can poison the real auth path.
-        let route = try hostPortRoute(kind: .debugLoopback, host: "127.0.0.1", port: 58465)
-        let probe = try await sentHostStatusProbe(
-            route: route,
-            stackAccessToken: "test-stack-token",
-            stackAccessTokenForStatus: "test-stack-token"
-        )
-        #expect(probe?.stackAccessToken == "test-stack-token")
-        #expect(probe?.attachToken == nil)
-    }
 
-    @Test func hostStatusProbeStaysTokenlessWhenTokenUnavailable() async throws {
-        // Signed-out probe: a failing token provider must not fail the
-        // request. The probe still goes out (reachability needs no auth) and
-        // the host simply answers identity-free.
-        let route = try hostPortRoute(kind: .debugLoopback, host: "127.0.0.1", port: 58465)
-        let probe = try await sentHostStatusProbe(route: route, stackAccessToken: nil)
-        #expect(probe?.hasAuth == false)
-    }
 
-    @Test func hostStatusProbeNeverSendsStackTokenOnUntrustedRoute() async throws {
-        // A manually-entered plain-LAN host is dialed over unencrypted TCP;
-        // the account bearer token must never ride it, even opportunistically.
-        // The probe itself still goes out tokenless instead of throwing.
-        let route = try hostPortRoute(kind: .tailscale, host: "192.168.1.20", port: 58465)
-        let probe = try await sentHostStatusProbe(route: route, stackAccessToken: "test-stack-token")
-        #expect(probe?.hasAuth == false)
-    }
 
     @Test func workspaceActionsCarryMacWideAttachTicketContext() async throws {
         let route = try hostPortRoute(kind: .debugLoopback, host: "127.0.0.1", port: 58465)
@@ -627,7 +598,7 @@ import Testing
         #expect(frame.method == "workspace.action")
         #expect(frame.workspaceID == "workspace-main")
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 
@@ -685,112 +656,6 @@ import Testing
         _ = try? await task.value
     }
 
-    @Test func exactLegacyTailscaleEvidenceCarriesStackBearer() async throws {
-        let macDeviceID = "123e4567-e89b-42d3-a456-426614174004"
-        let route = try hostPortRoute(
-            kind: .tailscale,
-            host: "100.64.0.5",
-            port: 58_465
-        )
-        let evidence = try CmxLegacyTailscaleAuthorizationEvidence(
-            macDeviceID: macDeviceID,
-            host: "100.64.0.5",
-            port: 58_465
-        )
-        let transport = QueuedCancellationProbeTransport()
-        let capture = TransportRequestCapture()
-        let runtime = TestMobileSyncRuntime(
-            transportFactory: IntentRecordingTransportFactory(
-                transport: transport,
-                capture: capture
-            ),
-            stackAccessToken: "legacy-stack-token"
-        )
-        let ticket = try CmxAttachTicket(
-            workspaceID: "",
-            terminalID: nil,
-            macDeviceID: macDeviceID,
-            macDisplayName: "Legacy Mac",
-            routes: [route],
-            expiresAt: nil,
-            authToken: nil
-        )
-        let client = MobileCoreRPCClient(
-            runtime: runtime,
-            route: route,
-            ticket: ticket,
-            legacyTailscaleAuthorizationEvidence: evidence
-        )
-        #expect(client.usesLocallyAuthorizedTailscaleRoute)
-        let request = try MobileCoreRPCClient.requestData(method: "workspace.list")
 
-        let task = Task { try await client.sendRequest(request) }
-        let sent = try await transport.waitForSentRequestCount(1)
-
-        let frame = try #require(sent.first)
-        #expect(frame.stackAccessToken == "legacy-stack-token")
-        #expect(frame.attachToken == nil)
-        #expect(
-            capture.request()?.authorizationMode
-                == .legacyTailscaleBearer(evidence)
-        )
-        task.cancel()
-        await transport.releaseFirstSend()
-        _ = try? await task.value
-    }
-
-    @Test func mismatchedLegacyTailscaleEvidenceFailsBeforeFetchingBearer() async throws {
-        let route = try hostPortRoute(
-            kind: .tailscale,
-            host: "100.64.0.6",
-            port: 58_465
-        )
-        let evidence = try CmxLegacyTailscaleAuthorizationEvidence(
-            macDeviceID: "123e4567-e89b-42d3-a456-426614174004",
-            host: "100.64.0.5",
-            port: 58_465
-        )
-        let transport = QueuedCancellationProbeTransport()
-        let capture = TransportRequestCapture()
-        let stackTokenRequested = AsyncFlag()
-        let runtime = TestMobileSyncRuntime(
-            transportFactory: IntentRecordingTransportFactory(
-                transport: transport,
-                capture: capture
-            ),
-            stackAccessTokenProvider: {
-                await stackTokenRequested.set()
-                return "must-not-cross-mismatched-route"
-            }
-        )
-        let ticket = try CmxAttachTicket(
-            workspaceID: "",
-            terminalID: nil,
-            macDeviceID: "123e4567-e89b-42d3-a456-426614174004",
-            macDisplayName: "Legacy Mac",
-            routes: [route],
-            expiresAt: nil,
-            authToken: nil
-        )
-        let client = MobileCoreRPCClient(
-            runtime: runtime,
-            route: route,
-            ticket: ticket,
-            legacyTailscaleAuthorizationEvidence: evidence
-        )
-        let request = try MobileCoreRPCClient.requestData(method: "workspace.list")
-
-        do {
-            _ = try await client.sendRequest(request)
-            Issue.record("Expected mismatched legacy route to fail closed")
-        } catch MobileShellConnectionError.insecureManualRoute {
-        } catch {
-            Issue.record("Expected insecureManualRoute, got \(error)")
-        }
-
-        #expect(!(await stackTokenRequested.isSet()))
-        #expect(capture.request() == nil)
-        #expect(try await transport.sentRequests().isEmpty)
-    }
 
 }

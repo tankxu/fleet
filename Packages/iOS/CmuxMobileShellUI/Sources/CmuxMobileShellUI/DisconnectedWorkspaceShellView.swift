@@ -18,7 +18,7 @@ struct DisconnectedWorkspaceShellView: View {
     /// use the Tailscale route that pairing authorizes.
     let showAddDevice: (() -> Void)?
     let showPairingScanner: (() -> Void)?
-    let signOut: () -> Void
+    let signOut: (() -> Void)?
     /// The setup gate to highlight in the "Trouble connecting?" help (iOS only).
     /// The root passes `.macUnreachable` for a returning device whose stored Mac
     /// just failed to reconnect, and `.signedInNeverPaired` for a device that has
@@ -225,14 +225,14 @@ struct DisconnectedWorkspaceShellView: View {
                     ))
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(.accentColor)
                 .accessibilityIdentifier("MobileDisconnectedScanPairingCode")
             } else if let showAddDevice {
                 Button(action: showAddDevice) {
                     Text(L10n.string("mobile.addDevice.title", defaultValue: "Add Computer"))
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(.accentColor)
                 .accessibilityIdentifier("MobileShowAddDeviceButton")
             }
             Button {
@@ -253,7 +253,7 @@ struct DisconnectedWorkspaceShellView: View {
         #endif
         return L10n.string(
             "mobile.devices.emptyDescription",
-            defaultValue: "For Auto-Connect to find a Mac, run Fleet 0.64.20 or later on the Mac, sign in to Fleet on both devices with the same account, and keep Fleet running on the Mac while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+            defaultValue: "To add a Mac, open Fleet on it and choose Open Tailscale Pairing, then scan its code with Scan Pairing Code. Both devices must be on the same Tailscale network or local network."
         )
     }
 
@@ -353,7 +353,7 @@ struct DisconnectedWorkspaceShellView: View {
                 savedMacs.isEmpty
                     ? L10n.string(
                         "mobile.devices.emptyDescription",
-                        defaultValue: "For Auto-Connect to find a Mac, run Fleet 0.64.20 or later on the Mac, sign in to Fleet on both devices with the same account, and keep Fleet running on the Mac while both devices are online. If any requirement is missing, the Mac will not appear automatically. To use Tailscale instead, open Settings, tap Connection Method, and choose Tailscale Only."
+                        defaultValue: "To add a Mac, open Fleet on it and choose Open Tailscale Pairing, then scan its code with Scan Pairing Code. Both devices must be on the same Tailscale network or local network."
                     )
                     : savedMacDescription
             )
@@ -388,7 +388,7 @@ struct DisconnectedWorkspaceShellView: View {
                     )
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(.accentColor)
                 .accessibilityIdentifier("MobileShowAddDeviceButton")
             }
         }
@@ -411,15 +411,17 @@ struct DisconnectedWorkspaceShellView: View {
         .accessibilityIdentifier("MobileWorkspaceSettingsMenu")
         #else
         Menu {
-            Button(role: .destructive) {
-                signOut()
-            } label: {
-                Label(
-                    L10n.string("mobile.signOut", defaultValue: "Sign Out"),
-                    systemImage: "rectangle.portrait.and.arrow.right"
-                )
+            if let signOut {
+                Button(role: .destructive) {
+                    signOut()
+                } label: {
+                    Label(
+                        L10n.string("mobile.signOut", defaultValue: "Sign Out"),
+                        systemImage: "rectangle.portrait.and.arrow.right"
+                    )
+                }
+                .accessibilityIdentifier("MobileWorkspaceSignOutMenuItem")
             }
-            .accessibilityIdentifier("MobileWorkspaceSignOutMenuItem")
         } label: {
             Image(systemName: "ellipsis.circle")
         }

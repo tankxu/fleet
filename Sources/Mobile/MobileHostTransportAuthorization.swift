@@ -13,7 +13,7 @@ import StackAuth
 import os
 
 enum MobileHostConnectionAuthorizationContext: Equatable, Sendable {
-    case stackBearer
+    case pairedDevice
     case irohAdmission(CmxIrohAdmittedPeer)
 }
 
@@ -22,7 +22,7 @@ extension MobileHostConnectionAuthorizationContext {
     /// private-network listener. Keeping this separate from Iroh admission
     /// makes version-skew coverage exercise the same authorization choice as
     /// the production listener.
-    static let legacyPrivateNetworkListener: Self = .stackBearer
+    static let legacyPrivateNetworkListener: Self = .pairedDevice
 }
 
 /// Immutable trust context carried from transport admission into RPC dispatch.
@@ -147,9 +147,9 @@ final class MobileHostConnectionRegistry: @unchecked Sendable {
         return values
     }
 
-    func removeStackBearerConnections() -> [MobileHostConnection] {
+    func removePairedDeviceConnections() -> [MobileHostConnection] {
         removeConnections { authorization in
-            authorization == .stackBearer
+            authorization == .pairedDevice
         }
     }
 
@@ -252,10 +252,17 @@ enum MobileHostPublicStatusCache {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var legacyRoutes: [CmxAttachRoute] = []
     private nonisolated(unsafe) static var irohRoute: CmxAttachRoute?
+    private nonisolated(unsafe) static var listenerPort: Int?
 
-    static func update(routes nextRoutes: [CmxAttachRoute]) {
+    /// - Parameters:
+    ///   - nextRoutes: The legacy listener's advertised routes.
+    ///   - listenerPort: The port the listener is bound to, or `nil` when it
+    ///     is not listening. Signed status reports the Mac's sealed routes on
+    ///     this port.
+    static func update(routes nextRoutes: [CmxAttachRoute], listenerPort nextPort: Int?) {
         lock.lock()
         legacyRoutes = nextRoutes
+        listenerPort = nextPort
         lock.unlock()
         NotificationCenter.default.post(name: .mobileHostStatusDidChange, object: nil)
     }
@@ -301,6 +308,7 @@ enum MobileHostPublicStatusCache {
         lock.lock()
         legacyRoutes = []
         irohRoute = nil
+        listenerPort = nil
         lock.unlock()
         NotificationCenter.default.post(name: .mobileHostStatusDidChange, object: nil)
     }
@@ -326,11 +334,16 @@ enum MobileHostPublicStatusCache {
     ) -> MobileHostRPCResult {
         lock.lock()
         let cachedRoutes = mergedRoutesLocked()
+        let cachedListenerPort = listenerPort
         lock.unlock()
         return .ok(
             includeIdentity
                 ? MobileHostService.identityStatusPayload(
                     routes: cachedRoutes,
+                    sealedEndpoints: MobileHostService.sealedEndpoints(
+                        routes: cachedRoutes,
+                        listenerPort: cachedListenerPort
+                    ),
                     additionalCapabilities: additionalCapabilities,
                     phonePushAdmission: phonePushAdmission,
                     phonePushQueuePersistenceStatus:

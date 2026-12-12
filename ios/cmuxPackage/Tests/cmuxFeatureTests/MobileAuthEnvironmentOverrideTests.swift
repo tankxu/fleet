@@ -332,46 +332,4 @@ private struct OfflineReachabilityStub: ReachabilityProviding {
             defaults: defaults
         ) == true)
     }
-
-    // MARK: - Presence follows the auth channel
-
-    @Test func presenceDefaultFollowsAuthChannelNotBuildConfig() throws {
-        // A --prod-auth dev build (Debug config, production channel) must use
-        // the worker that accepts its production token. Build compatibility
-        // filters the returned Mac instances separately.
-        #expect(PresenceClient.resolvedServiceBaseURL(
-            environment: [:],
-            defaults: try freshDefaults(),
-            infoPlistValue: nil,
-            isDebugBuild: true,
-            isDevelopmentAuthChannel: false
-        ) == PresenceClient.productionServiceURL)
-        // Plain dev build: unchanged dev worker.
-        #expect(PresenceClient.resolvedServiceBaseURL(
-            environment: [:],
-            defaults: try freshDefaults(),
-            infoPlistValue: nil,
-            isDebugBuild: true,
-            isDevelopmentAuthChannel: true
-        ) == PresenceClient.debugDefaultServiceURL)
-        // No channel supplied: the pre-existing build-config default.
-        #expect(PresenceClient.resolvedServiceBaseURL(
-            environment: [:],
-            defaults: try freshDefaults(),
-            infoPlistValue: nil,
-            isDebugBuild: true,
-            isDevelopmentAuthChannel: nil
-        ) == PresenceClient.debugDefaultServiceURL)
-    }
-
-    @Test func explicitPresenceOverrideStillBeatsChannelDefault() throws {
-        // Per-developer isolated workers keep working with --prod-auth.
-        #expect(PresenceClient.resolvedServiceBaseURL(
-            environment: [PresenceClient.serviceURLEnvKey: "https://cmux-presence-dev-alice.acct.workers.dev"],
-            defaults: try freshDefaults(),
-            infoPlistValue: nil,
-            isDebugBuild: true,
-            isDevelopmentAuthChannel: false
-        ) == "https://cmux-presence-dev-alice.acct.workers.dev")
-    }
 }

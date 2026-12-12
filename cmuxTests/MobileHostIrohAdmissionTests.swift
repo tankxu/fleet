@@ -206,7 +206,7 @@ extension MobileHostAuthorizationTests {
         let admitted = await MobileHostService.connectionAuthorizationError(
             for: request,
             authorization: try irohAdmissionContext(),
-            stackAuthorization: { _ in
+            pairedDeviceAuthorization: { _ in
                 await recorder.record()
                 return .failure(MobileHostRPCError(
                     code: "unauthorized",
@@ -219,8 +219,8 @@ extension MobileHostAuthorizationTests {
 
         let tcp = await MobileHostService.connectionAuthorizationError(
             for: request,
-            authorization: .stackBearer,
-            stackAuthorization: { _ in
+            authorization: .pairedDevice,
+            pairedDeviceAuthorization: { _ in
                 await recorder.record()
                 return .failure(MobileHostRPCError(
                     code: "unauthorized",
@@ -256,7 +256,7 @@ struct IrohTailscaleVersionSkewMacGateTests {
                 await MobileHostService.connectionAuthorizationError(
                     for: request,
                     authorization: authorization,
-                    stackAuthorization: { _ in
+                    pairedDeviceAuthorization: { _ in
                         .failure(MobileHostRPCError(
                             code: "unauthorized",
                             message: "Iroh admission must not use Stack authorization"
@@ -307,7 +307,7 @@ struct IrohTailscaleVersionSkewMacGateTests {
             """#.utf8
         )
         let transport = LegacyIOSCompatibilityByteTransport()
-        let stackAuthorization = LegacyStackAuthorizationRecorder()
+        let pairedDeviceAuthorization = LegacyStackAuthorizationRecorder()
         let session = MobileHostConnection(
             id: UUID(),
             transport: transport,
@@ -317,8 +317,8 @@ struct IrohTailscaleVersionSkewMacGateTests {
                 await MobileHostService.connectionAuthorizationError(
                     for: request,
                     authorization: .legacyPrivateNetworkListener,
-                    stackAuthorization: { decoded in
-                        await stackAuthorization.record(decoded)
+                    pairedDeviceAuthorization: { decoded in
+                        await pairedDeviceAuthorization.record(decoded)
                         guard decoded.auth?.stackAccessToken == "legacy-stack-token" else {
                             return .failure(MobileHostRPCError(
                                 code: "unauthorized",
@@ -355,8 +355,8 @@ struct IrohTailscaleVersionSkewMacGateTests {
         #expect(response["ok"] as? Bool == true)
         #expect(result["method"] as? String == "workspace.list")
         #expect(result["authorization"] as? String == "stack_bearer")
-        #expect(await stackAuthorization.invocationCount() == 1)
-        #expect(await stackAuthorization.lastToken() == "legacy-stack-token")
+        #expect(await pairedDeviceAuthorization.invocationCount() == 1)
+        #expect(await pairedDeviceAuthorization.lastToken() == "legacy-stack-token")
 
         await transport.finishReceiving()
         await runTask.value
@@ -365,7 +365,7 @@ struct IrohTailscaleVersionSkewMacGateTests {
     @Test func testLegacyCompatibilityPolicyCannotBecomeIrohAdmission() {
         #expect(
             MobileHostConnectionAuthorizationContext.legacyPrivateNetworkListener
-                == .stackBearer
+                == .pairedDevice
         )
     }
 
@@ -458,7 +458,7 @@ extension MobileHostAuthorizationTests {
             for: request,
             authorization: try irohAdmissionContext(),
             supportsArtifactLane: true,
-            stackStatus: { _ in .ok(["routes": []]) }
+            pairedDeviceStatus: { _ in .ok(["routes": []]) }
         )
         guard case let .ok(admittedPayload as [String: Any]) = admitted else {
             return #expect(Bool(false), "Admitted Iroh status must return an object")
@@ -471,7 +471,7 @@ extension MobileHostAuthorizationTests {
             for: request,
             authorization: try irohAdmissionContext(),
             supportsArtifactLane: false,
-            stackStatus: { _ in .ok(["routes": []]) }
+            pairedDeviceStatus: { _ in .ok(["routes": []]) }
         )
         guard case let .ok(unownedPayload as [String: Any]) = admittedWithoutHandler else {
             return #expect(Bool(false), "Admitted Iroh status must return an object")
@@ -481,8 +481,8 @@ extension MobileHostAuthorizationTests {
 
         let tcp = await MobileHostService.connectionStatusResult(
             for: request,
-            authorization: .stackBearer,
-            stackStatus: { _ in
+            authorization: .pairedDevice,
+            pairedDeviceStatus: { _ in
                 .ok(MobileHostService.publicStatusPayload(routes: []))
             }
         )

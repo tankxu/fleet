@@ -73,11 +73,11 @@ struct SetupHelpView: View {
             Text(highlight == nil
                 ? L10n.string(
                     "mobile.setupHelp.introReference",
-                    defaultValue: "To see your computer's terminals here, sign in to the same Fleet account on both devices and keep Fleet running on the computer. Connection is automatic after that."
+                    defaultValue: "To see your computer's terminals here, pair this phone with Fleet on the computer and keep Fleet running there. Connection is automatic after that."
                 )
                 : L10n.string(
                     "mobile.setupHelp.intro",
-                    defaultValue: "To see your computer's terminals here, sign in to the same Fleet account on both devices and keep Fleet running on the computer. The step you are on is marked below."
+                    defaultValue: "To see your computer's terminals here, pair this phone with Fleet on the computer and keep Fleet running there. The step you are on is marked below."
                 ))
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -124,7 +124,7 @@ struct SetupHelpView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(L10n.string(
                     "mobile.setupHelp.networkBody",
-                    defaultValue: "Fleet connects through Iroh, which links this phone to your computer directly when possible and through an encrypted Fleet relay when not. Both devices verify your account, and the relay cannot read your terminals. No network setup is required."
+                    defaultValue: "Fleet connects directly to your computer over Tailscale or the local network. No Fleet server is involved; every request is signed with this phone's pairing key."
                 ))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -150,7 +150,7 @@ struct SetupHelpView: View {
 
                 Text(L10n.string(
                     "mobile.setupHelp.lanBody",
-                    defaultValue: "If both devices are on Tailscale, another VPN, or the same network, Fleet can use it as a faster direct path. The connection stays encrypted and verified either way."
+                    defaultValue: "Tailscale encrypts the connection. On a plain local network, requests are still signed and verified, but traffic is not encrypted."
                 ))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -167,7 +167,7 @@ struct SetupHelpView: View {
         } footer: {
             Text(L10n.string(
                 "mobile.setupHelp.sameAccountFooter",
-                defaultValue: "Both devices must be signed in to the same Fleet account. A private network never replaces that check."
+                defaultValue: "Each pairing code works once and only for the Mac that shows it. A network never replaces pairing."
             ))
         }
         .accessibilityIdentifier("MobileSetupHelpNetworkSection")

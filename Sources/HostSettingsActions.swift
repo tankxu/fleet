@@ -510,6 +510,8 @@ final class HostSettingsActions: SettingsHostActions {
             return String(localized: "settings.mobile.route.tailscale", defaultValue: "Tailscale")
         case .debugLoopback:
             return String(localized: "settings.mobile.route.loopback", defaultValue: "Loopback")
+        case .lan:
+            return String(localized: "settings.mobile.route.lan", defaultValue: "Local Network")
         case .iroh:
             return String(localized: "settings.mobile.route.iroh", defaultValue: "Iroh")
         case .websocket:

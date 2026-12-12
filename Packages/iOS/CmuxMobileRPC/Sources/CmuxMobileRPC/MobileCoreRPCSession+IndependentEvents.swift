@@ -149,7 +149,7 @@ extension MobileCoreRPCSession {
         let message = (errorPayload?["message"] as? String) ?? "RPC error"
         let code = errorPayload?["code"] as? String
         switch code {
-        case "unauthorized":
+        case "unauthorized", "pairing_revoked":
             settlePendingRequest(
                 requestID: id,
                 settlement: .response(.failure(.authorizationFailed(message)))

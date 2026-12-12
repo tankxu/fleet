@@ -571,6 +571,55 @@ import Testing
         #expect(routes.isEmpty)
     }
 
+    @Test func tailscaleMethodKeepsLocalNetworkRouteWithoutGrant() throws {
+        // A QR-scanned pairing has no Tailscale grant; its sealed LAN route is
+        // what lets the phone reconnect after a relaunch.
+        let lan = try CmxAttachRoute(
+            id: "lan",
+            kind: .lan,
+            endpoint: .hostPort(host: "192.168.1.139", port: 58465),
+            priority: 20
+        )
+        let routes = MobileShellComposite.storedReconnectRoutes(
+            [try tailscale(), lan],
+            supportedKinds: [.iroh, .lan, .tailscale],
+            preferNonLoopback: true,
+            tailscaleRequirement: MobileShellComposite.TailscaleRouteRequirement(
+                macDeviceID: "test-mac",
+                grantRoutes: []
+            )
+        )
+
+        // The ungranted Tailscale route survives as its sealed twin, tried
+        // first, so the phone still reaches the Mac away from home.
+        #expect(routes == [
+            try CmxAttachRoute(
+                id: "lan_tailscale",
+                kind: .lan,
+                endpoint: .hostPort(host: "100.82.214.112", port: 50906),
+                priority: 10
+            ),
+            lan,
+        ])
+    }
+
+    /// The sealed twin sorts first (same priority, `lan_` id); the granted
+    /// plaintext route stays as a fallback.
+    @Test func tailscaleMethodWithGrantKeepsBothRoutesSealedFirst() throws {
+        let tailscale = try tailscale()
+        let routes = MobileShellComposite.storedReconnectRoutes(
+            [tailscale],
+            supportedKinds: [.lan, .tailscale],
+            preferNonLoopback: true,
+            tailscaleRequirement: MobileShellComposite.TailscaleRouteRequirement(
+                macDeviceID: "test-mac",
+                grantRoutes: [tailscale]
+            )
+        )
+
+        #expect(routes.map(\.kind) == [.lan, .tailscale])
+    }
+
     @Test func tailscaleMethodRejectsMismatchedGrantWithoutIrohFallback() throws {
         let otherDestination = try tailscale(50907)
         let routes = MobileShellComposite.storedReconnectRoutes(
@@ -797,5 +846,16 @@ import Testing
         #expect(applied)
         #expect(store.activeRoute == nil)
         #expect(factory.attemptedKinds().filter { $0 == .iroh }.count == 1)
+    }
+
+    /// The Mac's reply is not signed, so reported routes are adopted only from
+    /// a connection that authenticates the Mac end to end (the sealed channel
+    /// or Iroh). A forged reply on a plaintext route must not rewrite them.
+    @Test func reportedSealedRoutesAreAdoptedOnlyOverAnAuthenticatedChannel() {
+        #expect(MobileShellComposite.adoptsReportedSealedRoutes(over: .lan))
+        #expect(MobileShellComposite.adoptsReportedSealedRoutes(over: .iroh))
+        for kind: CmxAttachTransportKind in [.tailscale, .websocket, .debugLoopback] {
+            #expect(!MobileShellComposite.adoptsReportedSealedRoutes(over: kind), "\(kind)")
+        }
     }
 }

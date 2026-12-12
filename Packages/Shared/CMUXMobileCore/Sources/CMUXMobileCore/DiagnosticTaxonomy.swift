@@ -10,6 +10,7 @@ public enum DiagnosticTransportKind: Int, Sendable, Codable, CaseIterable {
     case tailscale = 2
     case websocket = 3
     case debugLoopback = 4
+    case localNetwork = 5
 
     /// Maps a pairing-route transport without preserving its address or other
     /// route metadata.
@@ -23,6 +24,8 @@ public enum DiagnosticTransportKind: Int, Sendable, Codable, CaseIterable {
             self = .websocket
         case .debugLoopback:
             self = .debugLoopback
+        case .lan:
+            self = .localNetwork
         }
     }
 }
@@ -836,6 +839,24 @@ public enum DiagnosticAppEventKind: Int, Sendable, Codable, CaseIterable {
 
     // MARK: Appended persistence events
     case pairedMacStoreWriteStarted = 660
+
+    // MARK: Fleet phone UX events
+    /// The selected Chief tab was tapped again and the transcript jumped to the latest message.
+    /// Count: 1 when the tab bar's scroll-to-top was intercepted, 0 when the
+    /// system scrolled to the top first.
+    case chiefTabReselected = 661
+    /// A terminal scroll gesture (drag plus momentum) ended. Count: whole wheel
+    /// ticks delivered; elapsed: gesture duration.
+    case terminalScrollGestureEnded = 662
+    /// The keyboard was gone but the terminal was still laid out above it, so the
+    /// dock was settled back to full height. Count: the stale keyboard height in points.
+    case terminalKeyboardDockRecovered = 663
+    /// The Mac took a Chief message. Elapsed: the round trip.
+    case chiefMessageSent = 664
+    /// A Chief message did not reach the Mac; the draft went back into the field.
+    case chiefMessageSendFailed = 665
+    /// A Claude Code session opened in the chat view on its own (its remembered view).
+    case chatOpenedByDefault = 666
 }
 
 /// High-level lifecycle state for one phone-controlled Simulator stream.

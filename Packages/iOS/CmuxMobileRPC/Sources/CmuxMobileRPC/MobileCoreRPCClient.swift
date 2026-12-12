@@ -31,10 +31,13 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
     /// Whether this session is bound to an exact Tailscale endpoint the user
     /// authorized locally, rather than an endpoint learned through discovery.
     public var usesLocallyAuthorizedTailscaleRoute: Bool {
-        guard route.kind == .tailscale else { return false }
         switch transportRequest.authorizationMode {
         case .legacyTailscaleBearer, .userAuthorizedTailscalePairing:
-            return true
+            return route.kind == .tailscale
+        case .localNetworkChannel:
+            // A sealed local-network route is authorized by this device's
+            // pairing just the same.
+            return route.kind == .lan
         case .stackBearer, .transportAdmission:
             return false
         }
@@ -45,6 +48,7 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
     let session: MobileCoreRPCSession
     private let stackTokenGate: RPCStackTokenGate
     private let stackTokenForceRefreshGate: RPCStackTokenGate
+    private let pairingGate: RPCDevicePairingGate
     private let lifecycleGate: MobileRPCClientLifecycleGate
 
     /// Create a client bound to one route + attach ticket.
@@ -102,6 +106,10 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
             authorizationMode = .userAuthorizedTailscalePairing(
                 userTailscalePairingAuthorization
             )
+        } else if route.kind == .lan {
+            // Sealed with the stored pairing, or the scanned QR's offer
+            // while this client is the one enrolling.
+            authorizationMode = .localNetworkChannel(ticket.pairingEnrollment)
         } else {
             authorizationMode = .stackBearer
         }
@@ -119,6 +127,12 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
             ?? RPCStackTokenGate(timedOutResetNanoseconds: stackTokenGateResetNanoseconds)
         self.stackTokenForceRefreshGate = stackTokenForceRefreshGate
             ?? RPCStackTokenGate(timedOutResetNanoseconds: stackTokenGateResetNanoseconds)
+        self.pairingGate = RPCDevicePairingGate(
+            ticket: ticket,
+            store: runtime.devicePairingCredentials,
+            clientName: runtime.devicePairingClientName,
+            enrollments: runtime.devicePairingEnrollments
+        )
         let independentEventFactory: MobileCoreRPCSession.IndependentEventByteStreamFactory?
         if route.kind == .iroh,
            let provider = runtime.independentEventByteStreamProvider {
@@ -382,38 +396,16 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
             requestData,
             deadline: deadline
         )
-        do {
-            return try await sendAuthenticatedRequest(
-                preparedRequest,
-                deadline: deadline,
-                allowAuthRetry: true,
-                hostStatusStackToken: hostStatusStackToken,
-                attachTicketPolicy: attachTicketPolicy
-            )
-        } catch let error as MobileShellConnectionError {
-            // The host rejected this request on Stack-auth grounds. Before
-            // surfacing it (which drives the re-auth prompt), force exactly one
-            // fresh-token mint and retry once: the persisted access token is
-            // commonly just stale past its ~1h TTL while the refresh token is
-            // still valid, and a normal provider call would hand back the same
-            // stale token. An `account_mismatch` rejection is deliberately NOT
-            // retried here — it means the Mac is signed in to a different
-            // account, so retrying with a fresh token of THIS account cannot
-            // help and would only weaken the same-account gate; it surfaces as
-            // `.rpcError("account_mismatch", _)`, not `.authorizationFailed`.
-            guard transportUsesStackBearer,
-                  case .authorizationFailed = error else { throw error }
-            try await forceRefreshStackTokenForRetry(deadline: deadline)
-            // Re-run with retry disabled so a fresh token that is still rejected
-            // surfaces as a definitive auth failure instead of looping.
-            return try await sendAuthenticatedRequest(
-                preparedRequest,
-                deadline: deadline,
-                allowAuthRetry: false,
-                hostStatusStackToken: hostStatusStackToken,
-                attachTicketPolicy: attachTicketPolicy
-            )
-        }
+        // Device-pairing signatures are fresh per request, so an
+        // authorization failure is definitive: there is no stale token to
+        // refresh and retry, unlike cmux's Stack bearer.
+        return try await sendAuthenticatedRequest(
+            preparedRequest,
+            deadline: deadline,
+            allowAuthRetry: true,
+            hostStatusStackToken: hostStatusStackToken,
+            attachTicketPolicy: attachTicketPolicy
+        )
     }
 
     /// Adds the rolling-compatible opt-in only after the Iroh accept owner is
@@ -443,33 +435,6 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
         params["event_transport"] = "iroh_server_events_v1"
         request["params"] = params
         return (try? JSONSerialization.data(withJSONObject: request)) ?? requestData
-    }
-
-    /// Force a single Stack token refresh ahead of a retry.
-    ///
-    /// The force-refresher closure maps a transient refresh failure (session
-    /// intact) to `.connectionClosed` so a network blip stays retryable and does
-    /// not trip the re-auth prompt; a definitive failure surfaces as
-    /// `.authorizationFailed` to drive re-auth.
-    private func forceRefreshStackTokenForRetry(deadline: RPCRequestDeadline) async throws {
-        do {
-            _ = try await stackTokenForceRefreshGate.token(
-                timeoutNanoseconds: try deadline.remainingNanoseconds()
-            ) { [runtime] in
-                try await runtime.stackAccessTokenForceRefresher()
-            }
-        } catch let error as MobileShellConnectionError {
-            throw error
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            throw MobileShellConnectionError.authorizationFailed(
-                L10n.string(
-                    "mobile.pairing.stackAuthTokenUnavailable",
-                    defaultValue: "Sign in on your computer with the same account, then try again."
-                )
-            )
-        }
     }
 
     private func sendAuthenticatedRequest(
@@ -543,7 +508,6 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
         let requestNeedsAuth = Self.requestRequiresAuth(request)
         let requestIsCoveredByAttachTicket = !Self.requestNeedsStackAuthFallback(request, ticket: ticket)
         var auth: [String: Any] = [:]
-        var requestStackAccessToken: String?
         let attachToken = ticket.authToken?.trimmingCharacters(in: .whitespacesAndNewlines)
         let hasAttachToken = attachToken?.isEmpty == false
         if let attachToken,
@@ -556,126 +520,56 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
             // expiry), so they never reach this branch.
             if !ticket.isExpired(at: runtime.now()) {
                 auth["attach_token"] = attachToken
-            } else if !canSendStackBearer {
-                throw MobileShellConnectionError.attachTicketExpired
             }
         }
-        // The host treats Stack auth as the SOLE authorization gate: EVERY
-        // authorized request must carry the owner's stack_access_token, even when
-        // an attach_token is also present. The attach ticket is route-discovery
-        // and workspace-selection only and never authorizes on its own, so a
-        // request that ships attach_token-only (e.g. ticket-covered workspace.list)
-        // is rejected host-side with `missingStackTokens`. Always present the
-        // Stack token for authorized requests; attach_token rides along as
-        // supplementary route/workspace context.
-        let shouldSendStackAuth = requestNeedsAuth
-        if shouldSendStackAuth {
-            guard canSendStackBearer else {
-                throw MobileShellConnectionError.insecureManualRoute
-            }
-            do {
-                let token = try await stackAccessToken(deadline: deadline)
-                auth["stack_access_token"] = token
-                requestStackAccessToken = token
-            } catch let error as MobileShellConnectionError {
-                // The provider already classified the failure: a transient
-                // token-fetch failure (offline / refresh server hiccup, session
-                // still intact) maps to `.connectionClosed` so the connection
-                // survives a network blip past the ~1h access-token TTL without a
-                // manual re-sign-in; only a definitive failure surfaces as
-                // `.authorizationFailed` to route to the re-auth prompt. Mapping
-                // everything to `.authorizationFailed` here is what made retry
-                // fail permanently.
-                throw error
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
+        // The device-pairing signature is the host's SOLE authorization gate:
+        // every authorized request is signed over its whole frame with this
+        // device's pairing secret (never sent), and the attach token rides
+        // along only as route/workspace context. The status probe is signed
+        // too when a credential exists, which lets the host reveal its identity.
+        if !auth.isEmpty {
+            request["auth"] = auth
+        }
+        if requestNeedsAuth || isHostStatusRequest(request) {
+            if let credential = try await pairingCredential(deadline: deadline) {
+                return AuthenticatedRequestPayload(
+                    data: try credential.signedRequestFrame(request, now: runtime.now()),
+                    stackAccessToken: nil
+                )
+            } else if requestNeedsAuth {
                 throw MobileShellConnectionError.authorizationFailed(
                     L10n.string(
-                        "mobile.pairing.stackAuthTokenUnavailable",
-                        defaultValue: "Sign in on your computer with the same account, then try again."
+                        "mobile.pairing.notPaired",
+                        defaultValue: "This iPhone is not paired with this Mac. Scan the pairing QR code on the Mac."
                     )
                 )
             }
         }
-        if !requestNeedsAuth,
-           isHostStatusRequest(request),
-           canSendStackBearer {
-            let stackAccessToken: String?
-            if let hostStatusStackToken {
-                stackAccessToken = hostStatusStackToken
-            } else {
-                stackAccessToken = try await stackAccessTokenForStatus(deadline: deadline)
-            }
-            if let stackAccessToken {
-                auth["stack_access_token"] = stackAccessToken
-            }
-        }
-        if !auth.isEmpty {
-            request["auth"] = auth
-        }
         return AuthenticatedRequestPayload(
             data: try JSONSerialization.data(withJSONObject: request),
-            stackAccessToken: requestStackAccessToken
+            stackAccessToken: nil
         )
     }
 
-    private func stackAccessTokenForStatus(deadline: RPCRequestDeadline) async throws -> String? {
-        let task = Task<String?, any Error> { [runtime] in
-            await runtime.stackAccessTokenForStatusProvider()
-        }
-        do {
-            return try await RPCTaskTimeout().value(
-                task,
-                timeoutNanoseconds: try deadline.remainingNanoseconds()
+    /// The pairing credential for this client's Mac, enrolling first when
+    /// the ticket came from a fresh pairing QR.
+    private func pairingCredential(deadline: RPCRequestDeadline) async throws -> CmxDevicePairingCredential? {
+        try await pairingGate.credential { [session] enrollRequest in
+            let (id, data) = try Self.requestWithGuaranteedID(
+                try Self.requestData(
+                    method: CmxDevicePairingCrypto.enrollMethod,
+                    params: enrollRequest.wireObject
+                )
             )
-        } catch {
-            task.cancel()
-            throw error
-        }
-    }
-
-    private func stackAccessToken(deadline: RPCRequestDeadline) async throws -> String {
-        try await stackTokenGate.token(timeoutNanoseconds: try deadline.remainingNanoseconds()) { [runtime] in
-            try await runtime.stackAccessTokenProvider()
-        }
-    }
-
-    private var transportUsesStackBearer: Bool {
-        switch transportRequest.authorizationMode {
-        case .stackBearer, .legacyTailscaleBearer, .userAuthorizedTailscalePairing:
-            true
-        case .transportAdmission:
-            false
-        }
-    }
-
-    /// One authorization decision shared by every token-send site. Generic
-    /// plaintext routes remain restricted to loopback; the legacy mode is valid
-    /// only while its immutable device/IP/port evidence still matches.
-    private var canSendStackBearer: Bool {
-        switch transportRequest.authorizationMode {
-        case .stackBearer:
-            return allowsStackAuthFallback
-                && MobileShellRouteAuthPolicy.routeAllowsStackAuth(route)
-        case let .legacyTailscaleBearer(evidence):
-            guard route.kind == .tailscale,
-                  case let .hostPort(host, port) = route.endpoint else {
-                return false
-            }
-            return evidence.authorizes(
-                macDeviceID: ticket.macDeviceID,
-                host: host,
-                port: port
+            let response = try await session.send(
+                payload: data,
+                requestID: id,
+                deadlineUptimeNanoseconds: deadline.uptimeNanoseconds
             )
-        case let .userAuthorizedTailscalePairing(authorization):
-            guard route.kind == .tailscale,
-                  case let .hostPort(host, port) = route.endpoint else {
-                return false
+            guard let result = try JSONSerialization.jsonObject(with: response) as? [String: Any] else {
+                throw MobileShellConnectionError.invalidResponse
             }
-            return authorization.authorizes(host: host, port: port)
-        case .transportAdmission:
-            return false
+            return result
         }
     }
 
@@ -761,10 +655,9 @@ public final class MobileCoreRPCClient: MobileSyncing, Sendable {
 
     private static func requestRequiresAuth(_ request: [String: Any]) -> Bool {
         let method = (request["method"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Only the unauthenticated host probe is exempt. attach_ticket.create has no
-        // attach token yet (it mints the ticket), so requiring auth routes it through
-        // the Stack Auth account token: a ticket can only be created by a signed-in user.
-        return method != "mobile.host.status"
+        // Only the host probe and enrollment are exempt; enrollment carries
+        // its own proof (the pairing QR's one-time offer).
+        return method != "mobile.host.status" && method != CmxDevicePairingCrypto.enrollMethod
     }
 
     private static func stringParamSelection(

@@ -232,8 +232,10 @@ final class KeyboardShortcutContextTests: XCTestCase {
         XCTAssertTrue(nonBrowser.overlaps(markdown))
     }
 
-    func testSurfaceDigitFamilyCoexistsWithPrioritizedSidebarModeShortcuts() {
-        let surfaceDigits = KeyboardShortcutSettings.Action.selectSurfaceByNumber.defaultShortcut
+    func testControlDigitFamilyCoexistsWithPrioritizedSidebarModeShortcuts() {
+        // Fleet ships Ctrl+1…9 on Select Page; the coexistence is the same one
+        // upstream relies on for Select Surface.
+        let surfaceDigits = KeyboardShortcutSettings.Action.selectFleetPageByNumber.defaultShortcut
         let sidebarFiles = KeyboardShortcutSettings.Action.switchRightSidebarToFiles.defaultShortcut
 
         // Re-recording the factory default ⌃1 for Select Surface 1…9 must not be
@@ -245,14 +247,14 @@ final class KeyboardShortcutContextTests: XCTestCase {
         XCTAssertFalse(
             KeyboardShortcutSettings.Action.switchRightSidebarToFiles.conflicts(
                 with: surfaceDigits,
-                proposedAction: .selectSurfaceByNumber,
+                proposedAction: .selectFleetPageByNumber,
                 configuredShortcut: sidebarFiles
             )
         )
         // Symmetric direction: recording the prioritized sidebar action onto a
         // stroke inside the digit family coexists the same way.
         XCTAssertFalse(
-            KeyboardShortcutSettings.Action.selectSurfaceByNumber.conflicts(
+            KeyboardShortcutSettings.Action.selectFleetPageByNumber.conflicts(
                 with: sidebarFiles,
                 proposedAction: .switchRightSidebarToFiles,
                 configuredShortcut: surfaceDigits

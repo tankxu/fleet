@@ -156,6 +156,10 @@
 	<string></string>
 	<key>NSMainStoryboardFile</key>
 	<string></string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Fleet finds your paired iPhone and iPad on this network and stands in for them here, so Xcode reaches them over Tailscale when they are away.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Fleet transcribes voice notes from your paired devices on this Mac. Audio never leaves the Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>A program running within cmux would like to use your microphone.</string>
 	<key>NSPrincipalClass</key>

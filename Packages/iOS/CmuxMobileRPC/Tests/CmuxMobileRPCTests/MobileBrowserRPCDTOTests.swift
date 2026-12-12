@@ -102,7 +102,7 @@ import Testing
             ticketWorkspaceID: "workspace-main"
         )
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
     }
 
     @Test func browserCreateCarriesMatchingWorkspaceTicketContext() async throws {
@@ -112,7 +112,7 @@ import Testing
             ticketWorkspaceID: "workspace-main"
         )
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
     }
 
     @Test func panelCommandUsesMacWideTicketContext() async throws {
@@ -122,7 +122,7 @@ import Testing
             ticketWorkspaceID: ""
         )
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
     }
 
     @Test func panelCommandOmitsUnprovableWorkspaceTicketContext() async throws {
@@ -132,7 +132,7 @@ import Testing
             ticketWorkspaceID: "workspace-main"
         )
         #expect(frame.attachToken == nil)
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
     }
 
     @Test func viewportUpdateUsesMacWideTicketContext() async throws {
@@ -147,7 +147,7 @@ import Testing
             ticketWorkspaceID: ""
         )
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
     }
 
     private func recordedRequest(

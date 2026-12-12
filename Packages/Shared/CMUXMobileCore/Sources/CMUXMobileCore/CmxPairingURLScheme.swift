@@ -2,7 +2,7 @@ import Foundation
 
 /// The channel-specific URL scheme carried by cmux pairing/attach deep links.
 ///
-/// All builds used to register and emit one scheme (`cmux-ios`), so scanning a
+/// All builds used to register and emit one scheme (`fleet-ios`), so scanning a
 /// beta/prod pairing QR with the iOS Camera app could open a *dev* build that
 /// happened to be installed (the OS picks an arbitrary app when several claim
 /// a scheme). The scheme is therefore channel-specific, mirroring how
@@ -32,13 +32,15 @@ import Foundation
 public struct CmxPairingURLScheme {
     private init() {}
 
-    /// The scheme Release (TestFlight beta + App Store) builds register and emit.
-    public static let release = "cmux-ios"
+    /// The scheme Release builds register and emit. Fleet uses its own
+    /// schemes so a cmux QR (which authorizes through cmux's Stack account)
+    /// never opens the Fleet app, and vice versa.
+    public static let release = "fleet-ios"
 
     /// The scheme development (DEBUG/tagged) builds register and emit.
-    public static let development = "cmux-ios-dev"
+    public static let development = "fleet-ios-dev"
 
-    /// Every scheme any cmux build may emit; parsers accept all of them.
+    /// Every scheme any Fleet build may emit; parsers accept all of them.
     public static let all: [String] = [release, development]
 
     /// The scheme this build emits in pairing QRs and attach URLs.

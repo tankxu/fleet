@@ -15,16 +15,21 @@ struct MobilePrimaryTabScaffold<
     @Bindable var searchCoordinator: MobilePrimarySearchCoordinator
     let notificationUnreadCount: Int
     let taskComposerAction: (() -> Void)?
+    /// The Chief tab's content; `nil` hides the tab (previews and fixtures).
+    let chief: AnyView?
     let workspaces: Workspaces
     let notifications: Notifications
     let workspaceSearch: WorkspaceSearch
     let notificationSearch: NotificationSearch
+    /// Bumped each time the already-selected Chief tab is tapped again.
+    @State private var chiefReselect = ChiefTabReselect()
 
     init(
         selection: Binding<MobilePrimaryTab>,
         searchCoordinator: MobilePrimarySearchCoordinator,
         notificationUnreadCount: Int,
         taskComposerAction: (() -> Void)? = nil,
+        chief: AnyView? = nil,
         @ViewBuilder workspaces: () -> Workspaces,
         @ViewBuilder notifications: () -> Notifications,
         @ViewBuilder workspaceSearch: () -> WorkspaceSearch,
@@ -34,6 +39,7 @@ struct MobilePrimaryTabScaffold<
         self.searchCoordinator = searchCoordinator
         self.notificationUnreadCount = notificationUnreadCount
         self.taskComposerAction = taskComposerAction
+        self.chief = chief
         self.workspaces = workspaces()
         self.notifications = notifications()
         self.workspaceSearch = workspaceSearch()
@@ -80,7 +86,7 @@ struct MobilePrimaryTabScaffold<
             }
             .ignoresSafeArea(.container, edges: .bottom)
         } else {
-            TabView(selection: $selection) {
+            TabView(selection: tabSelection) {
                 primaryTabs
             }
             .accessibilityIdentifier("MobilePrimaryTabs")
@@ -101,6 +107,11 @@ struct MobilePrimaryTabScaffold<
         Binding(
             get: { selection },
             set: { newValue in
+                // Reached only when the interceptor below is not in place: the
+                // system then scrolls the chat to the top on its own.
+                if newValue == .chief, selection == .chief {
+                    chiefReselect = ChiefTabReselect(count: chiefReselect.count + 1, systemScrollsToTop: true)
+                }
                 if (selection == .search || searchCoordinator.isPresented),
                    newValue.searchScope != nil {
                     searchCoordinator.deactivateCurrentSearch()
@@ -187,6 +198,27 @@ struct MobilePrimaryTabScaffold<
                 systemImage: "rectangle.stack"
             )
             .accessibilityIdentifier("MobilePrimaryTabWorkspaces")
+        }
+
+        // Second in the bar, but the tab Fleet opens on (WorkspaceShellView).
+        if let chief {
+            Tab(value: MobilePrimaryTab.chief) {
+                chief
+                    .environment(\.chiefTabReselect, chiefReselect)
+                    // A re-tap goes to the latest message instead of the system's
+                    // jump to the top (the oldest message).
+                    .background(TabReselectInterceptor {
+                        chiefReselect = ChiefTabReselect(count: chiefReselect.count + 1, systemScrollsToTop: false)
+                    })
+            } label: {
+                Label {
+                    Text(L10n.string("mobile.tabs.chief", defaultValue: "Chief"))
+                } icon: {
+                    // The Mac's four-point star, sized like the other tab symbols.
+                    Image(uiImage: ChiefStar.templateImage(side: 24))
+                }
+                .accessibilityIdentifier("MobilePrimaryTabChief")
+            }
         }
 
         Tab(value: MobilePrimaryTab.notifications) {

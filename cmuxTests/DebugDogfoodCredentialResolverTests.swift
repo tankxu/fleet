@@ -293,6 +293,19 @@ import Testing
 /// file" bug, so these tests drive the wrapper directly with injected file
 /// fakes.
 @Suite struct MacAuthCompositionDogfoodAutoSignInTests {
+    @Test func fleetNeverSignsInFromTheLaunchEnvironment() {
+        // Fleet has no accounts: Stack credentials injected into the launch
+        // environment must not reach the auth coordinator's auto-login.
+        let environment = MacAuthComposition.environmentWithoutAccountSignIn([
+            "CMUX_UITEST_STACK_EMAIL": "someone@example.com",
+            "CMUX_UITEST_STACK_PASSWORD": "hunter2",
+            "CMUX_PORT": "9180",
+        ])
+        #expect(environment["CMUX_UITEST_STACK_EMAIL"] == nil)
+        #expect(environment["CMUX_UITEST_STACK_PASSWORD"] == nil)
+        #expect(environment["CMUX_PORT"] == "9180")
+    }
+
     @Test func authProjectSwitchIsDetectedAndThenStabilizes() throws {
         let suiteName = "cmuxTests.macAuthProjectSwitch.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

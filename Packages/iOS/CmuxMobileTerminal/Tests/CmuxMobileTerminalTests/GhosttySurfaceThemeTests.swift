@@ -85,14 +85,16 @@ import UIKit
         terminalConfigTheme: rawConfig
     )
     defer { view.prepareForDismantle() }
-    let resetWhileReversed = Data(
-        ("\u{1B}]10;#123456\u{1B}\\" +
-            "\u{1B}]11;#654321\u{1B}\\" +
-            "\u{1B}]4;200;rgb:ab/cd/ef\u{1B}\\" +
-            "\u{1B}[?5h" +
-            "\u{1B}]110\u{1B}\\" +
-            "\u{1B}]111\u{1B}\\").utf8
-    )
+    // Joined from an array: one long `+` chain times out the type checker.
+    let resetWhileReversedText: String = [
+        "\u{1B}]10;#123456\u{1B}\\",
+        "\u{1B}]11;#654321\u{1B}\\",
+        "\u{1B}]4;200;rgb:ab/cd/ef\u{1B}\\",
+        "\u{1B}[?5h",
+        "\u{1B}]110\u{1B}\\",
+        "\u{1B}]111\u{1B}\\",
+    ].joined()
+    let resetWhileReversed = Data(resetWhileReversedText.utf8)
 
     #expect(await view.processOutputAndWait(resetWhileReversed))
     let frame = try exportThemeFrame(from: view)

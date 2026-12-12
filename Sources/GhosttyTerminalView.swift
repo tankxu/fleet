@@ -3382,7 +3382,12 @@ class GhosttyApp {
                 rawValue: urlString,
                 sourceWorkspaceId: callbackTabId ?? surfaceView.tabId,
                 sourcePanelId: callbackSurfaceId ?? surfaceView.terminalSurface?.id,
-                workingDirectory: surfaceView.currentDirectoryActionDispatcher.directorySnapshot()
+                workingDirectory: surfaceView.currentDirectoryActionDispatcher.directorySnapshot(),
+                // Read the live modifier state: libghostty fires this from the
+                // click, while Command-Option is still held.
+                opensInDefaultBrowser: NSEvent.modifierFlags
+                    .intersection(.deviceIndependentFlagsMask)
+                    .intersection([.command, .option, .control, .shift]) == [.command, .option]
             )
             return performOnMain {
                 TerminalLinkOpenCoordinator().open(request)
@@ -3554,8 +3559,9 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
         )
     }
 
-    static func focusLog(_ message: String) {
+    static func focusLog(_ message: @autoclosure () -> String) {
         guard focusDebugEnabled else { return }
+        let message = message()
         AppDelegate.shared?.focusLog.append(message)
         #if DEBUG
         NSLog("[FOCUSDBG] %@", message)
@@ -3737,6 +3743,8 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
     private var keyTables: [String] = []
     fileprivate private(set) var keyboardCopyModeActive = false
     private var wordPathHoverActive = false
+    /// Created on the first pointer move; nil keeps typing paths free of it.
+    fileprivate var pathHoverPreviewStorage: TerminalPathHoverPreviewController?
     private var keyboardCopyModeConsumedKeyUps: Set<UInt16> = []
     private var imeConsumedKeyUps: Set<UInt16> = []
     private var manualNamedKeyConsumedKeyUps: Set<UInt16> = []
@@ -4052,6 +4060,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
             NotificationCenter.default.removeObserver(windowObserver)
             self.windowObserver = nil
         }
+        pathHoverPreviewStorage?.dismiss()
         // Balance the cursor stack if the view is removed while hover is active
         if wordPathHoverActive {
             wordPathHoverActive = false
@@ -5590,6 +5599,9 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
     override func keyDown(with event: NSEvent) {
         if routeInputDuringClipboardRead(event) { return }
         terminalSurface?.didReceiveExplicitInput()
+        if let pathHoverPreviewStorage, pathHoverPreviewStorage.isActive {
+            pathHoverPreviewStorage.dismiss()
+        }
 #if DEBUG
         let typingTimingStart = CmuxTypingTiming.start()
         let phaseTotalStart = ProcessInfo.processInfo.systemUptime
@@ -6196,6 +6208,9 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
             cmdHeld: event.modifierFlags.contains(.command),
             suppressPathHover: suppressCommandPathHover
         )
+        pathHoverPreviewStorage?.modifierFlagsChanged(
+            suppressCommandPathHover ? event.modifierFlags.subtracting(.command) : event.modifierFlags
+        )
     }
 
     private func shouldSuppressCommandPathHover(for flags: NSEvent.ModifierFlags) -> Bool {
@@ -6463,6 +6478,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
         guard let surface = surface else { return }
         let eventPoint = convert(event.locationInWindow, from: nil)
         trackMousePointIfUsable(eventPoint)
+        if handlePathHoverCommandClick(at: eventPoint, event: event, surface: surface) { return }
         // Only update mouse position on the first click to prevent unwanted cursor
         // movement during double-click selection (issue #1698)
         if event.clickCount == 1 {
@@ -7207,6 +7223,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
 
     override func rightMouseDown(with event: NSEvent) {
         if routeInputDuringClipboardRead(event) { return }
+        pathHoverPreviewStorage?.dismiss()
         focusFromPointerDown()
         guard let surface = surface else { return }
         if !ghostty_surface_mouse_captured(surface) {
@@ -7324,6 +7341,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
                 keyEquivalent: ""
             )
             item.target = self
+            addRunSelectionMenuItem(to: menu, surface: surface)
             addTranslateSelectionMenuItem(to: menu, surface: surface)
         }
         let pasteItem = menu.addItem(
@@ -7455,6 +7473,10 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
             cmdHeld: event.modifierFlags.contains(.command),
             suppressPathHover: suppressCommandPathHover
         )
+        pathHoverPreviewController().pointerMoved(
+            to: eventPoint,
+            modifierFlags: suppressCommandPathHover ? event.modifierFlags.subtracting(.command) : event.modifierFlags
+        )
     }
 
     override func mouseEntered(with event: NSEvent) {
@@ -7500,6 +7522,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
 
     override func mouseExited(with event: NSEvent) {
         if routeInputDuringClipboardRead(event) { return }
+        pathHoverPreviewStorage?.pointerExited()
         if wordPathHoverActive {
             wordPathHoverActive = false
             NSCursor.pop()
@@ -7550,6 +7573,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
 
     override func scrollWheel(with event: NSEvent) {
         if routeInputDuringClipboardRead(event) { return }
+        pathHoverPreviewStorage?.dismiss()
         NotificationCenter.default.post(name: .ghosttyDidReceiveWheelScroll, object: self)
         guard let surface = surface else { return }
         lastScrollEventTime = CACurrentMediaTime()
@@ -12795,5 +12819,114 @@ struct GhosttyTerminalView: NSViewRepresentable {
         coordinator.hostedView = nil
 
         nsView.subviews.forEach { $0.removeFromSuperview() }
+    }
+}
+
+// MARK: - Path hover preview host
+
+extension GhosttyNSView: TerminalPathHoverPreviewHost {
+    fileprivate func pathHoverPreviewController() -> TerminalPathHoverPreviewController {
+        if let pathHoverPreviewStorage { return pathHoverPreviewStorage }
+        let controller = TerminalPathHoverPreviewController(host: self)
+        pathHoverPreviewStorage = controller
+        return controller
+    }
+
+    /// Opens a wrapped path that Ghostty only matched one row of. Returns true
+    /// when the click was consumed and must not reach Ghostty.
+    fileprivate func handlePathHoverCommandClick(
+        at point: NSPoint,
+        event: NSEvent,
+        surface: ghostty_surface_t
+    ) -> Bool {
+        guard event.clickCount == 1,
+              event.modifierFlags.contains(.command),
+              !ghostty_surface_has_selection(surface),
+              !ghostty_surface_mouse_captured(surface) else {
+            pathHoverPreviewStorage?.dismiss()
+            return false
+        }
+        let path = pathHoverPreviewController().commandClickPath(at: point, modifierFlags: event.modifierFlags)
+        pathHoverPreviewStorage?.dismiss()
+        guard let path else { return false }
+#if DEBUG
+        cmuxDebugLog("link.wrappedPath cmdClick path=\(path)")
+#endif
+        pathHoverOpenThroughLinkRouting(path)
+        return true
+    }
+
+#if DEBUG
+    /// The path hover preview's state for `fleet.debug.hover_state`.
+    func pathHoverDebugSnapshot() -> [String: Any] {
+        pathHoverPreviewStorage?.debugSnapshot ?? ["created": false]
+    }
+#endif
+
+    var pathHoverHostView: NSView { self }
+
+    func pathHoverGrid() -> TerminalPathHoverGrid? {
+        guard let surface else { return nil }
+        var native = ghostty_surface_grid_metrics_s()
+        guard ghostty_surface_grid_metrics(surface, &native),
+              native.columns > 0, native.rows > 0,
+              native.cell_width.isFinite, native.cell_width > 0,
+              native.cell_height.isFinite, native.cell_height > 0,
+              native.padding_left.isFinite, native.padding_top.isFinite else { return nil }
+        return TerminalPathHoverGrid(
+            columns: Int(native.columns),
+            rows: Int(native.rows),
+            cellWidth: CGFloat(native.cell_width),
+            cellHeight: CGFloat(native.cell_height),
+            paddingLeft: CGFloat(native.padding_left),
+            paddingTop: CGFloat(native.padding_top),
+            viewHeight: bounds.height
+        )
+    }
+
+    func pathHoverReadViewportRow(_ row: Int, columns: Int) -> String? {
+        guard let surface, row >= 0, columns > 0 else { return nil }
+        let selection = ghostty_selection_s(
+            top_left: ghostty_point_s(
+                tag: GHOSTTY_POINT_VIEWPORT,
+                coord: GHOSTTY_POINT_COORD_EXACT,
+                x: 0,
+                y: UInt32(row)
+            ),
+            bottom_right: ghostty_point_s(
+                tag: GHOSTTY_POINT_VIEWPORT,
+                coord: GHOSTTY_POINT_COORD_EXACT,
+                x: UInt32(columns - 1),
+                y: UInt32(row)
+            ),
+            rectangle: false
+        )
+        var text = ghostty_text_s()
+        guard ghostty_surface_read_text(surface, selection, &text) else { return nil }
+        defer { ghostty_surface_free_text(surface, &text) }
+        guard let ptr = text.text, text.text_len > 0 else { return "" }
+        return String(decoding: Data(bytes: ptr, count: Int(text.text_len)), as: UTF8.self)
+    }
+
+    func pathHoverContext() -> TerminalPathHoverContext? {
+        guard let terminalSurface,
+              let workspace = terminalSurface.owningWorkspace(),
+              workspace.canResolveTerminalPathsAgainstLocalFilesystem(surfaceID: terminalSurface.id) else {
+            return nil
+        }
+        return TerminalPathHoverContext(
+            workingDirectory: resolvedWordPathWorkingDirectory(workspace: workspace, terminalSurface: terminalSurface)
+        )
+    }
+
+    func pathHoverOpenThroughLinkRouting(_ path: String) {
+        TerminalLinkOpenCoordinator().open(
+            TerminalLinkOpenRequest(
+                rawValue: path,
+                sourceWorkspaceId: tabId,
+                sourcePanelId: terminalSurface?.id,
+                workingDirectory: currentDirectoryActionDispatcher.directorySnapshot()
+            )
+        )
     }
 }

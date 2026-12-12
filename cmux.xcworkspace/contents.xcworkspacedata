@@ -87,6 +87,9 @@
          location = "group:CmuxMobileSupport">
       </FileRef>
       <FileRef
+         location = "group:CmuxMobileTailnet">
+      </FileRef>
+      <FileRef
          location = "group:CmuxMobileTerminal">
       </FileRef>
       <FileRef
@@ -121,6 +124,9 @@
          location = "group:CmuxCanvasUI">
       </FileRef>
       <FileRef
+         location = "group:CmuxChief">
+      </FileRef>
+      <FileRef
          location = "group:CmuxCommandPalette">
       </FileRef>
       <FileRef
@@ -131,6 +137,9 @@
       </FileRef>
       <FileRef
          location = "group:CMUXDebugLog">
+      </FileRef>
+      <FileRef
+         location = "group:CmuxDeviceBridge">
       </FileRef>
       <FileRef
          location = "group:CmuxDiffComments">

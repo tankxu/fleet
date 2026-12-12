@@ -688,7 +688,11 @@ extension MobileShellComposite {
                 persistedRoutes: legacyTailscaleRoutes
             ) != nil
         }
-        if firstRoute.kind == .iroh || hasAuthorizedLegacyTailscaleRoute {
+        // A local-network route is sealed with this device's stored pairing
+        // (``CmxLocalChannel``), so it dials the stored ticket directly
+        // rather than exchanging a manual-host ticket.
+        let hasLocalNetworkRoute = pinnedRoutes.contains { $0.kind == .lan }
+        if firstRoute.kind == .iroh || hasAuthorizedLegacyTailscaleRoute || hasLocalNetworkRoute {
             do {
                 let ticket = try Self.storedMacTicket(
                     name: name,

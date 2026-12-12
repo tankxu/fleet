@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import CMUXMobileCore
 import CmuxMobileSupport
 import CmuxMobileTerminalKit
 import QuartzCore
@@ -20,6 +21,44 @@ private enum KeyboardDockGeometrySource {
         return ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27
             ? .keyboardNotifications
             : .systemLayoutGuide
+    }
+}
+
+/// Whether the software keyboard is on screen, app-wide. A host that is off-window
+/// when the keyboard hides never sees that hide; this tells it, when it returns,
+/// that the keyboard height it last laid out for is gone.
+@MainActor
+final class SoftwareKeyboardPresence {
+    static let shared = SoftwareKeyboardPresence()
+    private(set) var isVisible = false
+
+    private init() {
+        let center = NotificationCenter.default
+        center.addObserver(
+            forName: UIResponder.keyboardWillShowNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { SoftwareKeyboardPresence.shared.isVisible = true }
+        }
+        center.addObserver(
+            forName: UIResponder.keyboardWillHideNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { SoftwareKeyboardPresence.shared.isVisible = false }
+        }
+    }
+}
+
+/// When a host must settle its dock back to full height because the keyboard it
+/// laid out for is gone.
+nonisolated enum KeyboardDockRecoveryPolicy {
+    /// - Parameters:
+    ///   - laidOutKeyboardHeight: The keyboard height the dock currently reserves.
+    ///   - keyboardIsVisible: Whether a software keyboard is on screen now.
+    static func shouldRecover(laidOutKeyboardHeight: CGFloat, keyboardIsVisible: Bool) -> Bool {
+        laidOutKeyboardHeight > 0.5 && !keyboardIsVisible
     }
 }
 
@@ -96,6 +135,13 @@ public final class GhosttySurfaceHostView: UIView {
             name: UIResponder.keyboardWillChangeFrameNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardDidHide(_:)),
+            name: UIResponder.keyboardDidHideNotification,
+            object: nil
+        )
+        _ = SoftwareKeyboardPresence.shared
     }
 
     @available(*, unavailable)
@@ -117,6 +163,15 @@ public final class GhosttySurfaceHostView: UIView {
             return
         }
         guard !keyboardTransitionActive else { return }
+        // The keyboard may have hidden while this host was off-window (another
+        // tab or page), so that hide never reached it.
+        if KeyboardDockRecoveryPolicy.shouldRecover(
+            laidOutKeyboardHeight: keyboardTargetHeight,
+            keyboardIsVisible: SoftwareKeyboardPresence.shared.isVisible
+        ) {
+            recoverDockFromHiddenKeyboard(animated: false)
+            return
+        }
         settleDockWithoutKeyboardAnimation()
     }
 
@@ -143,6 +198,51 @@ public final class GhosttySurfaceHostView: UIView {
         beginKeyboardTransition(
             targetHeight: targetHeight,
             targetIsVisible: targetIsVisible,
+            transition: transition
+        )
+    }
+
+    /// The keyboard finished hiding. iOS 27 can end a hide without a
+    /// will-change-frame that moved this host back down (for example one that
+    /// still reports an on-screen end frame), which left the terminal parked at
+    /// half height above where the keyboard was.
+    @objc private func keyboardDidHide(_ notification: Notification) {
+        guard window != nil,
+              KeyboardDockRecoveryPolicy.shouldRecover(
+                  laidOutKeyboardHeight: keyboardTargetHeight,
+                  keyboardIsVisible: false
+              ) else { return }
+        recoverDockFromHiddenKeyboard(animated: true)
+    }
+
+    /// Runs the normal keyboard transition to a hidden keyboard, so the terminal,
+    /// clip, and dock return to full height together.
+    private func recoverDockFromHiddenKeyboard(animated: Bool) {
+        let screenBounds = window?.windowScene?.screen.bounds ?? bounds
+        let offscreen = CGRect(
+            x: 0,
+            y: screenBounds.maxY,
+            width: screenBounds.width,
+            height: keyboardTargetHeight
+        )
+        let hide = Notification(
+            name: UIResponder.keyboardWillChangeFrameNotification,
+            object: nil,
+            userInfo: [
+                UIResponder.keyboardFrameBeginUserInfoKey: offscreen,
+                UIResponder.keyboardFrameEndUserInfoKey: offscreen,
+                UIResponder.keyboardAnimationDurationUserInfoKey: animated ? 0.25 : 0.0,
+                UIResponder.keyboardAnimationCurveUserInfoKey: UIView.AnimationCurve.easeInOut.rawValue,
+            ]
+        )
+        guard let transition = MobileKeyboardTransition(notification: hide) else { return }
+        surfaceView.diagnosticLog?.recordAppEvent(
+            .terminalKeyboardDockRecovered,
+            count: Int(keyboardTargetHeight.rounded())
+        )
+        beginKeyboardTransition(
+            targetHeight: 0,
+            targetIsVisible: false,
             transition: transition
         )
     }

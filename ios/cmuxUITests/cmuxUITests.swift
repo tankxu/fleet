@@ -8136,7 +8136,7 @@ final class cmuxUITests: XCTestCase {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         let payload = base64URLEncode(try encoder.encode(ticket))
-        guard let url = URL(string: "cmux-ios://attach?v=\(ticket.version)&payload=\(payload)") else {
+        guard let url = URL(string: "fleet-ios://attach?v=\(ticket.version)&payload=\(payload)") else {
             throw URLError(.badURL)
         }
         return url

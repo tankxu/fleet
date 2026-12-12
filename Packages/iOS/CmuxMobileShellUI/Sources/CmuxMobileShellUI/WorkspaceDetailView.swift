@@ -86,6 +86,8 @@ struct WorkspaceDetailView: View {
     /// The session chat mode was entered on, pinned so sorting cannot swap the conversation
     /// out from under the user mid-read. Cleared when chat mode turns off.
     @State var pinnedChatSessionID: String?
+    /// The session whose remembered view was last applied, so it is applied once.
+    @State var autoChatViewSessionID: String?
     @State var chatSessions: [ChatSessionDescriptor] = []
     @State var chatSessionsWorkspaceID: String?
     /// Last terminal id whose cached snapshot said it had a chat session.
@@ -194,7 +196,11 @@ struct WorkspaceDetailView: View {
             .onChange(of: workspaceChangesHintEligibilityKey) { _, _ in
                 refreshWorkspaceChangesHint()
             }
+            .onChange(of: rememberedChatViewKey, initial: true) { _, _ in
+                applyRememberedChatView()
+            }
             .onChange(of: selectedTerminalID) { _, _ in
+                leaveChatForOtherTerminal()
                 visibleArtifactCount = 0
                 refreshCachedChatToggleAnchor()
                 syncTerminalPickerRows(includeTitleChanges: true)

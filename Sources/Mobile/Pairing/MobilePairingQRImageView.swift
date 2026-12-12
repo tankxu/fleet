@@ -14,7 +14,7 @@ import SwiftUI
 /// SwiftUI upscales it with interpolation disabled, so every module stays a
 /// sharp nearest-neighbor square at any display size and backing scale.
 struct MobilePairingQRImageView: View {
-    /// The string encoded into the QR (the `cmux-ios://attach?...` URL).
+    /// The string encoded into the QR (the `fleet-ios://attach?...` URL).
     let payload: String
 
     var body: some View {

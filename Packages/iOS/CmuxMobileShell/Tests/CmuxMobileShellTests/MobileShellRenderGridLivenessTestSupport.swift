@@ -31,7 +31,7 @@ actor LivenessHostRouter {
         var action: String?
         var title: String?
         var attachToken: String?
-        var stackAccessToken: String?
+        var pairingID: String?
     }
 
     private var recorded: [RecordedRequest] = []
@@ -129,7 +129,7 @@ actor LivenessHostRouter {
         action: String? = nil,
         title: String? = nil,
         attachToken: String? = nil,
-        stackAccessToken: String? = nil
+        pairingID: String? = nil
     ) {
         recorded.append(RecordedRequest(
             method: method,
@@ -144,7 +144,7 @@ actor LivenessHostRouter {
             action: action,
             title: title,
             attachToken: attachToken,
-            stackAccessToken: stackAccessToken
+            pairingID: pairingID
         ))
         resumeSatisfiedCountWaiters()
     }
@@ -264,9 +264,9 @@ actor LivenessHostRouter {
         }
     }
 
-    func authorization(for method: String) -> [(attachToken: String?, stackAccessToken: String?)] {
+    func authorization(for method: String) -> [(attachToken: String?, pairingID: String?)] {
         recorded.filter { $0.method == method }.map {
-            (attachToken: $0.attachToken, stackAccessToken: $0.stackAccessToken)
+            (attachToken: $0.attachToken, pairingID: $0.pairingID)
         }
     }
 
@@ -832,7 +832,7 @@ actor LivenessTransport: CmxByteTransport {
                 action: params?["action"] as? String,
                 title: params?["title"] as? String,
                 attachToken: auth?["attach_token"] as? String,
-                stackAccessToken: auth?["stack_access_token"] as? String
+                pairingID: auth?["pairing_id"] as? String
             )
             // Answer each request concurrently so one held response cannot
             // head-of-line block later RPCs, matching the Mac host's
@@ -929,7 +929,7 @@ func attachURL(for ticket: CmxAttachTicket) throws -> String {
         .replacingOccurrences(of: "+", with: "-")
         .replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "=", with: "")
-    return "cmux-ios://attach?v=\(ticket.version)&payload=\(payload)"
+    return "fleet-ios://attach?v=\(ticket.version)&payload=\(payload)"
 }
 
 /// Poll until `condition` is true, bounded at `attempts` x 10ms. Returns the

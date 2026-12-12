@@ -96,6 +96,9 @@ extension AppDelegate {
                 while items.last?.isSeparatorItem == true {
                     items.removeLast()
                 }
+                if let pageItem = newFleetPageMenuItem(windowId: context.windowId) {
+                    items.append(pageItem)
+                }
                 addRenderedSection(items)
             case .cloud:
                 let cloudMenu = TitlebarCloudVMButton.makeCloudVMMenu()

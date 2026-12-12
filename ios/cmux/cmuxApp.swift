@@ -1,5 +1,7 @@
 import CMUXMobileCore
 import CmuxMobileShell
+import CmuxMobileShellUI
+import CmuxMobileTailnet
 import CmuxMobileTransport
 import Foundation
 import OSLog
@@ -43,10 +45,10 @@ struct cmuxApp: App {
             discoveryCompatibilityPolicy: buildCompatibilityPolicy,
             diagnosticLog: diagnosticLog
         )
-        let connectivityInvalidationServiceURL = PresenceClient
-            .resolvedServiceBaseURL(
-                isDevelopmentAuthChannel: auth.authEnvironment == .development
-            )
+        // Fleet runs no Iroh relay or trust broker: the phone reaches the Mac
+        // only over LAN and Tailscale, so Iroh never starts or logs.
+        iroh.disable()
+        let connectivityInvalidationServiceURL = PresenceClient.resolvedServiceBaseURL()
         let connectivityInvalidationBaseURL = connectivityInvalidationServiceURL
             .flatMap { URL(string: $0) }
         if connectivityInvalidationBaseURL == nil {
@@ -72,10 +74,23 @@ struct cmuxApp: App {
         let fallbackRegistrations = supportedKinds.map { kind in
             CmxRouteTransportFactoryRegistration(kind: kind, factory: networkFactory)
         }
+        // LAN and WireGuard routes run over Fleet's encrypted local channel,
+        // keyed by the same Keychain pairing the RPC layer signs with.
+        #if DEBUG && targetEnvironment(simulator)
+        // Unsigned Simulator dev builds cannot write the Keychain.
+        let devicePairingCredentials = SimulatorDevicePairingCredentialStore()
+        #else
+        let devicePairingCredentials = KeychainDevicePairingCredentialStore()
+        #endif
+        // Tailscale addresses go through the in-app node while it runs, so the
+        // phone reaches the Mac without the system Tailscale VPN.
+        let localChannelFactory = CmxLocalChannelByteTransportFactory(tailnet: Self.embeddedTailnet) { macDeviceID in
+            await devicePairingCredentials.credential(forMacDeviceID: macDeviceID)
+        }
         let registrations = [
             CmxRouteTransportFactoryRegistration(
-                kind: .iroh,
-                factory: iroh.transportFactory
+                kind: .lan,
+                factory: localChannelFactory
             ),
         ] + fallbackRegistrations
         let transportFactory: CmxRouteTransportFactory
@@ -90,6 +105,7 @@ struct cmuxApp: App {
             stackAccessTokenProvider: CMUXMobileRuntime.stackAccessTokenProvider(from: auth.coordinator),
             stackAccessTokenForStatusProvider: CMUXMobileRuntime.stackAccessTokenForStatusProvider(from: auth.coordinator),
             stackAccessTokenForceRefresher: CMUXMobileRuntime.stackAccessTokenForceRefresher(from: auth.coordinator),
+            devicePairingCredentials: devicePairingCredentials,
             independentEventByteStreamProvider: { request in
                 try await iroh.serverEventByteStream(for: request)
             },
@@ -122,6 +138,9 @@ struct cmuxApp: App {
         )
     }()
 
+    /// The in-app Tailscale node (Settings → Tailscale), created before the transports that dial through it.
+    static let embeddedTailnet = EmbeddedTailnet()
+
     init() {
         Self.root.pushCoordinator.configure(delegate: appDelegate)
         appDelegate.pushCoordinator = Self.root.pushCoordinator
@@ -137,6 +156,7 @@ struct cmuxApp: App {
                 // whole session funnel stays empty until the first
                 // background-and-return.
                 .onChange(of: scenePhase, initial: true) { _, newPhase in
+                    if newPhase == .active { Self.embeddedTailnet.noteForeground() }
                     Self.root.handleScenePhase(newPhase)
                 }
         }
@@ -154,7 +174,8 @@ struct cmuxApp: App {
             mobileRootScene
             #endif
         }
-        .environment(\.irohSettingsController, Self.root.iroh)
+        // No Networking (Iroh relay) settings page: Fleet runs no Iroh.
+        .environment(\.embeddedTailnetSettings, AnyView(EmbeddedTailnetSettingsSection(tailnet: Self.embeddedTailnet)))
         .environment(
             \.dogfoodAttachPreparation,
             DogfoodAttachPreparation {

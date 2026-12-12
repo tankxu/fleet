@@ -1332,8 +1332,13 @@ class TabManager: ObservableObject {
             ])
 #endif
             // Once per launch, not once per install: see FleetWelcomeLaunchGate.
+            // On the board, only the first card on a page gets it.
             if autoWelcomeIfNeeded && select && initialSurface == .terminal
-                && FleetWelcomeLaunchGate.shouldShow {
+                && FleetWelcomeLaunchGate.shouldShow
+                && !FleetCanvasPageStore.selectedPageHasWorkspaces(
+                    in: .standard,
+                    workspaceIds: capturedTabs.map(\.id)
+                ) {
                 if let appDelegate = AppDelegate.shared {
                     appDelegate.sendWelcomeCommandWhenReady(to: newWorkspace, markShownOnSend: true)
                 } else {
@@ -2511,6 +2516,10 @@ class TabManager: ObservableObject {
         debugPrimeWorkspaceSwitchTrigger("select", to: workspace.id)
 #endif
         selectWorkspaceId(workspace.id, notificationDismissalContext: .explicitWorkspaceResume)
+        // The board follows selection changes on its own, but showing the
+        // workspace that is already selected changes nothing it observes; ask
+        // it to bring that workspace's page into view either way.
+        FleetCanvasPageCommand.post(.reveal(workspaceId: workspace.id), to: self)
     }
 
     // Keep selectTab as convenience alias

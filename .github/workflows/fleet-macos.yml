@@ -1,0 +1,204 @@
+name: Fleet macOS app
+
+# Builds Fleet.app (com.tankxu.fleet, Release, arm64) and uploads it signed.
+#
+# Two jobs on purpose: `build` compiles third-party code (SwiftPM packages,
+# Rust crates, Zig) offline under scripts/fleet-ci/build.sb and holds no
+# secrets; `sign` runs on a fresh runner, receives only the built bundle, and
+# is the only job that can see the signing certificate.
+#
+# Install the result locally with scripts/fleet-ci/install-latest.sh.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - ci/cloud-build
+      - feat/fleet-no-accounts
+      - feat/fleet-device-bridge
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "web/**"
+      - "ios/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLEET_XCODE_APP: ${{ vars.FLEET_XCODE_APP }}
+
+jobs:
+  build:
+    runs-on: ${{ vars.FLEET_MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/fleet-setup
+        with:
+          cli-helper: "true"
+
+      - name: Cache Rust crates and targets
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            Native/DiffSidecar/target
+            Native/CommandPaletteNucleoFFI/target
+          key: fleet-cargo-${{ hashFiles('Native/*/Cargo.lock', 'Native/DiffSidecar/rust-toolchain.toml') }}
+          restore-keys: fleet-cargo-
+
+      - name: Install Rust toolchains
+        run: ./scripts/install-rust-ci.sh
+
+      - name: Fetch crates (online, no build code runs)
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --manifest-path Native/CommandPaletteNucleoFFI/Cargo.toml
+          TOOLCHAIN="$(awk -F '"' '/^[[:space:]]*channel[[:space:]]*=/{print $2; exit}' Native/DiffSidecar/rust-toolchain.toml)"
+          rustup run "$TOOLCHAIN" cargo fetch --locked --manifest-path Native/DiffSidecar/Cargo.toml
+
+      - name: Cache Swift packages
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: .spm-cache
+          key: fleet-spm-mac-${{ hashFiles('cmux.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: fleet-spm-mac-
+
+      - name: Resolve Swift packages (online)
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/sanitize-xcode-source-packages-cache.py .spm-cache
+          # Package manifests are evaluated here inside SwiftPM's own manifest
+          # sandbox, which has no network either; no package code is compiled.
+          xcodebuild -resolvePackageDependencies \
+            -project cmux.xcodeproj -scheme cmux \
+            -clonedSourcePackagesDirPath .spm-cache
+
+      - name: Build diff sidecar (offline, outside Xcode)
+        # Inside an Xcode script phase `cc` is the toolchain clang, which finds
+        # no SDK once run-diff-sidecar-cargo.sh scrubs SDKROOT (ld: library
+        # 'System' not found). build-diff-sidecar.sh picks up a binary built
+        # here instead of running cargo in the phase.
+        run: ./scripts/fleet-ci/offline.sh ./scripts/build-diff-sidecar.sh
+
+      - name: Build Fleet.app (offline)
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          status=0
+          CMUX_SKIP_ZIG_BUILD=1 ./scripts/fleet-ci/offline.sh xcodebuild \
+            -project cmux.xcodeproj -scheme cmux -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build/mac \
+            -clonedSourcePackagesDirPath .spm-cache \
+            -disableAutomaticPackageResolution \
+            -skipMacroValidation -skipPackagePluginValidation \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CMUX_SKIP_ZIG_BUILD=1 \
+            STRIP_INSTALLED_PRODUCT=YES COPY_PHASE_STRIP=YES \
+            build > build/mac-build.log 2>&1 || status=$?
+          if [[ "$status" != 0 ]]; then
+            # The full log overflows the step log; show the errors and the tail,
+            # the whole thing is uploaded as an artifact.
+            grep -nE ' error: |^error:|sandbox_apply|BUILD FAILED|following build commands failed' build/mac-build.log | head -150 || true
+            tail -80 build/mac-build.log
+            exit "$status"
+          fi
+          tail -5 build/mac-build.log
+
+      - name: Assemble bundle
+        run: |
+          set -euo pipefail
+          APP=build/mac/Build/Products/Release/Fleet.app
+          # The build phase left a stub (CMUX_SKIP_ZIG_BUILD); put the real
+          # theme-picker helper in.
+          install -m 755 build/ghostty-cli-helper/ghostty "$APP/Contents/Resources/bin/ghostty"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
+          [[ "$BUNDLE_ID" == com.tankxu.fleet ]] || { echo "unexpected bundle id $BUNDLE_ID" >&2; exit 1; }
+          lipo -archs "$APP/Contents/MacOS/Fleet"
+          # tar keeps the framework symlinks and exec bits a plain artifact upload loses.
+          tar -C "$(dirname "$APP")" -cf Fleet-unsigned.tar Fleet.app
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mac-build-log
+          path: build/mac-build.log
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Fleet-macos-unsigned
+          path: Fleet-unsigned.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ${{ vars.FLEET_MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 20
+    env:
+      HAS_CERT: ${{ secrets.FLEET_SIGNING_CERT_P12_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/fleet-ci
+            scripts/apple-developer-id-certs
+            scripts/remove-sparkle-sandbox-xpc-services.sh
+            cmux-helper.entitlements
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: Fleet-macos-unsigned
+
+      - name: Unpack
+        run: |
+          mkdir -p out
+          tar -C out -xf Fleet-unsigned.tar
+
+      - name: Import signing certificate
+        if: env.HAS_CERT == 'true'
+        env:
+          FLEET_SIGNING_CERT_P12_BASE64: ${{ secrets.FLEET_SIGNING_CERT_P12_BASE64 }}
+          FLEET_SIGNING_CERT_PASSWORD: ${{ secrets.FLEET_SIGNING_CERT_PASSWORD }}
+        run: ./scripts/fleet-ci/import-signing-cert.sh
+
+      - name: Sign
+        run: ./scripts/fleet-ci/sign-mac-app.sh out/Fleet.app
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent out/Fleet.app Fleet-macos.zip
+          printf '%s\n' "${GITHUB_SHA}" > build-sha.txt
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Fleet-macos
+          path: |
+            Fleet-macos.zip
+            build-sha.txt
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Delete signing keychain
+        if: always()
+        run: ./scripts/fleet-ci/delete-signing-keychain.sh

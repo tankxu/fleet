@@ -459,9 +459,13 @@ if [[ -n "$settings_domain" ]]; then
 
 fi
 
-# Find cmux CLI (same directory as this script).
+# Find cmux CLI (same directory as this script). The Fleet fork ships the same
+# CLI as `fleet`, so fall back to that name before giving up.
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 CMUX_CLI="$SELF_DIR/cmux"
+if [[ ! -x "$CMUX_CLI" && -x "$SELF_DIR/fleet" ]]; then
+    CMUX_CLI="$SELF_DIR/fleet"
+fi
 
 if [[ ! -x "$CMUX_CLI" ]]; then
     system_open "$@"

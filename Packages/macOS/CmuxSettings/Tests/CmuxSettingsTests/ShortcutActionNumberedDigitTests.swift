@@ -6,11 +6,27 @@ struct ShortcutActionNumberedDigitTests {
     @Test func onlyNumberedSelectionActionsUseDigitMatching() {
         for action in ShortcutAction.allCases {
             let expected = action == .selectSurfaceByNumber || action == .selectWorkspaceByNumber
+                || action == .selectFleetPageByNumber
             #expect(
                 action.usesNumberedDigitMatching == expected,
                 "\(action) usesNumberedDigitMatching should be \(expected)"
             )
         }
+    }
+
+    @Test func fleetPageDigitsUseControlAndSurfacesMoveToControlCommand() {
+        #expect(
+            ShortcutAction.selectFleetPageByNumber.defaultShortcut
+                == StoredShortcut(first: ShortcutStroke(key: "1", control: true))
+        )
+        #expect(
+            ShortcutAction.selectSurfaceByNumber.defaultShortcut
+                == StoredShortcut(first: ShortcutStroke(key: "1", command: true, control: true))
+        )
+        #expect(
+            ShortcutAction.newFleetPage.defaultShortcut
+                == StoredShortcut(first: ShortcutStroke(key: "n", command: true, control: true))
+        )
     }
 
     @Test func diffViewerScrollToTopDefaultIsChord() {

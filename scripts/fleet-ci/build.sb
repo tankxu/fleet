@@ -1,0 +1,22 @@
+;; Offline build sandbox for Fleet's GitHub Actions builds.
+;;
+;; CI counterpart of the local ~/.config/sandbox/build.sb used by safe-build.
+;; Dependencies are fetched in an earlier online step that runs no build code
+;; (cargo fetch, zig build --fetch, xcodebuild -resolvePackageDependencies,
+;; the checksum-pinned GhosttyKit download). Everything that compiles or runs
+;; third-party code then runs under this profile:
+;;   - no network at all: a build.rs / build.zig / SwiftPM plugin that wants
+;;     the network is an anomaly, and it cannot exfiltrate anything;
+;;   - no writes to the runner's file-command directory, so build code cannot
+;;     append to GITHUB_ENV / GITHUB_PATH / GITHUB_OUTPUT and steer later steps.
+;;
+;; Signing never happens in the same job: the build jobs hold no secrets.
+;;
+;; Usage: scripts/fleet-ci/offline.sh <command...>
+
+(version 1)
+(allow default)
+
+(deny network*)
+
+(deny file-write* (subpath (param "FILE_COMMANDS_DIR")))

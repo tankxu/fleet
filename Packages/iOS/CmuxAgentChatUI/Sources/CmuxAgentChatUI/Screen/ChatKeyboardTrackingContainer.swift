@@ -31,6 +31,12 @@ struct ChatKeyboardTrackingContainer<Transcript: View, Composer: View>: UIViewCo
         _ uiViewController: ChatKeyboardTrackingViewController<ChatKeyboardTrackedRoot<Transcript>, ChatKeyboardTrackedRoot<Composer>>,
         context: Context
     ) {
+        // The transcript and composer live in nested hosting controllers that
+        // read their scheme from UIKit traits, not from this view's SwiftUI
+        // environment. Forward the scheme so a host that draws the chat over
+        // its own background (e.g. the terminal theme) gets matching bubbles.
+        uiViewController.traitOverrides.userInterfaceStyle =
+            context.environment.colorScheme == .dark ? .dark : .light
         uiViewController.transcriptOverlayGeometry = context.coordinator.overlayGeometry
         uiViewController.transcriptView = trackedTranscriptRoot(for: uiViewController)
         uiViewController.composerView = ChatKeyboardTrackedRoot(content: composer)

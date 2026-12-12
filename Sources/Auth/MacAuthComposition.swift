@@ -91,22 +91,7 @@ struct MacAuthComposition {
             baseURL: AuthEnvironment.stackBaseURL.absoluteString,
             noAutomaticPrefetch: true
         )
-        // DEBUG-only: make a tagged `cmux DEV` build come up already signed in
-        // as the dogfood account, mirroring iOS. A tagged build is a separate
-        // bundle (separate keychain), so it starts signed out. iOS injects
-        // `CMUX_UITEST_STACK_*` into the launch environment; the Mac app needs
-        // the same, but a `cmux DEV` opened from Finder / the CMUX Tag Opener
-        // does not inherit a shell's environment, so the resolver also reads
-        // `~/.secrets/cmuxterm-dev.env` / `~/.secrets/cmux.env` directly. The
-        // resolver runs unconditionally and applies file-first precedence, so
-        // on the dog Mac the verified dogfood file wins even when stale Stack
-        // creds are present in the environment; only the two resolved cred keys
-        // are filled in (never the whole file). When the only creds are
-        // `CMUX_UITEST_STACK_*` env (a CI UI test with no `~/.secrets` files),
-        // the resolver returns that same pair, so the merge is a no-op. The
-        // existing `CMUXAuthAutoLoginCredentials` + `shouldStartAutoLogin` gate
-        // then fires unchanged. Compiled out of release builds.
-        let resolvedEnvironment = Self.environmentWithDogfoodAutoSignIn(environment)
+        let resolvedEnvironment = Self.environmentWithoutAccountSignIn(environment)
         let authProjectSwitched = Self.detectAuthProjectSwitch(
             resolvedProjectID: stackProjectID,
             buildDefaultProjectID: AuthEnvironment.resolvedStackProjectID(
@@ -238,6 +223,19 @@ struct MacAuthComposition {
         let previous = defaults.string(forKey: storedStackProjectIDKey) ?? buildDefaultProjectID
         defaults.set(resolvedProjectID, forKey: storedStackProjectIDKey)
         return previous != resolvedProjectID
+    }
+
+    /// Fleet has no accounts (cmux accounts are a paid cmux service): the Mac
+    /// never auto-signs-in, whether from `~/.secrets` or Stack credentials in
+    /// the launch environment. The coordinator stays signed out, so nothing
+    /// account-backed (push, device registry, presence, Iroh) ever activates.
+    nonisolated static func environmentWithoutAccountSignIn(
+        _ environment: [String: String]
+    ) -> [String: String] {
+        var environment = environment
+        environment["CMUX_UITEST_STACK_EMAIL"] = nil
+        environment["CMUX_UITEST_STACK_PASSWORD"] = nil
+        return environment
     }
 
     #if DEBUG

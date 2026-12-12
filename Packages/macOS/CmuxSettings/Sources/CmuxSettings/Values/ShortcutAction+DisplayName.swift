@@ -157,6 +157,12 @@ extension ShortcutAction {
             return String(localized: "shortcut.canvasDistributeHorizontally.label", defaultValue: "Canvas: Distribute Horizontally")
         case .canvasDistributeVertically:
             return String(localized: "shortcut.canvasDistributeVertically.label", defaultValue: "Canvas: Distribute Vertically")
+        case .selectFleetPageByNumber:
+            return String(localized: "shortcut.selectFleetPageByNumber.label", defaultValue: "Select Page 1…9")
+        case .newFleetPage:
+            return String(localized: "shortcut.newFleetPage.label", defaultValue: "New Page")
+        case .toggleChief:
+            return String(localized: "shortcut.toggleChief.label", defaultValue: "Show or Hide Chief")
         case .openDiffViewer: return "Open Diff Viewer"
         case .saveFilePreview: return "Save File Preview"
         case .openBrowser: return "Open Browser"

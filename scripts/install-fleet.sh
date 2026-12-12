@@ -10,6 +10,18 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$REPO_ROOT"
 
+# --build-only builds and stops; --install-only copies the last build in
+# without rebuilding. Together they let the slow part run ahead of time.
+DO_BUILD=1
+DO_INSTALL=1
+for arg in "$@"; do
+  case "$arg" in
+    --build-only) DO_INSTALL=0 ;;
+    --install-only) DO_BUILD=0 ;;
+    *) echo "usage: $0 [--build-only | --install-only]" >&2; exit 2 ;;
+  esac
+done
+
 # The Release configuration builds universal (ONLY_ACTIVE_ARCH=NO) because that is
 # what shipping a signed app to other people requires. A local install runs on
 # this machine only, so the second architecture is half the build time spent on
@@ -34,7 +46,9 @@ BIN_DIR="${FLEET_BIN_DIR:-$HOME/bin}"
 # needs -allowProvisioningUpdates, which will register com.tankxu.fleet as an
 # App ID in that team.
 SIGN_ARGS=()
-if [[ -n "${FLEET_DEVELOPMENT_TEAM:-}" ]]; then
+if [[ "$DO_BUILD" == 0 ]]; then
+  echo "==> Skipping the build, installing the last one from $DERIVED"
+elif [[ -n "${FLEET_DEVELOPMENT_TEAM:-}" ]]; then
   echo "==> Building Fleet (Release), signing with team $FLEET_DEVELOPMENT_TEAM"
   echo "    (this registers com.tankxu.fleet as an App ID in that team)"
   SIGN_ARGS=(
@@ -51,18 +65,20 @@ else
   )
 fi
 
-xcodebuild \
-  -project cmux.xcodeproj \
-  -scheme cmux \
-  -configuration Release \
-  -destination 'platform=macOS' \
-  -derivedDataPath "$DERIVED" \
-  ${CMUX_DISABLE_AUTOMATIC_PACKAGE_RESOLUTION:+-disableAutomaticPackageResolution} \
-  "${SIGN_ARGS[@]}" \
-  ONLY_ACTIVE_ARCH=YES \
-  ${FLEET_SKIP_STRIP:+} ${FLEET_SKIP_STRIP:-STRIP_INSTALLED_PRODUCT=YES} \
-  ${FLEET_SKIP_STRIP:-COPY_PHASE_STRIP=YES} \
-  build
+if [[ "$DO_BUILD" == 1 ]]; then
+  xcodebuild \
+    -project cmux.xcodeproj \
+    -scheme cmux \
+    -configuration Release \
+    -destination 'platform=macOS' \
+    -derivedDataPath "$DERIVED" \
+    ${CMUX_DISABLE_AUTOMATIC_PACKAGE_RESOLUTION:+-disableAutomaticPackageResolution} \
+    "${SIGN_ARGS[@]}" \
+    ONLY_ACTIVE_ARCH=YES \
+    ${FLEET_SKIP_STRIP:+} ${FLEET_SKIP_STRIP:-STRIP_INSTALLED_PRODUCT=YES} \
+    ${FLEET_SKIP_STRIP:-COPY_PHASE_STRIP=YES} \
+    build
+fi
 
 APP_SRC="$DERIVED/Build/Products/Release/Fleet.app"
 if [[ ! -d "$APP_SRC" ]]; then
@@ -75,6 +91,13 @@ if [[ "$BUILT_ID" != com.tankxu.fleet ]]; then
   echo "error: built bundle id is $BUILT_ID, expected com.tankxu.fleet" >&2
   echo "       Installing it would make Fleet fight cmux over the same identity." >&2
   exit 1
+fi
+
+if [[ "$DO_INSTALL" == 0 ]]; then
+  echo
+  echo "Built $APP_SRC ($BUILT_ID)."
+  echo "Install it later with: $0 --install-only"
+  exit 0
 fi
 
 echo "==> Installing $APP_DEST"

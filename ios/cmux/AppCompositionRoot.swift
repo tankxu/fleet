@@ -258,9 +258,12 @@ final class AppCompositionRoot {
         self.autoConnectMigrationStore = MobileAutoConnectMigrationStore(
             defaults: connectionPreferenceDefaults
         )
+        // Fleet runs no Iroh relay or trust broker, so Tailscale is the only
+        // connection method.
         self.connectionMethodStore = MobileConnectionMethodStore(
             defaults: connectionPreferenceDefaults,
-            diagnosticLog: diagnosticLog
+            diagnosticLog: diagnosticLog,
+            allowsAutomatic: false
         )
         // Skip first-run onboarding when a UI-test mock harness
         // (`CMUX_UITEST_MOCK_DATA`/XCUITest) or a dogfood auto-pair attach URL is

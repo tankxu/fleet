@@ -1,29 +1,27 @@
 #!/usr/bin/env bash
-# Turnkey dev-build entrypoint: build + launch the macOS dev app auto-signed-in,
-# and (optionally) the iOS dev build auto-paired to it, with no QR scan and no
-# manual sign-in. Wraps the P1 macOS auto-sign-in path and the P2 iOS auto-pair.
+# Turnkey dev-build entrypoint: build + launch the macOS dev app, and
+# (optionally) the iOS dev build auto-paired to it over LAN/Tailscale, with no QR
+# scan. Fleet has no accounts, so there is nothing to sign in to.
 #
 # Everything here is DEBUG-only and targets the TAGGED app/socket/bundle id, so
 # it never touches the user's stable cmux instance.
 #
 # Flow (--surface both):
-#   1. Load dev sign-in creds (dogfood account wins; --agent forces agent).
-#   2. Enable the iOS pairing host on the tagged build (opt-in, default OFF):
+#   1. Enable the iOS pairing host on the tagged build (opt-in, default OFF):
 #        defaults write com.cmuxterm.app.debug.<tag-id> mobile.iOSPairingHost.enabled -bool true
 #      Written BEFORE the macOS launch so a single build binds the NWListener on
 #      first launch. NOTE: the first bind per bundle id triggers a one-time macOS
 #      "Local Network" permission prompt; click Allow.
-#   3. Build + launch the macOS dev app via reload.sh --tag <t> --launch. It
-#      auto-signs-in from ~/.secrets/cmuxterm-dev.env (DebugDogfoodCredentialResolver).
-#   4. Build the iOS dev app, then let mobile-dev-launch.sh mint a target-specific
-#      ticket and launch the app. Simulator and device policies stay distinct.
+#   2. Build + launch the macOS dev app via reload.sh --tag <t> --launch.
+#   3. Build the iOS dev app, then let mobile-dev-launch.sh mint a target-specific
+#      pairing ticket and launch the app. Simulator and device policies stay
+#      distinct.
 #
 # Usage:
 #   scripts/dev-setup.sh --tag grid                 # macOS + iOS, auto-pair
 #   scripts/dev-setup.sh --tag grid --surface mac   # macOS only
 #   scripts/dev-setup.sh --tag grid --surface ios   # iOS only (needs Mac listener up)
 #   scripts/dev-setup.sh --tag grid --no-pair       # build both, skip auto-pair
-#   scripts/dev-setup.sh --tag grid --agent         # sign in as the agent account
 #
 # Flags:
 #   --tag <t>           required; tags the macOS + iOS dev builds.
@@ -36,12 +34,6 @@
 #   --no-pair           skip enabling the host + minting + auto-pair.
 #   --simulator <name>  iOS simulator name (default "iPhone 17").
 #   --device            target a connected iPhone instead of the simulator.
-#   --agent             use the shared agent account for the iOS sign-in. NOTE:
-#                       this does NOT change the macOS account: the Mac app picks
-#                       its account from disk via DebugDogfoodCredentialResolver
-#                       (dogfood-first), which has no agent-force selector and
-#                       which we cannot override without env-leaking the password.
-#                       For a pure agent-account run, use --surface ios --agent.
 
 set -euo pipefail
 
@@ -49,7 +41,6 @@ TAG=""
 SURFACE="both"            # mac | ios | both
 PROFILE=""
 NO_PAIR=0
-AGENT=0
 SIMULATOR_NAME="iPhone 17"
 IOS_TARGET="simulator"   # simulator | device
 
@@ -63,7 +54,9 @@ while [[ $# -gt 0 ]]; do
     --no-pair) NO_PAIR=1; shift ;;
     --simulator) SIMULATOR_NAME="${2:-}"; shift 2 ;;
     --device) IOS_TARGET="device"; shift ;;
-    --agent) AGENT=1; shift ;;
+    --agent)
+      echo "error: --agent was removed: Fleet has no accounts" >&2
+      exit 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "error: unknown arg $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -75,20 +68,13 @@ case "$SURFACE" in
   *) echo "error: --surface must be mac|ios|both (got '$SURFACE')" >&2; exit 2 ;;
 esac
 
-if [[ "$AGENT" -eq 1 && ( "$SURFACE" == "mac" || "$SURFACE" == "both" ) ]]; then
-  echo "warning: --agent only changes the iOS sign-in account. The macOS app picks its" >&2
-  echo "         account from ~/.secrets via DebugDogfoodCredentialResolver (dogfood-first)," >&2
-  echo "         which has no agent-force selector. For a pure agent run use --surface ios --agent." >&2
-fi
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PROFILE_REPLAY="$SCRIPT_DIR/dev-profiles/replay-cli.mjs"
 # shellcheck source=scripts/lib/mobile-attach.sh
 source "$SCRIPT_DIR/lib/mobile-attach.sh"
 
-# Validate before loading credentials, enabling the host, or starting either
-# build. The shared validator also rejects the stable instance sentinel.
+# Validate before enabling the host or starting either build. The shared validator also rejects the stable instance sentinel.
 if ! cmux_attach_validate_dev_tag "$TAG"; then
   exit 2
 fi
@@ -104,21 +90,6 @@ if [[ -n "$PROFILE" ]]; then
     node "$PROFILE_REPLAY" --list | sed 's/^/  /' >&2
     exit 2
   fi
-fi
-
-# --- credentials: validate only, do NOT export into this process -------------
-# The macOS app reads dogfood creds from disk (DebugDogfoodCredentialResolver),
-# and mobile-dev-launch.sh loads its own creds for the iOS launch. So this script
-# must NOT export CMUX_UITEST_STACK_PASSWORD: reload.sh launches the long-lived
-# GUI process inheriting this environment (it only scrubs a denylist, and the
-# Stack vars are not on it), which would leak the password to every child
-# terminal/CLI the app spawns. Validate in a subshell to surface a clear early
-# error, but keep the password out of dev-setup.sh's environment.
-DEV_SECRETS_ARGS=()
-[[ "$AGENT" -eq 1 ]] && DEV_SECRETS_ARGS+=(--agent)
-# shellcheck source=scripts/lib/dev-secrets.sh
-if ! ( source "$SCRIPT_DIR/lib/dev-secrets.sh"; cmux_dev_secrets_load "${DEV_SECRETS_ARGS[@]}" ); then
-  exit 2
 fi
 
 # --- tag identity (delegated to scripts/lib/mobile-attach.sh) ----------------
@@ -148,13 +119,12 @@ enable_pairing_host() {
   cmux_attach_enable_pairing_host "$TAG"
 }
 
-# --- macOS build + launch (P1 auto-sign-in) ---------------------------------
+# --- macOS build + launch -----------------------------------------------------
 # Writing the pairing default first means a single reload.sh build binds the
 # listener on its first launch (no double build).
 build_and_launch_mac() {
   echo "==> building + launching macOS dev app (tag: $TAG)"
-  # reload.sh --launch builds the tagged Debug app and opens it. The macOS app
-  # auto-signs-in from ~/.secrets/cmuxterm-dev.env via DebugDogfoodCredentialResolver.
+  # reload.sh --launch builds the tagged Debug app and opens it.
   "$REPO_ROOT/scripts/reload.sh" --tag "$TAG" --launch
 }
 
@@ -163,8 +133,8 @@ build_and_launch_ios() {
   local auto_pair="${1:-0}"
   echo "==> building iOS dev app (tag: $TAG)"
   # --no-launch: build + install only. mobile-dev-launch.sh below does the launch
-  # with the sign-in + auto-pair env, so a plain reload launch would be redundant
-  # (and would launch signed-out).
+  # with the auto-pair env, so a plain reload launch would be redundant (and would
+  # launch unpaired).
   local ios_args=(--tag "$TAG" --no-launch)
   if [[ "$IOS_TARGET" == "device" ]]; then
     # --device-only skips the simulator build/boot entirely (--device would also
@@ -181,9 +151,6 @@ build_and_launch_ios() {
   local launch_args=(--tag "$TAG")
   if [[ "$auto_pair" -eq 1 ]]; then
     launch_args+=(--attach)
-  fi
-  if [[ "$AGENT" -eq 1 ]]; then
-    launch_args+=(--agent)
   fi
   if [[ "$IOS_TARGET" == "device" ]]; then
     launch_args+=(--device)

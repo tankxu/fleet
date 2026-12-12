@@ -3,7 +3,7 @@ public import CmuxFoundation
 public import CmuxWorkspaces
 
 /// Persisted and terminal-driven settings for the window-level glass root.
-public struct WindowGlassSettingsSnapshot {
+public struct WindowGlassSettingsSnapshot: Equatable {
     /// Raw `sidebarBlendMode` value.
     public let sidebarBlendModeRawValue: String
 

@@ -83,10 +83,10 @@ public struct MobileAuthComposition {
         )
         self.config = resolvedConfig
 
-        let client = StackAuthClient(
-            config: resolvedConfig,
-            tokenStore: Self.tokenStore
-        )
+        // Fleet has no accounts: the coordinator runs over a local,
+        // always-signed-in client and never contacts Stack Auth. Macs are
+        // authorized per device by pairing credentials instead.
+        let client = LocalDeviceAuthClient()
         let availability = ProtectedDataAvailability()
         let sessionCache = CMUXAuthSessionCache(
             keyValueStore: defaults,

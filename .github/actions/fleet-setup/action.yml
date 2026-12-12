@@ -1,0 +1,135 @@
+name: Fleet build setup
+description: >
+  Xcode selection, submodules, and the Ghostty pieces (GhosttyKit.xcframework,
+  optionally the arm64 Ghostty CLI helper) for Fleet's CI builds. Downloads are
+  checksum-pinned or fetched online without running build code; anything Zig
+  compiles runs offline under scripts/fleet-ci/offline.sh.
+
+inputs:
+  cli-helper:
+    description: Also produce build/ghostty-cli-helper/ghostty (macOS app only).
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Override with the FLEET_XCODE_APP repository variable, e.g.
+        # /Applications/Xcode_27.2.app, when the image default is wrong.
+        if [[ -n "${FLEET_XCODE_APP:-}" ]]; then
+          sudo xcode-select -s "$FLEET_XCODE_APP/Contents/Developer"
+        fi
+        xcodebuild -version
+        sw_vers -productVersion
+
+    - name: Check out submodules
+      shell: bash
+      run: |
+        set -euo pipefail
+        # homebrew-cmux is release plumbing Fleet does not build.
+        git submodule update --init --depth 1 ghostty vendor/bonsplit
+
+    - name: Ghostty revision
+      id: ghostty
+      shell: bash
+      run: echo "sha=$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache GhosttyKit.xcframework
+      id: kit-cache
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: GhosttyKit.xcframework
+        key: fleet-ghosttykit-${{ steps.ghostty.outputs.sha }}-crashsubdir-cmux-crash-sentry-off-v1
+
+    - name: Download pinned GhosttyKit.xcframework
+      id: kit-download
+      if: steps.kit-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GHOSTTYKIT_DOWNLOAD_RETRIES: "3"
+      run: |
+        set -uo pipefail
+        # Prebuilt archives exist only for ghostty revisions listed in
+        # scripts/ghosttykit-checksums.txt; the sha256 is verified before use.
+        if ./scripts/download-prebuilt-ghosttykit.sh; then
+          echo "need-zig=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "No pinned prebuilt GhosttyKit for this ghostty revision; building it with Zig."
+          echo "need-zig=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Cache Ghostty CLI helper
+      id: helper-cache
+      if: inputs.cli-helper == 'true'
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: build/ghostty-cli-helper/ghostty
+        key: fleet-ghostty-cli-helper-${{ steps.ghostty.outputs.sha }}-arm64-v1
+
+    - name: Decide whether Zig is needed
+      id: zig
+      shell: bash
+      run: |
+        kit='${{ steps.kit-download.outputs.need-zig }}'
+        helper='false'
+        if [[ '${{ inputs.cli-helper }}' == 'true' && '${{ steps.helper-cache.outputs.cache-hit }}' != 'true' ]]; then
+          helper='true'
+        fi
+        echo "kit=${kit:-false}" >> "$GITHUB_OUTPUT"
+        echo "helper=$helper" >> "$GITHUB_OUTPUT"
+        if [[ "$kit" == 'true' || "$helper" == 'true' ]]; then
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "needed=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Cache Zig packages
+      if: steps.zig.outputs.needed == 'true'
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        # Zig 0.16 keeps fetched packages in the project (ghostty/zig-pkg).
+        path: |
+          ~/.cache/zig
+          ghostty/zig-pkg
+        key: fleet-zig-packages-${{ hashFiles('ghostty/build.zig.zon', 'ghostty/build.zig.zon.json') }}
+        restore-keys: fleet-zig-packages-
+
+    - name: Install Zig (minisign-verified)
+      if: steps.zig.outputs.needed == 'true'
+      shell: bash
+      run: ./scripts/install-zig-ci.sh
+
+    - name: Fetch Zig packages (online, no build code runs)
+      if: steps.zig.outputs.needed == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Zig 0.16 unpacks zip dependencies (unicode.org's UCD.zip) through
+        # <global cache>/tmp and fails with FileNotFound when it is missing.
+        mkdir -p "${ZIG_GLOBAL_CACHE_DIR:-$HOME/.cache/zig}/tmp"
+        cd ghostty
+        zig build --fetch=all
+
+    - name: Build GhosttyKit.xcframework (offline)
+      if: steps.zig.outputs.kit == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        ./scripts/fleet-ci/offline.sh /bin/bash -c '
+          cd ghostty && env -u SDKROOT zig build \
+            -Dcrash-report-subdir=cmux/crash -Dsentry=false \
+            -Demit-xcframework=true -Demit-macos-app=false \
+            -Dxcframework-target=universal -Doptimize=ReleaseFast'
+        rm -rf GhosttyKit.xcframework
+        cp -R ghostty/macos/GhosttyKit.xcframework GhosttyKit.xcframework
+
+    - name: Build Ghostty CLI helper (offline, arm64)
+      if: steps.zig.outputs.helper == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        ./scripts/fleet-ci/offline.sh ./scripts/build-ghostty-cli-helper.sh \
+          --target aarch64-macos --output build/ghostty-cli-helper/ghostty

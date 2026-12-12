@@ -13,6 +13,9 @@ public enum CmxTransportAuthorizationMode: Equatable, Sendable {
     case userAuthorizedTailscalePairing(CmxUserTailscalePairingAuthorization)
     /// The transport handshake admitted this exact peer and account binding.
     case transportAdmission
+    /// A local-network route sealed with ``CmxLocalChannel``: keyed by the
+    /// stored pairing for the expected Mac, or else by this scanned QR offer.
+    case localNetworkChannel(CmxPairingEnrollmentOffer?)
 }
 
 /// Route plus peer intent required to build a transport without substitution.

@@ -56,8 +56,8 @@ import Testing
             try tailscaleRoute(index: 0, host: "100.64.0.5"),
         ])
         let url = try #require(encodeLegacy(ticket))
-        // The scheme is channel-specific: a release Mac emits cmux-ios, a dev
-        // Mac emits cmux-ios-dev, so the system camera routes each channel's QR
+        // The scheme is channel-specific: a release Mac emits fleet-ios, a dev
+        // Mac emits fleet-ios-dev, so the system camera routes each channel's QR
         // to its build. The rest of the URL is identical across channels.
         #expect(url == "\(CmxPairingURLScheme.current)://attach?v=2&r=100.64.0.5:58465")
 
@@ -249,7 +249,7 @@ import Testing
     ])
     func decodeRejectsLoopbackHosts(host: String) throws {
         let encodedHost = host.contains(":") ? "[\(host)]" : host
-        let url = "cmux-ios://attach?v=2&r=\(encodedHost):58465"
+        let url = "fleet-ios://attach?v=2&r=\(encodedHost):58465"
         #expect(throws: MobileSyncPairingPayloadError.loopbackRouteRejected) {
             try CmxPairingQRCode().decode(try components(url))
         }
@@ -257,7 +257,7 @@ import Testing
 
     @Test func decodeRejectsLoopbackEvenWhenARealRouteIsPresent() throws {
         // Hostile half-and-half codes fail closed, not "dial the good half".
-        let url = "cmux-ios://attach?v=2&r=100.64.0.5:58465&r=127.0.0.1:58465"
+        let url = "fleet-ios://attach?v=2&r=100.64.0.5:58465&r=127.0.0.1:58465"
         #expect(throws: MobileSyncPairingPayloadError.loopbackRouteRejected) {
             try CmxPairingQRCode().decode(try components(url))
         }
@@ -265,13 +265,13 @@ import Testing
 
     @Test func decodeRejectsMalformedRoutes() throws {
         let malformed = [
-            "cmux-ios://attach?v=2",
-            "cmux-ios://attach?v=2&r=",
-            "cmux-ios://attach?v=2&r=hostonly",
-            "cmux-ios://attach?v=2&r=host:0",
-            "cmux-ios://attach?v=2&r=host:99999",
-            "cmux-ios://attach?v=2&r=host:not-a-port",
-            "cmux-ios://attach?v=2&r=[::1:58465",
+            "fleet-ios://attach?v=2",
+            "fleet-ios://attach?v=2&r=",
+            "fleet-ios://attach?v=2&r=hostonly",
+            "fleet-ios://attach?v=2&r=host:0",
+            "fleet-ios://attach?v=2&r=host:99999",
+            "fleet-ios://attach?v=2&r=host:not-a-port",
+            "fleet-ios://attach?v=2&r=[::1:58465",
         ]
         for url in malformed {
             #expect(throws: (any Error).self, "\(url) should not decode") {
@@ -281,12 +281,12 @@ import Testing
     }
 
     @Test(arguments: [
-        "cmux-ios://attach?v=3",
-        "cmux-ios://attach?v=3&i=",
-        "cmux-ios://attach?v=3&i=abc",
-        "cmux-ios://attach?v=3&i=\(String(repeating: "C", count: 64))",
-        "cmux-ios://attach?v=3&i=\(String(repeating: "c", count: 64))&i=\(String(repeating: "d", count: 64))",
-        "cmux-ios://attach?v=3&i=\(String(repeating: "c", count: 64))&ub=user",
+        "fleet-ios://attach?v=3",
+        "fleet-ios://attach?v=3&i=",
+        "fleet-ios://attach?v=3&i=abc",
+        "fleet-ios://attach?v=3&i=\(String(repeating: "C", count: 64))",
+        "fleet-ios://attach?v=3&i=\(String(repeating: "c", count: 64))&i=\(String(repeating: "d", count: 64))",
+        "fleet-ios://attach?v=3&i=\(String(repeating: "c", count: 64))&ub=user",
     ])
     func decodeRejectsMalformedOrBloatedIrohCodes(url: String) throws {
         #expect(throws: MobileSyncPairingPayloadError.invalidURL) {
@@ -299,17 +299,17 @@ import Testing
             .map { "r=100.64.0.\($0 + 1):58465" }
             .joined(separator: "&")
         #expect(throws: MobileSyncPairingPayloadError.invalidURL) {
-            try CmxPairingQRCode().decode(try components("cmux-ios://attach?v=2&\(routes)"))
+            try CmxPairingQRCode().decode(try components("fleet-ios://attach?v=2&\(routes)"))
         }
     }
 
     @Test func versionedURLDetectionDistinguishesGrammars() throws {
-        #expect(CmxPairingQRCode().isPairingCodeURLString("cmux-ios://attach?v=2&r=100.64.0.5:58465"))
+        #expect(CmxPairingQRCode().isPairingCodeURLString("fleet-ios://attach?v=2&r=100.64.0.5:58465"))
         #expect(CmxPairingQRCode().isPairingCodeURLString(
-            "cmux-ios://attach?v=3&i=\(String(repeating: "c", count: 64))"
+            "fleet-ios://attach?v=3&i=\(String(repeating: "c", count: 64))"
         ))
-        #expect(!CmxPairingQRCode().isPairingCodeURLString("cmux-ios://attach?v=1&payload=abc"))
-        #expect(!CmxPairingQRCode().isPairingCodeURLString("cmux-ios://pair?v=1&payload=abc"))
+        #expect(!CmxPairingQRCode().isPairingCodeURLString("fleet-ios://attach?v=1&payload=abc"))
+        #expect(!CmxPairingQRCode().isPairingCodeURLString("fleet-ios://pair?v=1&payload=abc"))
         #expect(!CmxPairingQRCode().isPairingCodeURLString("https://example.com?v=2"))
         #expect(!CmxPairingQRCode().isPairingCodeURLString("not a url"))
     }
@@ -317,7 +317,7 @@ import Testing
     @Test func decodedTicketStillPairsLongAfterMint() throws {
         // The grammar has no expiry field at all, so a code that sat on the
         // Mac's screen for 10+ minutes still validates and is never expired.
-        let url = "cmux-ios://attach?v=2&r=100.64.0.5:58465"
+        let url = "fleet-ios://attach?v=2&r=100.64.0.5:58465"
         let decoded = try CmxPairingQRCode().decode(try components(url))
         #expect(decoded.expiresAt == nil)
         #expect(!decoded.isExpired(at: Date.distantFuture))
@@ -361,7 +361,7 @@ import Testing
                 .replacingOccurrences(of: "+", with: "-")
                 .replacingOccurrences(of: "/", with: "_")
                 .replacingOccurrences(of: "=", with: "")
-            let before = "cmux-ios://attach?v=1&payload=\(base64)"
+            let before = "fleet-ios://attach?v=1&payload=\(base64)"
             let after = try #require(encodeLegacy(ticket))
 
             let beforeBytes = before.utf8.count

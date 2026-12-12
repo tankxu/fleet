@@ -13,6 +13,9 @@ public struct CmxMobileDefaults {
 
 public enum CmxAttachTransportKind: String, Codable, Sendable {
     case tailscale
+    /// A Mac's address on the local network or a WireGuard tunnel, dialed
+    /// over Fleet's encrypted local channel (``CmxLocalChannel``).
+    case lan
     case iroh
     case websocket
     case debugLoopback = "debug_loopback"

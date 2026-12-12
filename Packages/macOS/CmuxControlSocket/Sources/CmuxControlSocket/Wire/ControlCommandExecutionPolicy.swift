@@ -76,6 +76,15 @@ public enum ControlCommandExecutionPolicy: Sendable, Equatable {
 
     /// Socket-worker methods; internal so package tests can pin the exact set.
     static let socketWorkerMethods: Set<String> = Set([
+        // Fleet's Chief: scans session files, then hops to the main actor itself.
+        "chief.sessions",
+        "chief.resume",
+        "chief.tell",
+        // The device bridge: these wait on the network, then hop to the main actor.
+        "device.scan",
+        "device.add",
+        "device.doctor",
+        "device.find_port",
         "system.ping",
         "system.capabilities",
         "auth.status",

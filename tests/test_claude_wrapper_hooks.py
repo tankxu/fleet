@@ -48,6 +48,9 @@ def run_wrapper(
     node_options: str | None = None,
     tmpdir: str | None = None,
     hooks_disabled: bool = False,
+    sibling_cli_name: str = "cmux",
+    export_bundled_cli_path: bool = True,
+    isolate_path: bool = False,
 ) -> tuple[int, list[str], list[str], str, str, str, str, str, str, str]:
     with tempfile.TemporaryDirectory(prefix="cmux-claude-wrapper-test-") as td:
         tmp = Path(td)
@@ -136,7 +139,7 @@ fs.writeFileSync(
         )
 
         make_executable(
-            wrapper_dir / "cmux",
+            wrapper_dir / sibling_cli_name,
             """#!/usr/bin/env bash
 set -euo pipefail
 printf '%s timeout=%s\\n' "$*" "${CMUXTERM_CLI_RESPONSE_TIMEOUT_SEC-__UNSET__}" >> "$FAKE_CMUX_LOG"
@@ -166,7 +169,14 @@ exit 0
             test_socket.bind(socket_path)
 
         env = os.environ.copy()
-        env["PATH"] = f"{wrapper_dir}:{real_dir}:{env.get('PATH', '/usr/bin:/bin')}"
+        if isolate_path:
+            # Keep a developer's own `cmux`/`fleet` on PATH from masking the
+            # sibling lookup under test; only node (for the fake claude) leaks in.
+            node_path = shutil.which("node")
+            node_dir = f":{Path(node_path).parent}" if node_path else ""
+            env["PATH"] = f"{wrapper_dir}:{real_dir}{node_dir}:/usr/bin:/bin"
+        else:
+            env["PATH"] = f"{wrapper_dir}:{real_dir}:{env.get('PATH', '/usr/bin:/bin')}"
         env["CMUX_SURFACE_ID"] = "surface:test"
         env["CMUX_SOCKET_PATH"] = socket_path
         env["FAKE_REAL_ARGS_LOG"] = str(real_args_log)
@@ -179,7 +189,10 @@ exit 0
         env["FAKE_HOOK_CMUX_BIN_LOG"] = str(hook_cmux_bin_log)
         env["FAKE_CMUX_LOG"] = str(cmux_log)
         env["FAKE_CMUX_PING_OK"] = "1" if socket_state == "live" else "0"
-        env["CMUX_BUNDLED_CLI_PATH"] = str(bundled_cli_path)
+        if export_bundled_cli_path:
+            env["CMUX_BUNDLED_CLI_PATH"] = str(bundled_cli_path)
+        else:
+            env.pop("CMUX_BUNDLED_CLI_PATH", None)
         env["CLAUDECODE"] = "nested-session-sentinel"
         if hooks_disabled:
             env["CMUX_CLAUDE_HOOKS_DISABLED"] = "1"
@@ -621,6 +634,41 @@ def test_live_socket_injects_supported_hooks_without_unlocking_bypass(failures: 
         f"SessionEnd hook should have short timeout, got {session_end_hooks}",
         failures,
     )
+
+
+def test_live_socket_with_fleet_named_sibling_cli_injects_hooks(failures: list[str]) -> None:
+    # Fleet ships the bundled CLI as `fleet`, not `cmux`. The wrapper must still
+    # find it next to itself, ping the socket, and inject hooks instead of
+    # passing through as if it were outside a cmux terminal.
+    code, real_argv, cmux_log, stderr, _, _, _, _, hook_cmux_bin, _ = run_wrapper(
+        socket_state="live",
+        argv=["hello"],
+        sibling_cli_name="fleet",
+        export_bundled_cli_path=False,
+        isolate_path=True,
+    )
+    expect(code == 0, f"fleet sibling: wrapper exited {code}: {stderr}", failures)
+    expect("--settings" in real_argv, f"fleet sibling: missing --settings in args: {real_argv}", failures)
+    expect("--session-id" in real_argv, f"fleet sibling: missing --session-id in args: {real_argv}", failures)
+    expect(any(" ping" in line for line in cmux_log), f"fleet sibling: expected fleet ping, got {cmux_log}", failures)
+    expect(
+        hook_cmux_bin.endswith("/wrapper-bin/fleet"),
+        f"fleet sibling: expected hooks to call the sibling fleet CLI, got {hook_cmux_bin!r}",
+        failures,
+    )
+
+
+def test_stale_socket_with_fleet_named_sibling_cli_skips_hooks(failures: list[str]) -> None:
+    code, real_argv, cmux_log, stderr, _, _, _, _, _, _ = run_wrapper(
+        socket_state="stale",
+        argv=["hello"],
+        sibling_cli_name="fleet",
+        export_bundled_cli_path=False,
+        isolate_path=True,
+    )
+    expect(code == 0, f"fleet sibling stale: wrapper exited {code}: {stderr}", failures)
+    expect("--settings" not in real_argv, f"fleet sibling stale: unexpected hook injection: {real_argv}", failures)
+    expect(any(" ping" in line for line in cmux_log), f"fleet sibling stale: expected a ping attempt, got {cmux_log}", failures)
 
 
 def test_live_socket_merges_user_settings_into_hooks(failures: list[str]) -> None:
@@ -1960,6 +2008,8 @@ def main() -> int:
         return 0
     failures: list[str] = []
     test_live_socket_injects_supported_hooks_without_unlocking_bypass(failures)
+    test_live_socket_with_fleet_named_sibling_cli_injects_hooks(failures)
+    test_stale_socket_with_fleet_named_sibling_cli_skips_hooks(failures)
     test_live_socket_merges_user_settings_into_hooks(failures)
     test_live_socket_merges_inline_settings_form(failures)
     test_live_socket_repeated_settings_user_value_wins_conflict(failures)

@@ -6,7 +6,7 @@ import Testing
 /// URL-level coverage for ``CmxAttachTicketInput`` across the two attach
 /// payload grammars: the compact short-key form newer Macs put in the
 /// pairing QR, and the legacy full-key form older Macs and stored fixtures
-/// still produce. Both ride the same `cmux-ios://attach?v=1&payload=` URL.
+/// still produce. Both ride the same `fleet-ios://attach?v=1&payload=` URL.
 @Suite struct CmxAttachTicketInputTests {
     private func makeTicket(authToken: String? = nil) throws -> CmxAttachTicket {
         try CmxAttachTicket(
@@ -36,7 +36,7 @@ import Testing
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
-        return "cmux-ios://attach?v=\(version)&payload=\(encoded)"
+        return "fleet-ios://attach?v=\(version)&payload=\(encoded)"
     }
 
     @Test func decodesCompactPayloadAttachURL() throws {
@@ -164,7 +164,7 @@ import Testing
         // payload blob) routes through the same input decoder as everything
         // else the scanner or a deep link can hand us.
         let decoded = try CmxAttachTicketInput.decode(
-            "cmux-ios://attach?v=2&ub=user_mac_123&pc=1&av=0.64.15&ab=42&r=lawrences-mac.tail1234.ts.net:58465&r=100.64.0.5:58465"
+            "fleet-ios://attach?v=2&ub=user_mac_123&pc=1&av=0.64.15&ab=42&r=lawrences-mac.tail1234.ts.net:58465&r=100.64.0.5:58465"
         )
         #expect(decoded.workspaceID == "")
         #expect(decoded.macDeviceID == "")
@@ -186,10 +186,10 @@ import Testing
         // v1 payload grammar is intentionally NOT gated: the dev/simulator
         // auto-pair flow injects loopback attach URLs in that grammar.
         #expect(throws: MobileSyncPairingPayloadError.loopbackRouteRejected) {
-            try CmxAttachTicketInput.decode("cmux-ios://attach?v=2&r=127.0.0.1:58465")
+            try CmxAttachTicketInput.decode("fleet-ios://attach?v=2&r=127.0.0.1:58465")
         }
         #expect(throws: MobileSyncPairingPayloadError.loopbackRouteRejected) {
-            try CmxAttachTicketInput.decode("cmux-ios://attach?v=2&r=localhost:58465")
+            try CmxAttachTicketInput.decode("fleet-ios://attach?v=2&r=localhost:58465")
         }
     }
 
@@ -233,7 +233,7 @@ import Testing
 
     @Test func decodesPairingCodeFromAnyChannelScheme() throws {
         // Cross-channel pairing from inside the app: the decoder accepts both
-        // the release scheme (cmux-ios) and the dev scheme (cmux-ios-dev), so a
+        // the release scheme (fleet-ios) and the dev scheme (fleet-ios-dev), so a
         // phone on either channel pairs from a QR minted by either channel.
         for scheme in CmxPairingURLScheme.all {
             let decoded = try CmxAttachTicketInput.decode(
@@ -253,7 +253,7 @@ import Testing
         let newerVersion = CmxPairingQRCode.version + 1
         #expect(throws: MobileSyncPairingPayloadError.unrecognizedURLVersion(newerVersion)) {
             try CmxAttachTicketInput.decode(
-                "cmux-ios://attach?v=\(newerVersion)&r=100.64.0.5:58465"
+                "fleet-ios://attach?v=\(newerVersion)&r=100.64.0.5:58465"
             )
         }
     }
@@ -261,11 +261,12 @@ import Testing
     @Test func knownVersionDoesNotThrowUnrecognizedVersion() throws {
         // The current grammar version is not "newer", so it decodes normally
         // rather than tripping the unrecognized-version path.
+        let key = CmxBase64URL().encode(Data(repeating: 1, count: 32))
         let decoded = try CmxAttachTicketInput.decode(
-            "cmux-ios://attach?v=\(CmxPairingQRCode.version)&i="
-                + String(repeating: "c", count: 64)
+            "fleet-ios://attach?v=\(CmxPairingQRCode.version)&c=code&k=\(key)&r=100.64.0.5:58465"
         )
         #expect(decoded.routes.count == 1)
-        #expect(decoded.routes.first?.kind == .iroh)
+        #expect(decoded.routes.first?.kind == .tailscale)
+        #expect(decoded.pairingEnrollment?.codeID == "code")
     }
 }

@@ -23,25 +23,16 @@ Every device build requires the same-tag Mac dev build (the iOS app is unusable
 without its Mac); when it is missing, the Mac tag is built first, and the reload
 refuses to ship a phone-only build if that fails.
 
-After install, the app is launched signed in (dogfood creds) and auto-paired to
-the tagged Mac app. Opt out granularly:
-  --no-sign-in   plain launch, no auto sign-in (implies no auto-pair)
-  --no-attach    sign in, but do not auto-pair to the Mac
-  --no-setup     plain install + launch (today's behavior)
+After install, the app is launched and auto-paired to the tagged Mac app over
+LAN/Tailscale (Fleet has no accounts; pairing is the only credential). Opt out:
+  --no-attach    launch without auto-pairing to the Mac
+  --no-sign-in   same as --no-attach (kept for older callers)
+  --no-setup     plain install + launch
 
   --compatible-mac-tags <tag,...>
                  intentionally admits additional Mac DEV tags while keeping this
                  iOS bundle and its saved data under --tag. At most five total
                  tags, including --tag, may be admitted.
-
-  --prod-auth    sign this DEV build in against PRODUCTION auth (bakes
-                 CMUXAuthEnvironment=production into Info.plist; the presence
-                 worker and API base follow the channel in-app). This does not
-                 change build compatibility unless --compatible-mac-tags is
-                 also supplied. Implies
-                 --no-sign-in (dogfood auto-login creds are dev-channel);
-                 sign in in-app with your real account and use the IN-APP
-                 scanner.
 
 Device signing uses the local Xcode account, or App Store Connect API
 credentials from ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_PATH, or
@@ -83,8 +74,8 @@ RELOAD_DEVICE=0
 SIMULATOR_ONLY=0
 ALLOW_PROVISIONING_UPDATES=1
 ALLOW_DEVICE_REGISTRATION=0
-# Auto-setup: after install + launch, sign in (inject dogfood creds) and auto-pair
-# to the tagged Mac app. Default ON; opt out granularly.
+# Auto-setup: after install + launch, auto-pair to the tagged Mac app over
+# LAN/Tailscale (Fleet has no accounts). Default ON; opt out granularly.
 NO_SIGN_IN=0
 NO_ATTACH=0
 NO_SETUP=0
@@ -93,10 +84,6 @@ NO_SETUP=0
 # "undefined symbol: _abort/_free/..." link failures. Mirrors scripts/reload.sh.
 # Also honored via CMUX_SWIFT_FRONTEND_WORKAROUND=1.
 SWIFT_FRONTEND_WORKAROUND="${CMUX_SWIFT_FRONTEND_WORKAROUND:-0}"
-# --prod-auth: bake CMUXAuthEnvironment=production so the dev build signs in
-# against the production Stack project. Build compatibility remains exact-tag
-# unless the caller explicitly supplies sibling Mac tags.
-PROD_AUTH=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -180,10 +167,6 @@ while [[ $# -gt 0 ]]; do
       SWIFT_FRONTEND_WORKAROUND=1
       shift
       ;;
-    --prod-auth)
-      PROD_AUTH=1
-      shift
-      ;;
     -h|--help)
       usage
       exit 0
@@ -247,77 +230,11 @@ if [[ -n "${CMUX_XCODEBUILD_JOBS:-}" ]]; then
   XCODEBUILD_PARALLEL_ARGS=(-jobs "$CMUX_XCODEBUILD_JOBS")
 fi
 
-# --prod-auth: point the build at the production auth channel for production
-# account, registry, and API testing (https://github.com/manaflow-ai/cmux/issues/7145).
-# The value lands in the CMUXAuthEnvironment Info.plist key (a tapped device
-# build sees no shell env), read by MobileAuthComposition. Presence needs no
-# URL here: PresenceClient.resolvedServiceBaseURL follows the resolved auth
-# channel, so the worker URLs live only in Swift and cannot drift; an explicit
-# CMUX_PRESENCE_BASE_URL still wins as before.
-CMUX_IOS_AUTH_ENV_VALUE=""
-if [[ "$PROD_AUTH" -eq 1 ]]; then
-  CMUX_IOS_AUTH_ENV_VALUE="production"
-  # The dogfood auto-login creds are dev-Stack-project accounts; against
-  # production auth they cannot sign in. Launch plain and sign in in-app with
-  # the same account as the Mac you want to pair with.
-  if [[ "$NO_SETUP" -eq 0 && "$NO_SIGN_IN" -eq 0 ]]; then
-    echo "==> --prod-auth: skipping auto sign-in/auto-pair (dogfood creds are dev-channel); sign in in the app"
-    NO_SIGN_IN=1
-  fi
-fi
-
-# Bake service origins because a launched iOS app does not inherit the tagged
-# macOS process environment. A Simulator can reach the matching tag's localhost
-# server. A physical device cannot: localhost is the phone itself, so Debug
-# device builds use staging unless the caller supplies a reachable override.
-# Production-auth builds retain production origins. Explicit overrides always
-# win, including the shared CMUX_DEV_API_BASE_URL used by tagged Mac builds.
-cmux_ios_resolve_api_base_url() {
-  local target="$1"
-  local explicit_base_url="${CMUX_IOS_API_BASE_URL:-${CMUX_DEV_API_BASE_URL:-}}"
-
-  if [[ -n "$explicit_base_url" ]]; then
-    printf '%s' "$explicit_base_url"
-  elif [[ "$PROD_AUTH" -eq 1 ]]; then
-    printf '%s' "https://cmux.com"
-  elif [[ -n "${CMUX_VM_API_BASE_URL:-}" ]]; then
-    printf '%s' "$CMUX_VM_API_BASE_URL"
-  elif [[ "$target" == "physical_device" ]]; then
-    printf '%s' "https://cmux-staging.vercel.app"
-  elif [[ "${CMUX_PORT:-}" =~ ^[0-9]+$ ]] \
-      && (( 10#$CMUX_PORT >= 1 && 10#$CMUX_PORT <= 65535 )); then
-    printf 'http://localhost:%d' "$((10#$CMUX_PORT))"
-  else
-    printf '%s' "http://localhost:3000"
-  fi
-}
-
-# Iroh discovery and grants always use one shared broker. This is staging for
-# Debug builds on both targets and production for --prod-auth builds.
-cmux_ios_resolve_iroh_broker_base_url() {
-  local explicit_base_url="${CMUX_IOS_IROH_BROKER_BASE_URL:-${CMUX_IROH_BROKER_BASE_URL:-}}"
-
-  if [[ -n "$explicit_base_url" ]]; then
-    printf '%s' "$explicit_base_url"
-  elif [[ "$PROD_AUTH" -eq 1 ]]; then
-    printf '%s' "https://cmux.com"
-  else
-    printf '%s' "https://cmux-staging.vercel.app"
-  fi
-}
-
-CMUX_IOS_SIMULATOR_API_BASE_URL_VALUE="$(cmux_ios_resolve_api_base_url simulator)"
-CMUX_IOS_DEVICE_API_BASE_URL_VALUE="$(cmux_ios_resolve_api_base_url physical_device)"
-CMUX_IOS_IROH_BROKER_BASE_URL_VALUE="$(cmux_ios_resolve_iroh_broker_base_url)"
-
+# Fleet talks to no cmux service: no accounts, no API, no Iroh broker. The
+# service origins stay at ios/Config/Shared.xcconfig's fleet-disabled.invalid
+# values, so a dev build cannot reach cmux's staging or production servers.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-IROH_RELAY_POLICY_BUILD_ARGS=()
-if [[ "$PROD_AUTH" -eq 1 ]]; then
-  IROH_RELAY_POLICY_BUILD_ARGS=(
-    -xcconfig "$IOS_DIR/../config/IrohRelayPolicyProduction.xcconfig"
-  )
-fi
 # Shared tag/identity + attach helpers; sanitize_tag() above delegates here so the
 # built bundle id matches the signed-launch bundle id. Sourced before any
 # sanitize_tag call below.
@@ -390,16 +307,15 @@ if [[ "$RELOAD_DEVICE" -eq 1 && -z "$DEVICE_ID" && -z "$DEVICE_NAME" && -n "$DEF
   DEVICE_ID="$DEFAULT_DEVICE_ID"
 fi
 
-# iPhone auth gate: installed-but-signed-out is a failed install, so the device
-# leg refuses every path that skips sign-in/pairing verification (--no-sign-in,
+# iPhone pairing gate: an installed-but-unpaired app is a failed install, so the
+# device leg refuses every path that skips pairing verification (--no-sign-in,
 # --no-setup, --no-attach, --no-launch) unless a HUMAN set
 # CMUX_ALLOW_UNAUTHENTICATED_INSTALL=1 (agents never set it; same convention as
-# CMUX_ALLOW_LOCAL_XCODEBUILD). --prod-auth is exempt: its sign-in is
-# inherently manual and announced above.
-if [[ "$RELOAD_DEVICE" -eq 1 && "$PROD_AUTH" -eq 0 ]] \
+# CMUX_ALLOW_LOCAL_XCODEBUILD).
+if [[ "$RELOAD_DEVICE" -eq 1 ]] \
     && [[ "$NO_SIGN_IN" -eq 1 || "$NO_SETUP" -eq 1 || "$NO_ATTACH" -eq 1 || "$LAUNCH" -eq 0 ]] \
     && [[ "${CMUX_ALLOW_UNAUTHENTICATED_INSTALL:-0}" != "1" ]]; then
-  echo "error: refusing an unauthenticated iPhone install: --no-sign-in/--no-setup/--no-attach/--no-launch skip the signed-in+paired auth gate" >&2
+  echo "error: refusing an unverified iPhone install: --no-sign-in/--no-setup/--no-attach/--no-launch skip the paired-and-connected gate" >&2
   echo "error: retry without the opt-out flag(s): ios/scripts/reload.sh --tag $TAG --device${DEVICE_ID:+ --device-id $DEVICE_ID}  (humans only: CMUX_ALLOW_UNAUTHENTICATED_INSTALL=1 to skip)" >&2
   exit 2
 fi
@@ -442,9 +358,9 @@ reload_device_notify() {
   "$cmux_bin" notify --title "$title" --body "$body" >/dev/null 2>&1 || true
 }
 
-# Auto-setup launch: relaunch the just-installed app signed in (dogfood creds
-# injected) and, unless --no-attach, auto-paired to the tagged Mac app. Delegates
-# to scripts/mobile-dev-launch.sh so there is ONE signed-launch path. Returns
+# Auto-setup launch: relaunch the just-installed app and, unless --no-attach,
+# auto-pair it to the tagged Mac app. Delegates to scripts/mobile-dev-launch.sh
+# so there is ONE setup-launch path. Returns
 # non-zero on any failure so callers can warn + leave the app installed (75
 # passes through mobile-dev-launch's phone-offline/locked deferred-delivery
 # code). $1 = device|simulator, $2 = device install id (device only).
@@ -471,7 +387,7 @@ auto_setup_launch() {
     args+=(--no-attach)
   fi
   if [[ ! -x "$MOBILE_DEV_LAUNCH" ]]; then
-    echo "warning: $MOBILE_DEV_LAUNCH not found/executable; cannot auto-sign-in" >&2
+    echo "warning: $MOBILE_DEV_LAUNCH not found/executable; cannot auto-pair" >&2
     return 1
   fi
   "$MOBILE_DEV_LAUNCH" "${args[@]}"
@@ -742,16 +658,12 @@ reload_simulator() {
     -configuration Debug \
     -destination "$DESTINATION" \
     -derivedDataPath "$DERIVED_DATA" \
-    ${IROH_RELAY_POLICY_BUILD_ARGS[@]+"${IROH_RELAY_POLICY_BUILD_ARGS[@]}"} \
     PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
     PRODUCT_DISPLAY_NAME="$DISPLAY_NAME" \
     CMUX_GIT_SHA="$GIT_SHA" \
     CMUX_DEV_TAG="$TAG" \
     CMUX_COMPATIBLE_MAC_TAGS="$COMPATIBLE_MAC_TAGS" \
     CMUX_PRESENCE_BASE_URL="${CMUX_PRESENCE_BASE_URL:-}" \
-    CMUX_IOS_AUTH_ENV="$CMUX_IOS_AUTH_ENV_VALUE" \
-    CMUX_API_BASE_URL="$CMUX_IOS_SIMULATOR_API_BASE_URL_VALUE" \
-    CMUX_IROH_BROKER_BASE_URL="$CMUX_IOS_IROH_BROKER_BASE_URL_VALUE" \
     EXCLUDED_SOURCE_FILE_NAMES=Info.plist \
     CODE_SIGNING_ALLOWED=NO \
     SWIFT_OPTIMIZATION_LEVEL=-O \
@@ -796,8 +708,8 @@ PY
     if [[ "$NO_SETUP" -eq 1 || "$NO_SIGN_IN" -eq 1 ]]; then
       xcrun simctl launch "$SIM_ID" "$BUNDLE_ID" >/dev/null
     elif ! auto_setup_launch simulator "$SIM_ID"; then
-      echo "error: installed $BUNDLE_ID, but signed setup failed; refusing an unpaired fallback launch" >&2
-      echo "error: repair the tagged Mac/Iroh route, or pass --no-attach, --no-sign-in, or --no-setup explicitly" >&2
+      echo "error: installed $BUNDLE_ID, but auto-pairing failed; refusing an unpaired fallback launch" >&2
+      echo "error: check the tagged Mac's LAN/Tailscale listener, or pass --no-attach or --no-setup explicitly" >&2
       return 1
     fi
   fi
@@ -811,13 +723,6 @@ Bundle id:
 Simulator:
   $SIMULATOR_NAME ($SIM_ID)
 EOF
-  if [[ "$PROD_AUTH" -eq 1 ]]; then
-    cat <<EOF
-Auth environment:
-  production (--prod-auth): sign in in-app with your real account, then pair
-  with the Mac DEV build that has tag $TAG.
-EOF
-  fi
 }
 
 # Every phone build ships with the same-tag Mac dev build (the iOS app is
@@ -938,7 +843,6 @@ reload_device() {
     -destination "$device_destination"
     -derivedDataPath "$DERIVED_DATA"
   )
-  build_args+=(${IROH_RELAY_POLICY_BUILD_ARGS[@]+"${IROH_RELAY_POLICY_BUILD_ARGS[@]}"})
 
   if [[ "$ALLOW_PROVISIONING_UPDATES" -eq 1 ]]; then
     build_args+=(-allowProvisioningUpdates)
@@ -958,9 +862,6 @@ reload_device() {
     CMUX_DEV_TAG="$TAG"
     CMUX_COMPATIBLE_MAC_TAGS="$COMPATIBLE_MAC_TAGS"
     CMUX_PRESENCE_BASE_URL="${CMUX_PRESENCE_BASE_URL:-}"
-    CMUX_IOS_AUTH_ENV="$CMUX_IOS_AUTH_ENV_VALUE"
-    CMUX_API_BASE_URL="$CMUX_IOS_DEVICE_API_BASE_URL_VALUE"
-    CMUX_IROH_BROKER_BASE_URL="$CMUX_IOS_IROH_BROKER_BASE_URL_VALUE"
     EXCLUDED_SOURCE_FILE_NAMES=Info.plist
     CODE_SIGNING_ALLOWED=YES
     CODE_SIGN_STYLE=Automatic
@@ -1024,20 +925,16 @@ reload_device() {
   CMUX_SANCTIONED_IPHONE_INSTALL=1 \
     xcrun devicectl device install app --device "$selected_device_install_id" "$device_app_path"
 
-  local device_auth_status="not launched (--no-launch; auth gate skipped by explicit opt-out)"
+  local device_auth_status="not launched (--no-launch; pairing gate skipped by explicit opt-out)"
   if [[ "$LAUNCH" -eq 1 ]]; then
     if [[ "$NO_SETUP" -eq 1 || "$NO_SIGN_IN" -eq 1 ]]; then
-      # Plain launch (no sign-in / no pair); reachable only via --prod-auth or
-      # the human-only CMUX_ALLOW_UNAUTHENTICATED_INSTALL=1. A launch failure
+      # Plain launch (no pair); reachable only via the human-only
+      # CMUX_ALLOW_UNAUTHENTICATED_INSTALL=1. A launch failure
       # (most commonly a LOCKED device) must not fail the whole reload here.
       if ! xcrun devicectl device process launch --terminate-existing --device "$selected_device_install_id" "$BUNDLE_ID" >/dev/null 2>&1; then
         echo "warning: installed but could not launch $BUNDLE_ID (device locked? unlock the iPhone and tap the app)" >&2
       fi
-      if [[ "$PROD_AUTH" -eq 1 ]]; then
-        device_auth_status="manual (--prod-auth): sign in in-app, then pair with the tagged Mac"
-      else
-        device_auth_status="UNVERIFIED (explicit opt-out): NOT signed in; verify later with scripts/verify-iphone-auth.sh --tag $TAG --device-id $selected_device_install_id"
-      fi
+      device_auth_status="UNVERIFIED (explicit opt-out): NOT paired; verify later with scripts/verify-iphone-auth.sh --tag $TAG --device-id $selected_device_install_id"
     else
       local setup_rc=0
       auto_setup_launch device "$selected_device_install_id" || setup_rc=$?
@@ -1066,15 +963,15 @@ reload_device() {
         # A plain fallback can reuse stale pairing state and look dogfood-ready
         # while the matching tagged Iroh route is absent. Fail closed unless the
         # caller explicitly requested a plain launch above.
-        echo "error: installed $BUNDLE_ID, but the iPhone auth gate failed; refusing an unpaired fallback launch" >&2
+        echo "error: installed $BUNDLE_ID, but the iPhone pairing gate failed; refusing an unpaired fallback launch" >&2
         echo "error: retry: scripts/mobile-dev-launch.sh --tag $TAG --device --device-id $selected_device_install_id --ensure-mac" >&2
         return 1
       elif [[ "$NO_ATTACH" -eq 1 ]]; then
-        # Signed launch without pairing (human-authorized opt-out): the auth
-        # gate never ran, so this install must not be reported as verified.
-        device_auth_status="UNVERIFIED (--no-attach opt-out): sign-in attempted but not proven; check with scripts/verify-iphone-auth.sh --tag $TAG --device-id $selected_device_install_id"
+        # Launch without pairing (human-authorized opt-out): the pairing gate
+        # never ran, so this install must not be reported as verified.
+        device_auth_status="UNVERIFIED (--no-attach opt-out): not paired; check with scripts/verify-iphone-auth.sh --tag $TAG --device-id $selected_device_install_id"
       else
-        device_auth_status="verified signed in + paired (iPhone auth gate PASS; re-check: scripts/verify-iphone-auth.sh --tag $TAG --device-id $selected_device_install_id)"
+        device_auth_status="verified paired + connected (iPhone pairing gate PASS; re-check: scripts/verify-iphone-auth.sh --tag $TAG --device-id $selected_device_install_id)"
       fi
     fi
   fi
@@ -1087,16 +984,9 @@ Bundle id:
   $BUNDLE_ID
 Device:
   $selected_device_name ($selected_device_id)
-Auth:
+Pairing:
   $device_auth_status
 EOF
-  if [[ "$PROD_AUTH" -eq 1 ]]; then
-    cat <<EOF
-Auth environment:
-  production (--prod-auth): sign in in-app with your real account, then pair
-  with the Mac DEV build that has tag $TAG.
-EOF
-  fi
 }
 
 echo "==> iOS reload starting (tag: $TAG)"

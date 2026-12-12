@@ -43,7 +43,7 @@ import Testing
         #expect(frame.method == "workspace.move")
         #expect(frame.workspaceID == "workspace-main")
         #expect(frame.attachToken == "ticket-secret")
-        #expect(frame.stackAccessToken == "test-stack-token")
+        #expect(frame.pairingID == TestDevicePairingCredentials.defaultPairingID)
         #expect(frame.hasAuth)
     }
 }

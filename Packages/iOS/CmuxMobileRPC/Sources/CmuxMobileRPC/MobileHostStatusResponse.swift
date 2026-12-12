@@ -42,6 +42,15 @@ public struct MobileHostStatusResponse: Decodable, Sendable {
     /// could not prove same-account ownership, the Mac predates this field, or
     /// the value was malformed. None of those states is ready.
     public let phonePush: MobileHostPhonePushStatus?
+    /// Where the Mac can be reached over the encrypted local channel right
+    /// now, as `lan` routes (see ``CmxSealedRoutes``). Only a signed status
+    /// carries them; empty from older Macs or when malformed.
+    public let sealedRoutes: [CmxAttachRoute]
+
+    private struct SealedEndpoint: Decodable {
+        let host: String
+        let port: Int
+    }
 
     private enum CodingKeys: String, CodingKey {
         case capabilities
@@ -54,6 +63,7 @@ public struct MobileHostStatusResponse: Decodable, Sendable {
         case macAppBuild = "mac_app_build"
         case theme
         case phonePush = "phone_push"
+        case sealedRoutes = "sealed_routes"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -80,6 +90,14 @@ public struct MobileHostStatusResponse: Decodable, Sendable {
             MobileHostPhonePushStatus.self,
             forKey: .phonePush
         )) ?? nil
+        // Lenient for the same reason: a bad route list keeps the stored routes.
+        let sealedEndpoints = (try? container.decodeIfPresent(
+            [SealedEndpoint].self,
+            forKey: .sealedRoutes
+        )) ?? nil
+        sealedRoutes = CmxSealedRoutes.routes(
+            for: (sealedEndpoints ?? []).map { CmxManualPairingEntry(host: $0.host, port: $0.port) }
+        )
     }
 
     /// Decode a host-status response from raw JSON data.

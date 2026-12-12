@@ -35,6 +35,16 @@ public enum SettingsSectionID: String, CaseIterable, Identifiable, Sendable, Has
 
     public var id: Self { self }
 
+    /// Sections Fleet does not show: it has no accounts (cmux accounts are a
+    /// paid cmux service) and reaches the phone only over LAN and Tailscale,
+    /// so there is no sign-in and no Iroh relay to configure.
+    public static let hiddenInFleet: Set<SettingsSectionID> = [.account, .networking]
+
+    /// The sections the sidebar and search list, in declaration order.
+    public static var visibleCases: [SettingsSectionID] {
+        allCases.filter { !hiddenInFleet.contains($0) }
+    }
+
     /// User-facing section title shown in the sidebar.
     public var title: String {
         switch self {

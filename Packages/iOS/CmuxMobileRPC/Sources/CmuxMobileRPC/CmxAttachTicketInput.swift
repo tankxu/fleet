@@ -1,16 +1,16 @@
 public import CMUXMobileCore
 import Foundation
 
-/// Decodes a scanned or pasted `cmux-ios://` pairing/attach URL into a
+/// Decodes a scanned or pasted `fleet-ios://` pairing/attach URL into a
 /// validated ``CmxAttachTicket``.
 public struct CmxAttachTicketInput {
     private init() {}
 
-    /// Decode and validate a `cmux-ios://pair` or `cmux-ios://attach` URL.
+    /// Decode and validate a `fleet-ios://pair` or `fleet-ios://attach` URL.
     ///
     /// Attach tickets are validated structurally only; a scanned QR keeps
     /// working however long it sat on the Mac's screen (the host authorizes
-    /// by Stack account, not ticket age). Only the ancient `cmux-ios://pair`
+    /// by Stack account, not ticket age). Only the ancient `fleet-ios://pair`
     /// grammar still enforces its own expiry.
     /// - Parameter rawValue: The scanned/pasted URL string.
     /// - Returns: A validated attach ticket.
@@ -22,8 +22,8 @@ public struct CmxAttachTicketInput {
         guard let url = URL(string: rawValue) else {
             throw MobileSyncPairingPayloadError.invalidURL
         }
-        // Accept any channel's pairing scheme (cmux-ios for release builds,
-        // cmux-ios-dev for development); cross-channel pairing still works when
+        // Accept any channel's pairing scheme (fleet-ios for release builds,
+        // fleet-ios-dev for development); cross-channel pairing still works when
         // the user scans from inside the app. The emitter picks the matching
         // scheme so the *system camera* routes each channel's QR to its build.
         if CmxPairingURLScheme.isPairingScheme(url.scheme), url.host == "pair" {

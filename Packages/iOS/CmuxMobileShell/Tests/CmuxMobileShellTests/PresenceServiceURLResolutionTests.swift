@@ -3,8 +3,8 @@ import Testing
 @testable import CmuxMobileShell
 
 /// The presence/backup service URL resolution drives which (possibly per-developer
-/// isolated) worker a build talks to. Precedence: env → UserDefaults → Info.plist
-/// → Debug default. The Info.plist path is what lets a tapped iOS device build be
+/// isolated) worker a build talks to. Precedence: env → UserDefaults → Info.plist,
+/// and nothing otherwise. The Info.plist path is what lets a tapped iOS device build be
 /// pointed at a per-dev worker (see workers/presence/scripts/deploy-dev.sh).
 struct PresenceServiceURLResolutionTests {
     private func emptyDefaults() -> UserDefaults {
@@ -18,8 +18,7 @@ struct PresenceServiceURLResolutionTests {
         let url = PresenceClient.resolvedServiceBaseURL(
             environment: [PresenceClient.serviceURLEnvKey: "https://env.example"],
             defaults: emptyDefaults(),
-            infoPlistValue: "https://plist.example",
-            isDebugBuild: true
+            infoPlistValue: "https://plist.example"
         )
         #expect(url == "https://env.example")
     }
@@ -30,8 +29,7 @@ struct PresenceServiceURLResolutionTests {
         let url = PresenceClient.resolvedServiceBaseURL(
             environment: [:],
             defaults: d,
-            infoPlistValue: "https://plist.example",
-            isDebugBuild: true
+            infoPlistValue: "https://plist.example"
         )
         #expect(url == "https://defaults.example")
     }
@@ -40,20 +38,21 @@ struct PresenceServiceURLResolutionTests {
         let url = PresenceClient.resolvedServiceBaseURL(
             environment: [:],
             defaults: emptyDefaults(),
-            infoPlistValue: "https://cmux-presence-dev-alice.acct.workers.dev",
-            isDebugBuild: true
+            infoPlistValue: "https://cmux-presence-dev-alice.acct.workers.dev"
         )
         #expect(url == "https://cmux-presence-dev-alice.acct.workers.dev")
     }
 
-    @Test func fallsBackToBuildDefault() {
-        // Debug -> dev worker; Release -> production worker (so a stable iOS app
-        // subscribes to the same presence service stable Macs heartbeat to).
+    @Test func noOverrideMeansPresenceOff() {
+        // Fleet ships no presence worker; an unset or blank override must not
+        // fall back to cmux's dev or production worker.
         #expect(PresenceClient.resolvedServiceBaseURL(
-            environment: [:], defaults: emptyDefaults(), infoPlistValue: nil, isDebugBuild: true
-        ) == PresenceClient.debugDefaultServiceURL)
+            environment: [:], defaults: emptyDefaults(), infoPlistValue: nil
+        ) == nil)
         #expect(PresenceClient.resolvedServiceBaseURL(
-            environment: [:], defaults: emptyDefaults(), infoPlistValue: nil, isDebugBuild: false
-        ) == PresenceClient.productionServiceURL)
+            environment: [PresenceClient.serviceURLEnvKey: "  "],
+            defaults: emptyDefaults(),
+            infoPlistValue: ""
+        ) == nil)
     }
 }

@@ -63,6 +63,7 @@ public enum DiagnosticPrimaryTab: Int, Sendable, Codable, CaseIterable {
     case workspaces = 1
     case notifications = 2
     case search = 3
+    case chief = 4
 }
 
 /// Fixed search owner stored in the value payload of search lifecycle events.
