@@ -64,6 +64,7 @@ extension DockSplitStore {
                   mountedTerminal === terminal else {
                 return
             }
+            TerminalController.shared.noteAcceptedAgentInput(surfaceID: terminal.id)
             ownerTabManager?.dismissNotificationOnTerminalInteraction(
                 tabId: self.workspaceId,
                 surfaceId: terminal.id

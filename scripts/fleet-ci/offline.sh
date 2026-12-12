@@ -33,6 +33,10 @@ FILE_COMMANDS_DIR="$(cd "$FILE_COMMANDS_DIR" && pwd -P)"
 SHIM_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/fleet-xcodebuild-shim.XXXXXX")"
 cat > "$SHIM_DIR/xcodebuild" <<'SHIM'
 #!/bin/bash
+# -create-xcframework (Ghostty's zig build) rejects build settings.
+for arg in "$@"; do
+  [[ "$arg" == -create-xcframework ]] && exec /usr/bin/xcodebuild "$@"
+done
 exec /usr/bin/xcodebuild -IDEPackageSupportDisableManifestSandbox=YES "$@" 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' SWIFT_ENABLE_EXPLICIT_MODULES=NO
 SHIM
 chmod +x "$SHIM_DIR/xcodebuild"

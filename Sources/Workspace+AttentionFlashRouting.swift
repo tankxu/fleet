@@ -9,6 +9,7 @@ extension Workspace {
     func installTerminalVisualBellRouting(for terminalPanel: TerminalPanel) {
         terminalPanel.surface.onExplicitInput = { [weak self, weak terminalPanel] in
             guard let self, let terminalPanel else { return }
+            TerminalController.shared.noteAcceptedAgentInput(surfaceID: terminalPanel.id)
             self.owningTabManager?.dismissNotificationOnTerminalInteraction(
                 tabId: self.id,
                 surfaceId: terminalPanel.id
