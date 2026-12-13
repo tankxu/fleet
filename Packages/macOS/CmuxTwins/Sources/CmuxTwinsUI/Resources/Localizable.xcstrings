@@ -895,7 +895,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "代碼目錄不能在 /Users/Shared/LocalDev 下（builder 账號可以寫那裡）。請用部署副本，例如 /Users/Shared/work-twin/code。"
+            "value": "代碼目錄不能在 /Users/Shared/LocalDev 下（builder 帳號可以寫那裡）。請用部署副本，例如 /Users/Shared/work-twin/code。"
           }
         }
       }
@@ -1591,7 +1591,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導入现有分身"
+            "value": "導入現有分身"
           }
         }
       }
@@ -1660,25 +1660,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The gatekeeper's integrity check failed (code_dir_unsafe): its code directory can be modified by someone else. Redeploy with scripts/deploy.sh."
+            "value": "Code directory unsafe: redeploy with scripts/deploy.sh. The gatekeeper's integrity check (code_dir_unsafe) found that someone else can modify its code:"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲートキーパーの整合性チェックが失敗しました（code_dir_unsafe）：コードディレクトリを他人が変更できます。scripts/deploy.sh で再配置してください。"
+            "value": "コードディレクトリが安全ではありません。scripts/deploy.sh で再配置してください。ゲートキーパーの整合性チェック（code_dir_unsafe）で、他人がコードを変更できることが分かりました："
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "门卫的完整性检查没通过（code_dir_unsafe）：代码目录可以被别人修改。请用 scripts/deploy.sh 重新部署。"
+            "value": "代码目录不安全，请重新部署（scripts/deploy.sh）。门卫的完整性检查（code_dir_unsafe）发现别人可以修改它的代码："
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "門衛的完整性檢查沒通過（code_dir_unsafe）：代碼目錄可以被別人修改。請用 scripts/deploy.sh 重新部署。"
+            "value": "代碼目錄不安全，請重新部署（scripts/deploy.sh）。門衛的完整性檢查（code_dir_unsafe）發現別人可以修改它的代碼："
           }
         }
       }
@@ -4086,6 +4086,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "啟動時間"
+          }
+        }
+      }
+    },
+    "twins.overview.startupAlerts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why the gatekeeper is not running"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲートキーパーが動いていない理由"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "门卫为什么没在运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "門衛為什麼沒在運行"
+          }
+        }
+      }
+    },
+    "twins.overview.startupAlertsHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "launchd has the job loaded but it is not running. Last lines of state/ALERT:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "launchd はジョブを読み込んでいますが、ゲートキーパーは動いていません。state/ALERT の最後の数行："
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "launchd 已加载这个任务，但门卫没在运行。state/ALERT 的最后几行："
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "launchd 已加載這個任務，但門衛沒在運行。state/ALERT 的最後幾行："
           }
         }
       }

@@ -122,7 +122,13 @@ public final class TwinsAdminModel {
         var row = TwinListRow(entry: entry)
         row.isLoading = false
         let scripts = services.scripts(for: entry)
-        row.launchdLoaded = (try? await scripts.launchdStatus())?.loaded
+        do {
+            row.launchdLoaded = try await scripts.launchdStatus().loaded
+        } catch {
+            // Untrusted code / exit 3: say so on the row; no further script runs for it.
+            row.issue = TwinAdminIssue(error)
+            if error is TwinCodeTrustFailure || (error as? TwinScriptFailure)?.isIntegrityRefusal == true { return row }
+        }
         guard let client = try? services.client(for: entry) else {
             row.issue = .api(.badPort)
             return row

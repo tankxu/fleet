@@ -62,7 +62,7 @@ public struct TwinServices: Sendable {
         return TwinAPIClient(
             endpoint: try TwinAPIEndpoint(port: entry.apiPort),
             token: { try store.token(service: service) },
-            verifyInstance: { await scripts.verifyInstance() },
+            verifyInstance: { try await scripts.verifyInstance() },
             transport: transport
         )
     }

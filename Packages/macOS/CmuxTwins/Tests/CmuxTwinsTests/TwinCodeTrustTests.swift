@@ -101,8 +101,9 @@ import Testing
             try await scripts.setSecret(TwinSecret("s3cret"), at: "/Users/x/.config/t/bot-token", config: "/x/config.json")
         }
         await #expect(throws: TwinCodeTrustFailure.self) { try await scripts.installProfiles() }
-        // The instance check is what lets the token go out: untrusted code never "verifies".
-        #expect(await scripts.verifyInstance() == false)
+        // The instance check is what lets the token go out: untrusted code never "verifies",
+        // and the reason is reported instead of a bare "not verified".
+        await #expect(throws: TwinCodeTrustFailure.self) { _ = try await scripts.verifyInstance() }
         #expect(await runner.requests.isEmpty)
         #expect(TwinAdminIssue(TwinCodeTrustFailure(problems: bad.problems)) == .codeUntrusted(bad.problems))
     }
@@ -217,5 +218,54 @@ import Testing
         let (code, node) = try temp.makeCodeTree()
         try FileManager.default.createSymbolicLink(atPath: code + "/src/link.js", withDestinationPath: code + "/src/main.js")
         #expect(TwinCodeTrustCheck().problems(codeDir: code, script: nil, nodeBin: node).contains { $0.reason == .symlinkInCode })
+    }
+}
+
+@Suite struct TwinIntegrityPropagationTests {
+    private static let unsafe = #"{"ok":false,"error":"code_dir_unsafe","problems":["/Users/Shared/work-twin/code/src：其他人可写"],"count":1}"#
+
+    @Test func instanceCheckExit3IsReportedNotMaskedAsUnverified() async throws {
+        let runner = RecordingRunner { _ in RecordingRunner.json(Self.unsafe, exit: 3) }
+        let scripts = TwinScripts(entry: .sample(), runner: runner, logger: CapturingLogger(), trust: FixedTrust())
+        await #expect(throws: TwinScriptFailure(script: "api-instance.mjs", code: "code_dir_unsafe", exitCode: 3,
+                                                problems: ["/Users/Shared/work-twin/code/src：其他人可写"])) {
+            _ = try await scripts.verifyInstance()
+        }
+        // Through the API client: the real reason surfaces and no token is sent.
+        let transport = RecordingTransport()
+        let client = TwinAPIClient(endpoint: try TwinAPIEndpoint(port: 18788), token: { TwinSecret("wta_owner") },
+                                   verifyInstance: { try await scripts.verifyInstance() }, transport: transport)
+        do {
+            _ = try await client.health()
+            Issue.record("expected failure")
+        } catch let failure as TwinScriptFailure {
+            #expect(failure.isIntegrityRefusal && failure.problems.count == 1)
+            #expect(TwinAdminIssue(failure) == .script(failure))
+        }
+        #expect(await transport.requests.isEmpty)
+    }
+
+    @Test func checkConfigExit3ReachesTheWriterCaller() async throws {
+        let temp = try TempDirectory()
+        defer { temp.remove() }
+        let url = temp.url.appendingPathComponent("config.json")
+        try SecureFileWriter().write(Data("{}".utf8), to: url)
+        let runner = RecordingRunner { _ in RecordingRunner.json(Self.unsafe, exit: 3) }
+        let scripts = TwinScripts(entry: .sample(), runner: runner, logger: CapturingLogger(), trust: FixedTrust())
+        let writer = TwinConfigWriter(checker: { try await scripts.checkConfig(at: $0) })
+        do {
+            try await writer.write(.object(["owner": .string("x")]), to: url)
+            Issue.record("expected failure")
+        } catch let failure as TwinScriptFailure {
+            #expect(failure.isIntegrityRefusal)
+            #expect(failure.problems == ["/Users/Shared/work-twin/code/src：其他人可写"])
+        }
+        #expect(try Data(contentsOf: url) == Data("{}".utf8))
+        #expect(try temp.contents() == ["config.json"])
+    }
+
+    @Test func offlineStatusCarriesTheAlertTail() throws {
+        let json = try JSONValue.parse(Data(#"{"ok":true,"slots":[],"recent_tasks":[],"alerts":["2026-12-13T05:44:35Z refused to start: config: github.readTokenFile 必填"]}"#.utf8))
+        #expect(TwinOfflineStatus(json: json).alertLines == ["2026-12-13T05:44:35Z refused to start: config: github.readTokenFile 必填"])
     }
 }

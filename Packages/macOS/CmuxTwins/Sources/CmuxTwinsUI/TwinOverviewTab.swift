@@ -7,6 +7,13 @@ struct TwinOverviewTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if let failure = model.integrityProblems {
+                TwinSection(title: String(localized: "twins.overview.integrity", defaultValue: "Gatekeeper integrity check", bundle: .module)) {
+                    Text(TwinIssueText.integrityHeadline(failure))
+                        .font(TwinStyle.meta).foregroundStyle(TwinStyle.bad).fixedSize(horizontal: false, vertical: true)
+                    TwinMessageList(lines: Array(failure.problems.prefix(20)))
+                }
+            }
             TwinSection(title: String(localized: "twins.overview.gatekeeper", defaultValue: "Gatekeeper", bundle: .module)) {
                 TwinStatusBadge(color: stateColor, text: stateText).font(TwinStyle.emphasis)
                 if let health = model.health {
@@ -44,11 +51,13 @@ struct TwinOverviewTab: View {
                     TwinKeyValue(key: "codeDir", value: model.entry.codeDir, mono: true)
                 }
             }
-            if let failure = model.integrityProblems {
-                TwinSection(title: String(localized: "twins.overview.integrity", defaultValue: "Gatekeeper integrity check", bundle: .module)) {
-                    Text(TwinIssueText.describe(scriptCode: failure.code, script: failure.script))
-                        .font(TwinStyle.meta).foregroundStyle(TwinStyle.bad).fixedSize(horizontal: false, vertical: true)
-                    TwinMessageList(lines: Array(failure.problems.prefix(20)))
+            if !model.startupAlerts.isEmpty {
+                TwinSection(title: String(localized: "twins.overview.startupAlerts", defaultValue: "Why the gatekeeper is not running", bundle: .module)) {
+                    Text(String(localized: "twins.overview.startupAlertsHint", defaultValue: "launchd has the job loaded but it is not running. Last lines of state/ALERT:", bundle: .module))
+                        .font(TwinStyle.meta).foregroundStyle(TwinStyle.warn).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(model.startupAlerts.enumerated()), id: \.offset) { _, line in
+                        Text(line).font(TwinStyle.mono).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             if let check = model.configCheck, !check.ok || !check.warnings.isEmpty {

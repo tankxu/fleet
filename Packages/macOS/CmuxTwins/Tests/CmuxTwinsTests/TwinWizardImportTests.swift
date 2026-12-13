@@ -111,6 +111,7 @@ final class MemoryTokenStore: TwinOwnerTokenStoring, @unchecked Sendable {
         let temp = try TempDirectory()
         defer { temp.remove() }
         let model = TwinImportModel(services: services(home: temp.url, runner: RecordingRunner { _ in RecordingRunner.json("{}") }), existing: []) { _ in }
+        #expect(model.codeDir == "/Users/Shared/work-twin/code")
         model.twinID = "prod"
         model.name = "Prod"
         model.runtimeDir = temp.url.path + "/nothing"

@@ -274,17 +274,28 @@ public struct TwinOfflineStatus: Sendable, Equatable {
     public var slots: [TwinSlotStatus]
     /// Newest tasks first.
     public var recentTasks: [TwinTaskSummary]
+    /// The last lines of `state/ALERT` (filtered by the gatekeeper's cli), e.g. why it refused to start.
+    public var alertLines: [String]
+
+    /// Field names `cli.js status` may use for the ALERT tail; the first present wins.
+    /// TODO(work-twin): keep only the name that lands.
+    static let alertFieldNames = ["alerts", "alert_lines", "alerts_tail", "recent_alerts"]
 
     /// Creates a status.
-    public init(slots: [TwinSlotStatus], recentTasks: [TwinTaskSummary]) {
+    public init(slots: [TwinSlotStatus], recentTasks: [TwinTaskSummary], alertLines: [String] = []) {
         self.slots = slots
         self.recentTasks = recentTasks
+        self.alertLines = alertLines
     }
 
     init(json: JSONValue) {
+        let alerts = Self.alertFieldNames.lazy.compactMap { json[$0] }.first.map { value -> [String] in
+            value.arrayValue?.compactMap(\.stringValue) ?? value["lines"]?.arrayValue?.compactMap(\.stringValue) ?? []
+        } ?? []
         self.init(
             slots: json["slots"]?.arrayValue?.compactMap(TwinSlotStatus.init(json:)) ?? [],
-            recentTasks: json["recent_tasks"]?.arrayValue?.compactMap(TwinTaskSummary.init(json:)) ?? []
+            recentTasks: json["recent_tasks"]?.arrayValue?.compactMap(TwinTaskSummary.init(json:)) ?? [],
+            alertLines: Array(alerts.suffix(10))
         )
     }
 }

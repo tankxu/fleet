@@ -5,6 +5,9 @@ import Foundation
 struct TwinIssueText {
     static func describe(_ issue: TwinAdminIssue) -> String {
         switch issue {
+        case .script(let failure) where failure.isIntegrityRefusal:
+            return integrityHeadline(failure)
+                + (failure.problems.isEmpty ? "" : "\n" + failure.problems.prefix(8).joined(separator: "\n") + (failure.problems.count > 8 ? "\n…" : ""))
         case .script(let failure):
             return describe(scriptCode: failure.code, script: failure.script)
                 + (failure.problems.isEmpty ? "" : "\n" + failure.problems.prefix(8).joined(separator: "\n") + (failure.problems.count > 8 ? "\n…" : ""))
@@ -50,6 +53,12 @@ struct TwinIssueText {
         case .other(let text):
             return text
         }
+    }
+
+    /// Exit 3 always reads as "code directory unsafe, redeploy", whichever script hit it.
+    static func integrityHeadline(_ failure: TwinScriptFailure) -> String {
+        let code = ["config_dir_unsafe", "node_unsafe"].contains(failure.code) ? failure.code : "code_dir_unsafe"
+        return describe(scriptCode: code, script: failure.script)
     }
 
     static func describe(_ problem: TwinPathProblem) -> String {
@@ -116,7 +125,7 @@ struct TwinIssueText {
         case "timeout": known = String(localized: "twins.issue.timeout", defaultValue: "The script timed out.", bundle: .module)
         case "config_dir_unsafe": known = String(localized: "twins.issue.configDirUnsafe", defaultValue: "The config's directory can be modified by someone else (config_dir_unsafe); launchd install refused.", bundle: .module)
         case "node_unsafe": known = String(localized: "twins.issue.nodeUnsafe", defaultValue: "node or a directory above it can be modified by someone else (node_unsafe); launchd install refused.", bundle: .module)
-        case "code_dir_unsafe": known = String(localized: "twins.issue.codeDirUnsafe", defaultValue: "The gatekeeper's integrity check failed (code_dir_unsafe): its code directory can be modified by someone else. Redeploy with scripts/deploy.sh.", bundle: .module)
+        case "code_dir_unsafe": known = String(localized: "twins.issue.codeDirUnsafe", defaultValue: "Code directory unsafe: redeploy with scripts/deploy.sh. The gatekeeper's integrity check (code_dir_unsafe) found that someone else can modify its code:", bundle: .module)
         default: known = nil
         }
         return "\(script): " + (known ?? code)

@@ -170,10 +170,15 @@ public struct TwinScripts: Sendable {
     // MARK: api-instance.mjs
 
     /// Proves the process on the API port is this twin's gatekeeper (HMAC challenge) before any token is sent.
-    public func verifyInstance() async -> Bool {
+    ///
+    /// - Returns: Whether the proof succeeded.
+    /// - Throws: ``TwinCodeTrustFailure`` (the app's own check) or an integrity
+    ///   ``TwinScriptFailure`` (exit 3, `code_dir_unsafe`) so the real reason is shown
+    ///   instead of a bare "instance check failed". Either way no token is sent.
+    public func verifyInstance() async throws -> Bool {
         let script = codeDir + "/scripts/api-instance.mjs"
         // An untrusted checker could always answer "verified": no proof, no token.
-        guard (try? requireTrusted(script: script)) != nil else { return false }
+        try requireTrusted(script: script)
         let request = TwinProcessRequest(
             executable: entry.nodeBin,
             arguments: [script, "--state", entry.runtimeDir + "/state", "--check", String(entry.apiPort)],
@@ -181,6 +186,11 @@ public struct TwinScripts: Sendable {
         )
         let result = try? await runner.run(request)
         logger.log("twin.instance_check", "\(entry.id) exit=\(result?.exitCode ?? -1)")
+        if let result, result.exitCode == 3 || String(decoding: result.stdout, as: UTF8.self).contains("code_dir_unsafe") {
+            let json = (try? JSONValue.parse(result.stdout)) ?? .null
+            throw TwinScriptFailure(script: "api-instance.mjs", code: json["error"]?.stringValue ?? "code_dir_unsafe", exitCode: result.exitCode,
+                                    problems: json["problems"]?.arrayValue?.compactMap(\.stringValue) ?? [])
+        }
         return result?.exitCode == 0
     }
 

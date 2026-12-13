@@ -68,6 +68,9 @@ public final class TwinDetailModel {
     public private(set) var launchdState: TwinLaunchdState?
     public private(set) var configCheck: TwinCheckResult?
     public private(set) var alerts: [String] = []
+    /// When launchd has the job loaded but it is not running: the ALERT tail from
+    /// `cli.js status`, usually saying why the gatekeeper refused to start.
+    public private(set) var startupAlerts: [String] = []
     /// A plist exists with different contents; these diff lines await confirmation.
     public private(set) var pendingPlistDiff: [String]?
     /// Why the code directory, its scripts or node are not trusted (empty = trusted).
@@ -192,7 +195,20 @@ public final class TwinDetailModel {
         } catch {
             launchdState = nil
         }
-        configCheck = try? await scripts.checkConfig(at: configPath)
+        do {
+            configCheck = try await scripts.checkConfig(at: configPath)
+        } catch let failure as TwinScriptFailure where failure.isIntegrityRefusal {
+            integrityProblems = failure
+            configCheck = nil
+        } catch {
+            configCheck = nil
+            issue = TwinAdminIssue(error)
+        }
+        if let launchd = launchdState, launchd.loaded, !launchd.running {
+            startupAlerts = (try? await scripts.offlineStatus())?.alertLines ?? []
+        } else {
+            startupAlerts = []
+        }
         guard let client else { state = .stopped; return }
         if await client.isResponding() {
             state = .running
@@ -200,6 +216,7 @@ public final class TwinDetailModel {
                 health = try await client.health()
                 alerts = try await client.alerts(limit: 20)
             } catch {
+                if let failure = error as? TwinScriptFailure, failure.isIntegrityRefusal { integrityProblems = failure }
                 issue = TwinAdminIssue(error)
             }
         } else {
@@ -212,7 +229,7 @@ public final class TwinDetailModel {
     func refreshSlotsAndTasks() async {
         var offline: TwinOfflineStatus?
         // cli.js status reads the database read-only; it also carries each task's slot and session id.
-        offline = try? await scripts.offlineStatus()
+        do { offline = try await scripts.offlineStatus() } catch { noteFailure(error) }
         if let client, await client.isResponding() {
             do {
                 slots = try await client.slots()
@@ -220,7 +237,7 @@ public final class TwinDetailModel {
                 tasks = try await client.tasks().map { $0.merging(byID[$0.id]) }.sorted { $0.id > $1.id }
                 return
             } catch {
-                issue = TwinAdminIssue(error)
+                noteFailure(error)
             }
         }
         if let offline {
@@ -256,7 +273,7 @@ public final class TwinDetailModel {
         secretStatus = status
         ownerTokenInKeychain = ((try? services.tokenStore.token(service: keychainService)) ?? nil) != nil
         if let file = draft?.apiTokenFile, !file.isEmpty {
-            do { tokens = try await scripts.listTokens(tokenFile: file) } catch { issue = TwinAdminIssue(error) }
+            do { tokens = try await scripts.listTokens(tokenFile: file) } catch { noteFailure(error) }
         } else {
             tokens = []
         }
@@ -294,7 +311,7 @@ public final class TwinDetailModel {
             auditKinds = Array(Set(auditKinds + page.rows.map(\.kind))).sorted()
             applyAuditFilter()
         } catch {
-            issue = TwinAdminIssue(error)
+            noteFailure(error)
         }
     }
 
@@ -483,6 +500,12 @@ public final class TwinDetailModel {
 
     // MARK: Plumbing
 
+    /// Records a failure; an integrity refusal (exit 3) is also kept for the overview.
+    private func noteFailure(_ error: any Error) {
+        if let failure = error as? TwinScriptFailure, failure.isIntegrityRefusal { integrityProblems = failure }
+        issue = TwinAdminIssue(error)
+    }
+
     private func run(_ action: @escaping @MainActor (TwinDetailModel) async throws -> Void) {
         isBusy = true
         issue = nil
@@ -491,8 +514,7 @@ public final class TwinDetailModel {
             do {
                 try await action(self)
             } catch {
-                if let failure = error as? TwinScriptFailure, failure.isIntegrityRefusal { integrityProblems = failure }
-                issue = TwinAdminIssue(error)
+                noteFailure(error)
             }
             isBusy = false
             await refreshOverview()

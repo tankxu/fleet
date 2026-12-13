@@ -21,7 +21,7 @@ public actor TwinAPIClient {
     /// The endpoint (always 127.0.0.1).
     public nonisolated let endpoint: TwinAPIEndpoint
     private let token: @Sendable () async throws -> TwinSecret?
-    private let verifyInstance: @Sendable () async -> Bool
+    private let verifyInstance: @Sendable () async throws -> Bool
     private let transport: any TwinHTTPTransport
     private var verifiedAt: ContinuousClock.Instant?
     private let verificationLifetime: Duration
@@ -37,7 +37,7 @@ public actor TwinAPIClient {
     ///     connection failure or 401/403 also clears it).
     public init(endpoint: TwinAPIEndpoint,
                 token: @escaping @Sendable () async throws -> TwinSecret?,
-                verifyInstance: @escaping @Sendable () async -> Bool,
+                verifyInstance: @escaping @Sendable () async throws -> Bool,
                 transport: any TwinHTTPTransport,
                 verificationLifetime: Duration = .seconds(5)) {
         self.endpoint = endpoint
@@ -115,7 +115,13 @@ public actor TwinAPIClient {
 
     private func ensureVerified() async throws {
         if let verifiedAt, ContinuousClock.now - verifiedAt < verificationLifetime { return }
-        guard await verifyInstance() else {
+        // A thrown reason (untrusted code, integrity refusal) propagates as is.
+        let verified: Bool
+        do { verified = try await verifyInstance() } catch {
+            verifiedAt = nil
+            throw error
+        }
+        guard verified else {
             verifiedAt = nil
             throw TwinAPIError.instanceNotVerified
         }

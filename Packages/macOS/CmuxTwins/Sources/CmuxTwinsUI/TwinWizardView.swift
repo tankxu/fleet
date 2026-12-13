@@ -87,7 +87,7 @@ struct TwinWizardIdentityStep: View {
                 TextField("8787", value: $model.apiPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90)
             }
             TwinWizardField(label: "launchd label", text: $model.launchdLabel, placeholder: "land.levelup.work-twin-<id>", mono: true)
-            TwinWizardField(label: String(localized: "twins.wizard.code", defaultValue: "work-twin code", bundle: .module), text: $model.codeDir, placeholder: "/Users/Shared/LocalDev/warmup/work-twin", mono: true)
+            TwinWizardField(label: String(localized: "twins.wizard.code", defaultValue: "work-twin code", bundle: .module), text: $model.codeDir, placeholder: TwinRegistryEntry.defaultCodeDir, mono: true)
             TwinWizardField(label: "node", text: $model.nodeBin, placeholder: "/opt/homebrew/bin/node", mono: true)
             TwinMessageList(lines: model.conflicts.map(TwinIssueText.describe))
         }
