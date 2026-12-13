@@ -74,19 +74,32 @@ struct TwinNoticeBar: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: issue != nil ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(issue != nil ? TwinStyle.bad : TwinStyle.ok)
+            Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(isProblem ? (issue != nil ? TwinStyle.bad : TwinStyle.warn) : TwinStyle.ok)
             Text(text).font(TwinStyle.meta).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             Spacer(minLength: 0)
             Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 9)) }.buttonStyle(.borderless)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background((issue != nil ? TwinStyle.bad : TwinStyle.ok).opacity(0.08))
+        .background((isProblem ? (issue != nil ? TwinStyle.bad : TwinStyle.warn) : TwinStyle.ok).opacity(0.08))
     }
 
+    /// An error, or an action the script refused (e.g. isolation kept).
+    private var isProblem: Bool {
+        if issue != nil { return true }
+        if case .unisolate(_, let outcome)? = notice, case .released = outcome { return false }
+        if case .unisolate? = notice { return true }
+        if case .launchd(let state)? = notice { return !state.running }
+        return false
+    }
+
+    /// The action's outcome first, then any problem from the refresh that followed it.
     private var text: String {
-        if let issue { return TwinIssueText.describe(issue) }
+        [noticeText, issue.map(TwinIssueText.describe)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    private var noticeText: String? {
         switch notice {
         case .savedRestartNeeded?: return String(localized: "twins.notice.saved", defaultValue: "Saved. Restart the gatekeeper for it to take effect.", bundle: .module)
         case .secretSaved(let field)?: return String(format: String(localized: "twins.notice.secretSaved", defaultValue: "%@ saved.", bundle: .module), TwinIssueText.secretName(field))
@@ -97,7 +110,7 @@ struct TwinNoticeBar: View {
         case .launchd(let state)?: return state.running
             ? String(localized: "twins.notice.started", defaultValue: "Gatekeeper is running.", bundle: .module)
             : String(localized: "twins.notice.notRunning", defaultValue: "Gatekeeper is not running.", bundle: .module)
-        case nil: return ""
+        case nil: return nil
         }
     }
 }

@@ -49,8 +49,12 @@ public final class TwinDetailModel {
 
     /// The twin.
     public let entry: TwinRegistryEntry
-    /// Selected tab.
-    public var tab: Tab = .overview
+    /// Selected tab. API-backed tabs load on first selection: the gatekeeper allows
+    /// 30 requests per minute per token, so the page does not fetch what is not shown.
+    public var tab: Tab = .overview {
+        didSet { if !loadedTabs.contains(tab) { refreshCurrentTab() } }
+    }
+    @ObservationIgnored private var loadedTabs: Set<Tab> = []
     /// A long-running action is in flight.
     public private(set) var isBusy = false
     /// Last problem.
@@ -134,27 +138,33 @@ public final class TwinDetailModel {
 
     // MARK: Loading
 
-    /// Reloads everything (overview first).
+    /// Loads the local state (config, secret metadata) and the overview.
     public func refreshAll() {
+        loadedTabs = [tab]
         Task {
             await loadConfig()
-            await refreshOverview()
-            await refreshSlotsAndTasks()
             await refreshSecrets()
-            await loadAudit(since: 0, resetStack: true)
+            await refreshOverview()
+            if tab != .overview { await load(tab) }
         }
     }
 
     /// Reloads the selected tab.
     public func refreshCurrentTab() {
-        Task {
-            switch tab {
-            case .overview: await refreshOverview()
-            case .config: await loadConfig()
-            case .tasks, .slots: await refreshSlotsAndTasks()
-            case .audit: await loadAudit(since: auditSince, resetStack: false)
-            case .secrets: await refreshSecrets()
-            }
+        loadedTabs.insert(tab)
+        let tab = tab
+        Task { await load(tab) }
+    }
+
+    private func load(_ tab: Tab) async {
+        switch tab {
+        case .overview: await refreshOverview()
+        case .config: await loadConfig()
+        case .tasks, .slots:
+            loadedTabs.formUnion([.tasks, .slots])
+            await refreshSlotsAndTasks()
+        case .audit: await loadAudit(since: auditSince, resetStack: false)
+        case .secrets: await refreshSecrets()
         }
     }
 

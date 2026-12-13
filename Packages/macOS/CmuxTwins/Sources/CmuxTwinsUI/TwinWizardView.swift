@@ -230,10 +230,12 @@ struct TwinWizardConfirmStep: View {
                 }
                 TwinSection(title: "launchd") {
                     if let state = model.launchdState {
-                        TwinStatusBadge(color: state.running ? TwinStyle.ok : TwinStyle.warn,
+                        TwinStatusBadge(color: state.running ? TwinStyle.ok : state.loaded ? .blue : TwinStyle.warn,
                                         text: state.running
                                             ? String(localized: "twins.notice.started", defaultValue: "Gatekeeper is running.", bundle: .module)
-                                            : String(localized: "twins.notice.notRunning", defaultValue: "Gatekeeper is not running.", bundle: .module))
+                                            : state.loaded
+                                                ? String(localized: "twins.list.launchdLoaded", defaultValue: "launchd loaded", bundle: .module) + (state.state.map { " (\($0))" } ?? "")
+                                                : String(localized: "twins.notice.notRunning", defaultValue: "Gatekeeper is not running.", bundle: .module))
                     } else {
                         Button(String(localized: "twins.wizard.installStart", defaultValue: "Install launchd Job & Start", bundle: .module)) { model.installLaunchdAndStart() }
                             .controlSize(.small)

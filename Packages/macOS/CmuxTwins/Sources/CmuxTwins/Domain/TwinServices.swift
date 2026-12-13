@@ -73,14 +73,16 @@ public struct TwinServices: Sendable {
         return TwinConfigWriter(checker: { path in try await scripts.checkConfig(at: path) })
     }
 
-    /// Creates `path` (and parents) as directories with mode 700, owned by the user.
+    /// Creates `path` (and missing parents) with mode 700 when it does not exist.
     ///
-    /// `secret.mjs` refuses to write into a directory that is missing or writable by others.
+    /// An existing directory is left exactly as it is: `secret.mjs` itself refuses a
+    /// parent that is not the user's or is writable by others, and the app must not
+    /// silently change the permissions of a directory it did not create.
     public static func ensurePrivateDirectory(_ path: String) throws {
+        guard TwinRegistryEntry.isSafeAbsolutePath(path) else { throw TwinScriptFailure(script: "mkdir", code: "path_must_be_absolute", exitCode: 0) }
         if !FileManager.default.fileExists(atPath: path) {
             try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         }
-        chmod(path, 0o700)
     }
 }
 
