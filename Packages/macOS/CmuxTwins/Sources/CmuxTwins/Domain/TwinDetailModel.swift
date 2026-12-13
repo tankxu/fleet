@@ -126,12 +126,17 @@ public final class TwinDetailModel {
     @ObservationIgnored private let writer: TwinConfigWriter
 
     /// Creates the model.
-    public init(entry: TwinRegistryEntry, services: TwinServices) {
+    public convenience init(entry: TwinRegistryEntry, services: TwinServices) {
+        self.init(entry: entry, services: services, scripts: services.scripts(for: entry))
+    }
+
+    /// Creates the model with a given script runner (tests inject one with a trust double).
+    init(entry: TwinRegistryEntry, services: TwinServices, scripts: TwinScripts) {
         self.entry = entry
         self.services = services
-        scripts = services.scripts(for: entry)
+        self.scripts = scripts
         client = try? services.client(for: entry)
-        writer = services.configWriter(for: entry)
+        writer = TwinConfigWriter(checker: { path in try await scripts.checkConfig(at: path) })
     }
 
     /// The config file path.
@@ -321,11 +326,10 @@ public final class TwinDetailModel {
         await model.client?.resetVerification()
     } }
 
-    /// Stops, then starts (so a running job really restarts; `start` alone only kickstarts
-    /// a loaded job, which does not restart one that is running).
+    /// `launchd.mjs restart`: `kickstart -k` when loaded (really restarts a running job),
+    /// `bootstrap` when not.
     public func restart() { run { model in
-        _ = try await model.scripts.launchd(.stop)
-        let state = try await model.scripts.launchd(.start)
+        let state = try await model.scripts.launchd(.restart)
         model.notice = .launchd(state)
         if state.loaded { model.restartPending = false }
         await model.client?.resetVerification()

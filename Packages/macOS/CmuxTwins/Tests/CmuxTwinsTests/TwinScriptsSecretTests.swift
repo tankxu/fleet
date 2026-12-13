@@ -112,3 +112,26 @@ import Testing
         #expect(args.contains("--node"))
     }
 }
+
+@MainActor
+@Suite struct TwinRestartTests {
+    @Test func restartIsOneLaunchdRestartCall() async throws {
+        let runner = RecordingRunner { request in
+            if request.arguments.contains("restart") {
+                return RecordingRunner.json(#"{"ok":true,"label":"land.levelup.work-twin-demo","plist_exists":true,"loaded":true,"running":true,"state":"running","pid":42}"#)
+            }
+            return RecordingRunner.json(#"{"ok":true,"plist_exists":true,"loaded":true,"running":true,"state":"running","pid":42}"#)
+        }
+        let services = TwinServices(location: TwinAdminLocation(bundleIdentifier: "tests", homeDirectory: URL(fileURLWithPath: "/tmp")),
+                                    tokenStore: MemoryTokenStore(), runner: runner, logger: CapturingLogger(),
+                                    transport: RecordingTransport(status: 503), openTerminal: { _ in })
+        let model = TwinDetailModel(entry: .sample(), services: services, scripts: TwinScripts(entry: .sample(), runner: runner, logger: CapturingLogger(), trust: FixedTrust()))
+        model.restart()
+        for _ in 0..<100 where model.notice == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let launchdCalls = await runner.requests.filter { $0.arguments.first?.hasSuffix("launchd.mjs") == true }.map { $0.arguments[1] }
+        #expect(launchdCalls.first == "restart")
+        #expect(!launchdCalls.contains("stop") && !launchdCalls.contains("start"))
+        #expect(model.notice == .launchd(TwinLaunchdState(plistExists: true, loaded: true, running: true, state: "running", pid: 42)))
+        #expect(!model.restartPending)
+    }
+}

@@ -161,7 +161,7 @@ public struct TwinScripts: Sendable {
                                 problems: json["problems"]?.arrayValue?.compactMap(\.stringValue) ?? [])
     }
 
-    /// `launchd.mjs start|stop|uninstall`.
+    /// `launchd.mjs start|restart|stop|uninstall`.
     public func launchd(_ action: TwinLaunchdAction) async throws -> TwinLaunchdState {
         let (json, _) = try await node("scripts/launchd.mjs", [action.rawValue, "--label", entry.launchdLabel, "--json"])
         return TwinLaunchdState(json: json)
@@ -250,8 +250,10 @@ public struct TwinScripts: Sendable {
 
 /// launchd actions other than install/status.
 public enum TwinLaunchdAction: String, Sendable {
-    /// Bootstrap (or kickstart if loaded).
+    /// Bootstrap (or kickstart if loaded; a running job keeps running).
     case start
+    /// Bootstrap (or `kickstart -k` if loaded: the running job is killed and started again).
+    case restart
     /// Bootout.
     case stop
     /// Stop and delete the plist.
