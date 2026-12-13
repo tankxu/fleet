@@ -61,7 +61,7 @@ public struct TwinRegistryEntry: Codable, Sendable, Equatable, Identifiable, Has
         return issues
     }
 
-    /// The deployed, user-only copy of the work-twin code (`scripts/deploy.sh`).
+    /// The deployed, user-only copy of the work-twin code (see work-twin `docs/install.md`, section 0).
     public static let defaultCodeDir = "/Users/Shared/work-twin/code"
     /// The development workspace; the `builder` account can write everything below it.
     public static let workspaceRoot = "/Users/Shared/LocalDev"

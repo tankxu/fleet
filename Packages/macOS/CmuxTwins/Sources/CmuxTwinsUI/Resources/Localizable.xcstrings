@@ -1660,25 +1660,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Code directory unsafe: redeploy with scripts/deploy.sh. The gatekeeper's integrity check (code_dir_unsafe) found that someone else can modify its code:"
+            "value": "Code directory unsafe: redeploy (work-twin docs/install.md, section 0). The gatekeeper's integrity check (code_dir_unsafe) found that someone else can modify its code:"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コードディレクトリが安全ではありません。scripts/deploy.sh で再配置してください。ゲートキーパーの整合性チェック（code_dir_unsafe）で、他人がコードを変更できることが分かりました："
+            "value": "コードディレクトリが安全ではありません。配置し直してください（work-twin の docs/install.md 第 0 節）。ゲートキーパーの整合性チェック（code_dir_unsafe）で、他人がコードを変更できることが分かりました："
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "代码目录不安全，请重新部署（scripts/deploy.sh）。门卫的完整性检查（code_dir_unsafe）发现别人可以修改它的代码："
+            "value": "代码目录不安全，请重新部署（见 work-twin 的 docs/install.md 第 0 节）。门卫的完整性检查（code_dir_unsafe）发现别人可以修改它的代码："
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "代碼目錄不安全，請重新部署（scripts/deploy.sh）。門衛的完整性檢查（code_dir_unsafe）發現別人可以修改它的代碼："
+            "value": "代碼目錄不安全，請重新部署（見 work-twin 的 docs/install.md 第 0 節）。門衛的完整性檢查（code_dir_unsafe）發現別人可以修改它的代碼："
           }
         }
       }
@@ -1689,25 +1689,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Refused to run work-twin's scripts: someone other than you could modify the code or node. Deploy a user-only copy (scripts/deploy.sh)."
+            "value": "Refused to run work-twin's scripts: someone other than you could modify the code or node. Redeploy a user-only copy: see work-twin docs/install.md, section 0."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "work-twin のスクリプトの実行を拒否しました：あなた以外がコードまたは node を変更できます。あなた専用のコピーを配置してください（scripts/deploy.sh）。"
+            "value": "work-twin のスクリプトの実行を拒否しました：あなた以外がコードまたは node を変更できます。あなた専用のコピーを配置し直してください（work-twin の docs/install.md 第 0 節）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拒绝运行 work-twin 脚本：除你以外的人可以修改代码或 node。请部署一份只有你能写的副本（scripts/deploy.sh）。"
+            "value": "拒绝运行 work-twin 脚本：除你以外的人可以修改代码或 node。请重新部署一份只有你能写的副本，见 work-twin 的 docs/install.md 第 0 节。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "拒絕運行 work-twin 腳本：除你以外的人可以修改代碼或 node。請部署一份只有你能寫的副本（scripts/deploy.sh）。"
+            "value": "拒絕運行 work-twin 腳本：除你以外的人可以修改代碼或 node。請重新部署一份只有你能寫的副本，見 work-twin 的 docs/install.md 第 0 節。"
           }
         }
       }

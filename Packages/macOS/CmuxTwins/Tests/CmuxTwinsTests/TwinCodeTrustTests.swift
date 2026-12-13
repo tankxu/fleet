@@ -265,7 +265,14 @@ import Testing
     }
 
     @Test func offlineStatusCarriesTheAlertTail() throws {
-        let json = try JSONValue.parse(Data(#"{"ok":true,"slots":[],"recent_tasks":[],"alerts":["2026-12-13T05:44:35Z refused to start: config: github.readTokenFile 必填"]}"#.utf8))
-        #expect(TwinOfflineStatus(json: json).alertLines == ["2026-12-13T05:44:35Z refused to start: config: github.readTokenFile 必填"])
+        let json = try JSONValue.parse(Data(#"{"ok":true,"slots":[],"recent_tasks":[],"alerts":["2026-12-13T05:44:35Z refused to start: config: github.readTokenFile 必填","（已隐去）"]}"#.utf8))
+        #expect(TwinOfflineStatus(json: json).alertLines == ["2026-12-13T05:44:35Z refused to start: config: github.readTokenFile 必填", "（已隐去）"])
+    }
+
+    @Test func onlyTheAlertsFieldIsRead() throws {
+        let json = try JSONValue.parse(Data(#"{"ok":true,"slots":[],"recent_tasks":[],"alert_lines":["x"],"recent_alerts":["y"]}"#.utf8))
+        #expect(TwinOfflineStatus(json: json).alertLines.isEmpty)
+        let many = try JSONValue.parse(Data(("{\"alerts\":[" + (1...15).map { "\"l\($0)\"" }.joined(separator: ",") + "]}").utf8))
+        #expect(TwinOfflineStatus(json: many).alertLines == (6...15).map { "l\($0)" })
     }
 }

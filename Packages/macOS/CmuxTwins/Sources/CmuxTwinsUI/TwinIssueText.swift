@@ -45,7 +45,7 @@ struct TwinIssueText {
         case .invalidEntry:
             return String(localized: "twins.issue.invalidEntry", defaultValue: "Some fields are invalid.", bundle: .module)
         case .codeUntrusted(let problems):
-            return String(localized: "twins.issue.codeUntrusted", defaultValue: "Refused to run work-twin's scripts: someone other than you could modify the code or node. Deploy a user-only copy (scripts/deploy.sh).", bundle: .module)
+            return String(localized: "twins.issue.codeUntrusted", defaultValue: "Refused to run work-twin's scripts: someone other than you could modify the code or node. Redeploy a user-only copy: see work-twin docs/install.md, section 0.", bundle: .module)
                 + "\n" + problems.prefix(8).map(describe).joined(separator: "\n")
                 + (problems.count > 8 ? "\n…" : "")
         case .runtimeDir(let problem):
@@ -125,7 +125,7 @@ struct TwinIssueText {
         case "timeout": known = String(localized: "twins.issue.timeout", defaultValue: "The script timed out.", bundle: .module)
         case "config_dir_unsafe": known = String(localized: "twins.issue.configDirUnsafe", defaultValue: "The config's directory can be modified by someone else (config_dir_unsafe); launchd install refused.", bundle: .module)
         case "node_unsafe": known = String(localized: "twins.issue.nodeUnsafe", defaultValue: "node or a directory above it can be modified by someone else (node_unsafe); launchd install refused.", bundle: .module)
-        case "code_dir_unsafe": known = String(localized: "twins.issue.codeDirUnsafe", defaultValue: "Code directory unsafe: redeploy with scripts/deploy.sh. The gatekeeper's integrity check (code_dir_unsafe) found that someone else can modify its code:", bundle: .module)
+        case "code_dir_unsafe": known = String(localized: "twins.issue.codeDirUnsafe", defaultValue: "Code directory unsafe: redeploy (work-twin docs/install.md, section 0). The gatekeeper's integrity check (code_dir_unsafe) found that someone else can modify its code:", bundle: .module)
         default: known = nil
         }
         return "\(script): " + (known ?? code)
