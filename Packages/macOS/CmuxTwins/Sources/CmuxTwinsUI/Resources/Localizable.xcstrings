@@ -871,6 +871,35 @@
         }
       }
     },
+    "twins.conflict.codeInWorkspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code directory must not be under /Users/Shared/LocalDev (the builder account can write there). Use the deployed copy, e.g. /Users/Shared/work-twin/code."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードディレクトリを /Users/Shared/LocalDev 配下にはできません（builder アカウントが書き込めます）。/Users/Shared/work-twin/code などの配置済みコピーを使ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码目录不能在 /Users/Shared/LocalDev 下（builder 账号可以写那里）。请用部署副本，例如 /Users/Shared/work-twin/code。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代碼目錄不能在 /Users/Shared/LocalDev 下（builder 账號可以寫那裡）。請用部署副本，例如 /Users/Shared/work-twin/code。"
+          }
+        }
+      }
+    },
     "twins.conflict.dirConfig": {
       "extractionState": "manual",
       "localizations": {
@@ -1219,6 +1248,354 @@
         }
       }
     },
+    "twins.conflict.registeredUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot read the config of twin “%@” to compare secret paths."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身「%@」の設定を読めないため、シークレットのパスを比較できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不了分身「%@」的配置，无法比较密钥路径。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀不了分身「%@」的配置，无法比較密鑰路徑。"
+          }
+        }
+      }
+    },
+    "twins.conflict.secretExists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ already exists. A new twin only writes new secret files; to manage an existing twin, import it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は既に存在します。新しい分身は新規のシークレットファイルだけを書き込みます。既存の分身はインポートしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已经存在。新建分身只写新的密钥文件；要管理已有分身，请用导入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已經存在。新建分身只寫新的密鑰文件；要管理已有分身，請用導入。"
+          }
+        }
+      }
+    },
+    "twins.conflict.secretRegistered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is used by twin “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は分身「%@」が使用中です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已被分身「%@」使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已被分身「%@」使用。"
+          }
+        }
+      }
+    },
+    "twins.import.check": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查"
+          }
+        }
+      }
+    },
+    "twins.import.configNotOwned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "config.json is not a regular file owned by you."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "config.json があなた所有の通常ファイルではありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "config.json 不是属于你的普通文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "config.json 不是屬于你的普通文件。"
+          }
+        }
+      }
+    },
+    "twins.import.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported. Open it and create the admin token under Secrets & Channels."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートしました。開いて「シークレットとチャンネル」で管理トークンを作成してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入。打开它，在「密钥与渠道」里生成管理 token。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已導入。打開它，在「密鑰與渠道」裡生成管理 token。"
+          }
+        }
+      }
+    },
+    "twins.import.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only registers the twin in Fleet. Its config, secrets and tokens are not changed. Afterwards, create the Fleet admin token on its Secrets & Channels tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet に登録するだけで、設定・シークレット・トークンは変更しません。インポート後、「シークレットとチャンネル」タブで Fleet 管理トークンを作成してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在 Fleet 里登记这个分身，不改它的配置、密钥和 token。导入后，请在它的「密钥与渠道」页生成 Fleet 管理 token。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在 Fleet 裡登記這個分身，不改它的配置、密鑰和 token。導入後，請在它的「密鑰與渠道」頁生成 Fleet 管理 token。"
+          }
+        }
+      }
+    },
+    "twins.import.noConfig": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No config.json in that runtime directory."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この実行ディレクトリに config.json がありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个运行目录里没有 config.json。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個運行目錄裡沒有 config.json。"
+          }
+        }
+      }
+    },
+    "twins.import.readPort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read Port"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポートを読む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取端口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取端口"
+          }
+        }
+      }
+    },
+    "twins.import.register": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導入"
+          }
+        }
+      }
+    },
+    "twins.import.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身"
+          }
+        }
+      }
+    },
+    "twins.import.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Existing Twin"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既存の分身をインポート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入现有分身"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導入现有分身"
+          }
+        }
+      }
+    },
     "twins.issue.badPort": {
       "extractionState": "manual",
       "localizations": {
@@ -1273,6 +1650,93 @@
           "stringUnit": {
             "state": "translated",
             "value": "門衛返回了意料之外的內容。"
+          }
+        }
+      }
+    },
+    "twins.issue.codeDirUnsafe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gatekeeper's integrity check failed (code_dir_unsafe): its code directory can be modified by someone else. Redeploy with scripts/deploy.sh."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲートキーパーの整合性チェックが失敗しました（code_dir_unsafe）：コードディレクトリを他人が変更できます。scripts/deploy.sh で再配置してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "门卫的完整性检查没通过（code_dir_unsafe）：代码目录可以被别人修改。请用 scripts/deploy.sh 重新部署。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "門衛的完整性檢查沒通過（code_dir_unsafe）：代碼目錄可以被別人修改。請用 scripts/deploy.sh 重新部署。"
+          }
+        }
+      }
+    },
+    "twins.issue.codeUntrusted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refused to run work-twin's scripts: someone other than you could modify the code or node. Deploy a user-only copy (scripts/deploy.sh)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "work-twin のスクリプトの実行を拒否しました：あなた以外がコードまたは node を変更できます。あなた専用のコピーを配置してください（scripts/deploy.sh）。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒绝运行 work-twin 脚本：除你以外的人可以修改代码或 node。请部署一份只有你能写的副本（scripts/deploy.sh）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒絕運行 work-twin 腳本：除你以外的人可以修改代碼或 node。請部署一份只有你能寫的副本（scripts/deploy.sh）。"
+          }
+        }
+      }
+    },
+    "twins.issue.configDirUnsafe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The config's directory can be modified by someone else (config_dir_unsafe); launchd install refused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定のディレクトリを他人が変更できます（config_dir_unsafe）。launchd のインストールを拒否しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置所在目录可以被别人修改（config_dir_unsafe），launchd 安装被拒绝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置所在目錄可以被別人修改（config_dir_unsafe），launchd 安裝被拒絕。"
           }
         }
       }
@@ -1650,6 +2114,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "node 路徑不是名為 node 的可執行文件。"
+          }
+        }
+      }
+    },
+    "twins.issue.nodeUnsafe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node or a directory above it can be modified by someone else (node_unsafe); launchd install refused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node またはその上位ディレクトリを他人が変更できます（node_unsafe）。launchd のインストールを拒否しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node 或它的上级目录可以被别人修改（node_unsafe），launchd 安装被拒绝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node 或它的上級目錄可以被別人修改（node_unsafe），launchd 安裝被拒絕。"
           }
         }
       }
@@ -2205,6 +2698,35 @@
         }
       }
     },
+    "twins.issued.clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying marks the item concealed and clears it after 60 s, but Universal Clipboard may still sync it to your other devices."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーは非表示扱いで 60 秒後に消去されますが、ユニバーサルクリップボードで他のデバイスに同期される可能性があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制时会标记为隐藏，60 秒后清除，但「通用剪贴板」仍可能同步到你的其他设备。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製時會標記為隱藏，60 秒後清除，但「通用剪貼板」仍可能同步到你的其他設備。"
+          }
+        }
+      }
+    },
     "twins.issued.copied": {
       "extractionState": "manual",
       "localizations": {
@@ -2462,6 +2984,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "還沒有分身。新建一個，或者把它加進登記表。"
+          }
+        }
+      }
+    },
+    "twins.list.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導入"
+          }
+        }
+      }
+    },
+    "twins.list.importHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Register an existing twin without changing its config, secrets or tokens"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定・シークレット・トークンを変えずに既存の分身を登録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登记一个已有的分身，不改它的配置、密钥和 token"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登記一個已有的分身，不改它的配置、密鑰和 token"
           }
         }
       }
@@ -2733,25 +3313,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ deleted and its channel turned off."
+            "value": "%@ deleted and its channel turned off. Also revoke it on the provider's side; the running gatekeeper keeps it until restarted."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ を削除し、対応するチャンネルをオフにしました。"
+            "value": "%@ を削除し、対応するチャンネルをオフにしました。提供元でも失効させてください。稼働中のゲートキーパーは再起動まで使い続けます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已删除%@，并关闭了对应渠道。"
+            "value": "已删除%@，并关闭了对应渠道。还要到对应平台上作废它；正在运行的门卫在重启前仍会使用它。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已刪除%@，並關閉了對應渠道。"
+            "value": "已刪除%@，並關閉了對應渠道。還要到對應平台上作廢它；正在運行的門衛在重啟前仍會使用它。"
           }
         }
       }
@@ -3075,6 +3655,64 @@
         }
       }
     },
+    "twins.overview.codeCheck": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code directory check"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードディレクトリのチェック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码目录检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代碼目錄檢查"
+          }
+        }
+      }
+    },
+    "twins.overview.codeUntrusted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts will not run: someone other than you could modify the code, a directory above it, or node."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリプトは実行されません：あなた以外がコード、その上位ディレクトリ、または node を変更できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本不会运行：除你以外的人可以修改代码、它的上级目录或 node。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本不會運行：除你以外的人可以修改代碼、它的上級目錄或 node。"
+          }
+        }
+      }
+    },
     "twins.overview.configCheck": {
       "extractionState": "manual",
       "localizations": {
@@ -3129,6 +3767,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "門衛"
+          }
+        }
+      }
+    },
+    "twins.overview.integrity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gatekeeper integrity check"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲートキーパーの整合性チェック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "门卫完整性检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "門衛完整性檢查"
           }
         }
       }
@@ -4028,6 +4695,209 @@
           "stringUnit": {
             "state": "translated",
             "value": "研究倉庫"
+          }
+        }
+      }
+    },
+    "twins.restart.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gatekeeper must restart for these changes to take effect."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらの変更はゲートキーパーの再起動後に反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些改动要重启门卫才会生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這些改動要重啟門衛才會生效。"
+          }
+        }
+      }
+    },
+    "twins.runtime.acl": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runtime directory has an ACL."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行ディレクトリに ACL があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行目录带有 ACL。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行目錄帶有 ACL。"
+          }
+        }
+      }
+    },
+    "twins.runtime.notDir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runtime path exists and is not a directory."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行ディレクトリのパスは存在しますが、ディレクトリではありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行目录路径已存在，但不是目录。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行目錄路徑已存在，但不是目錄。"
+          }
+        }
+      }
+    },
+    "twins.runtime.notEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runtime directory already exists and is not empty."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行ディレクトリは既に存在し、空ではありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行目录已存在且不是空的。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行目錄已存在且不是空的。"
+          }
+        }
+      }
+    },
+    "twins.runtime.notOwned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runtime directory already exists and belongs to uid %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行ディレクトリは既に存在し、uid %@ のものです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行目录已存在，属于 uid %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行目錄已存在，屬于 uid %@。"
+          }
+        }
+      }
+    },
+    "twins.runtime.parent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runtime directory's parent does not exist."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行ディレクトリの親が存在しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行目录的上级目录不存在。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行目錄的上級目錄不存在。"
+          }
+        }
+      }
+    },
+    "twins.runtime.writable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runtime directory is writable by group or others."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行ディレクトリがグループまたは他のユーザーから書き込み可能です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行目录组或其他人可写。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行目錄組或其他人可寫。"
           }
         }
       }
@@ -6058,6 +6928,209 @@
           "stringUnit": {
             "state": "translated",
             "value": "會話記錄"
+          }
+        }
+      }
+    },
+    "twins.trust.acl": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACL lets %@ write or delete"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACL が %@ に書き込み・削除を許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACL 允许 %@ 写入或删除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACL 允许 %@ 寫入或刪除"
+          }
+        }
+      }
+    },
+    "twins.trust.aclUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACL could not be read"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACL を読めない"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不了 ACL"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀不了 ACL"
+          }
+        }
+      }
+    },
+    "twins.trust.group": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "writable by group %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループ %@ が書き込み可能"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "组 %@ 可写"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組 %@ 可寫"
+          }
+        }
+      }
+    },
+    "twins.trust.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "writable by others"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "他のユーザーが書き込み可能"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人可写"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他人可寫"
+          }
+        }
+      }
+    },
+    "twins.trust.owner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "owned by uid %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有者が uid %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "属主是 uid %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屬主是 uid %@"
+          }
+        }
+      }
+    },
+    "twins.trust.symlink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbolic link inside the code directory"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードディレクトリ内のシンボリックリンク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码目录里有符号链接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代碼目錄裡有符號鏈接"
+          }
+        }
+      }
+    },
+    "twins.trust.tooMany": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "too many files to check"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが多すぎて確認できない"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件太多，没法检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件太多，沒法檢查"
           }
         }
       }

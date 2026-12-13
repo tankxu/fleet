@@ -14,6 +14,8 @@ public final class TwinsAdminModel {
         case detail(String)
         /// The new-twin wizard.
         case wizard
+        /// Register an existing twin.
+        case importTwin
     }
 
     /// Visible page.
@@ -26,6 +28,8 @@ public final class TwinsAdminModel {
     public private(set) var detail: TwinDetailModel?
     /// The open wizard's model.
     public private(set) var wizard: TwinWizardModel?
+    /// The open import page's model.
+    public private(set) var importer: TwinImportModel?
     /// Where this build keeps the registry (shown in the empty state).
     public var registryPath: String { services.location.registryURL.path }
     /// Whether this is a dev build's private registry.
@@ -62,10 +66,19 @@ public final class TwinsAdminModel {
         route = .wizard
     }
 
+    /// Opens the import page.
+    public func startImport() {
+        importer = TwinImportModel(services: services, existing: rows.map(\.entry)) { [weak self] _ in
+            self?.refresh()
+        }
+        route = .importTwin
+    }
+
     /// Back to the list; drops page models (and with them any secret still typed in).
     public func showList() {
         wizard?.discardSecrets()
         wizard = nil
+        importer = nil
         detail?.discardSecrets()
         detail = nil
         route = .list

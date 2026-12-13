@@ -8,7 +8,7 @@ import Testing
 
     private func scripts(runner: RecordingRunner, logger: CapturingLogger) -> TwinScripts {
         TwinScripts(entry: .sample(), runner: runner, logger: logger,
-                    environment: TwinScriptEnvironment(home: "/Users/someone", user: "someone"))
+                    environment: TwinScriptEnvironment(home: "/Users/someone", user: "someone"), trust: FixedTrust())
     }
 
     @Test func secretTravelsOnStdinOnlyNeverInArgvOrLogs() async throws {
@@ -68,7 +68,7 @@ import Testing
         setenv("GH_TOKEN", "leak", 1)
         defer { unsetenv("WORK_TWIN_TEST"); unsetenv("GH_TOKEN") }
         let runner = RecordingRunner { _ in RecordingRunner.json(#"{"ok":true,"errors":[],"warnings":[]}"#) }
-        let scripts = TwinScripts(entry: .sample(), runner: runner, logger: CapturingLogger())
+        let scripts = TwinScripts(entry: .sample(), runner: runner, logger: CapturingLogger(), trust: FixedTrust())
         _ = try await scripts.checkConfig(at: "/Users/Shared/work-twin-demo/config.json")
         let request = try #require(await runner.requests.first)
         #expect(Set(request.environment.keys) == ["PATH", "HOME", "USER", "LANG"])

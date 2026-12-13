@@ -26,6 +26,8 @@ struct TwinIssuedTokenSheet: View {
                 .privacySensitive()
             Text(String(localized: "twins.issued.once", defaultValue: "This is the only time the token is shown. Only its hash is stored.", bundle: .module))
                 .font(TwinStyle.meta).foregroundStyle(TwinStyle.warn)
+            Text(String(localized: "twins.issued.clipboard", defaultValue: "Copying marks the item concealed and clears it after 60 s, but Universal Clipboard may still sync it to your other devices.", bundle: .module))
+                .font(TwinStyle.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button {
                     TwinClipboard.copyConcealed(token)

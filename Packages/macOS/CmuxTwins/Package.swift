@@ -18,8 +18,11 @@ let package = Package(
         .library(name: "CmuxTwinsUI", targets: ["CmuxTwinsUI"]),
     ],
     targets: [
+        // Exposes <membership.h> to Swift (ACL qualifier UUID → uid/gid).
+        .target(name: "CTwinMembership"),
         .target(
             name: "CmuxTwins",
+            dependencies: ["CTwinMembership"],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .enableUpcomingFeature("ExistentialAny"),

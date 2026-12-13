@@ -33,12 +33,13 @@ public actor TwinAPIClient {
     ///   - token: Reads the owner token (keychain) per request.
     ///   - verifyInstance: Proves the listener is the gatekeeper; required before any token is sent.
     ///   - transport: Sends requests.
-    ///   - verificationLifetime: How long a successful proof is trusted (default 30 s).
+    ///   - verificationLifetime: How long a successful proof is trusted (default 5 s; any
+    ///     connection failure or 401/403 also clears it).
     public init(endpoint: TwinAPIEndpoint,
                 token: @escaping @Sendable () async throws -> TwinSecret?,
                 verifyInstance: @escaping @Sendable () async -> Bool,
                 transport: any TwinHTTPTransport,
-                verificationLifetime: Duration = .seconds(30)) {
+                verificationLifetime: Duration = .seconds(5)) {
         self.endpoint = endpoint
         self.token = token
         self.verifyInstance = verifyInstance
@@ -135,8 +136,11 @@ public actor TwinAPIClient {
         do {
             (data, response) = try await transport.send(request)
         } catch let error as TwinAPIError {
+            verifiedAt = nil
             throw error
         } catch {
+            // The listener went away: the next token-bearing request must prove itself again.
+            verifiedAt = nil
             throw TwinAPIError.unreachable
         }
         guard endpoint.owns(response.url ?? url) else { throw TwinAPIError.notLoopback }

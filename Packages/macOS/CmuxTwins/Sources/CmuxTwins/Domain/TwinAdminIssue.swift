@@ -20,6 +20,10 @@ public enum TwinAdminIssue: Error, Sendable, Equatable {
     case invalidEntry([TwinValidationIssue])
     /// `config.json` is not owned by the current user (the gatekeeper refuses to load it).
     case configNotOwned(String)
+    /// The code directory, a script or node can be modified by someone else; nothing ran.
+    case codeUntrusted([TwinPathProblem])
+    /// The runtime directory is not an empty directory of the user's own.
+    case runtimeDir(TwinRuntimeDirectory.Problem)
     /// Anything else (file I/O), as a short description without secrets.
     case other(String)
 
@@ -33,6 +37,8 @@ public enum TwinAdminIssue: Error, Sendable, Equatable {
         case let registry as TwinRegistryError: self = .registry(registry)
         case let process as TwinProcessError: self = .process(process)
         case let file as SecureFileError: self = .other(file.description)
+        case let trust as TwinCodeTrustFailure: self = .codeUntrusted(trust.problems)
+        case let dir as TwinRuntimeDirectory.Problem: self = .runtimeDir(dir)
         default: self = .other(String(describing: type(of: error)) + ": " + (error as NSError).localizedDescription)
         }
     }

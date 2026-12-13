@@ -70,6 +70,15 @@ public final class TwinDetailModel {
     public private(set) var alerts: [String] = []
     /// A plist exists with different contents; these diff lines await confirmation.
     public private(set) var pendingPlistDiff: [String]?
+    /// Why the code directory, its scripts or node are not trusted (empty = trusted).
+    /// While non-empty, no script runs.
+    public private(set) var codeProblems: [TwinPathProblem] = []
+    /// Problems the gatekeeper's own integrity check reported (exit 3 `code_dir_unsafe`,
+    /// or `config_dir_unsafe` / `node_unsafe` from launchd install).
+    public private(set) var integrityProblems: TwinScriptFailure?
+    /// A change (config, revoked secret, admin token) takes effect only after the
+    /// gatekeeper restarts; the page offers a restart until it happens.
+    public private(set) var restartPending = false
 
     // Config
     /// The draft being edited.
@@ -169,7 +178,15 @@ public final class TwinDetailModel {
     }
 
     func refreshOverview() async {
-        launchdState = try? await scripts.launchdStatus()
+        codeProblems = scripts.codeTrustProblems()
+        do {
+            launchdState = try await scripts.launchdStatus()
+            integrityProblems = nil
+        } catch let failure as TwinScriptFailure where failure.isIntegrityRefusal {
+            integrityProblems = failure
+        } catch {
+            launchdState = nil
+        }
         configCheck = try? await scripts.checkConfig(at: configPath)
         guard let client else { state = .stopped; return }
         if await client.isResponding() {
@@ -292,7 +309,9 @@ public final class TwinDetailModel {
                 return
             }
         }
-        model.notice = .launchd(try await model.scripts.launchd(.start))
+        let state = try await model.scripts.launchd(.start)
+        model.notice = .launchd(state)
+        if state.loaded { model.restartPending = false }
         await model.client?.resetVerification()
     } }
 
@@ -302,10 +321,13 @@ public final class TwinDetailModel {
         await model.client?.resetVerification()
     } }
 
-    /// Stops, then starts.
+    /// Stops, then starts (so a running job really restarts; `start` alone only kickstarts
+    /// a loaded job, which does not restart one that is running).
     public func restart() { run { model in
         _ = try await model.scripts.launchd(.stop)
-        model.notice = .launchd(try await model.scripts.launchd(.start))
+        let state = try await model.scripts.launchd(.start)
+        model.notice = .launchd(state)
+        if state.loaded { model.restartPending = false }
         await model.client?.resetVerification()
     } }
 
@@ -333,6 +355,7 @@ public final class TwinDetailModel {
             if result.ok {
                 model.configErrors = []
                 model.notice = .savedRestartNeeded
+                model.restartPending = true
                 await model.loadConfig()
             } else {
                 model.configErrors = result.errors
@@ -407,8 +430,15 @@ public final class TwinDetailModel {
                 await model.loadConfig()
             }
             let issued = try await model.scripts.createToken(name: TwinAdminLocation.ownerTokenName, tokenFile: draft.apiTokenFile)
-            try model.services.tokenStore.save(issued.token, service: model.keychainService)
+            do {
+                try model.services.tokenStore.save(issued.token, service: model.keychainService)
+            } catch {
+                // Nobody holds the plaintext now: revoke it rather than leave an unknown valid token.
+                _ = try? await model.scripts.revokeToken(name: TwinAdminLocation.ownerTokenName, tokenFile: draft.apiTokenFile)
+                throw error
+            }
             model.notice = .ownerTokenStored
+            model.restartPending = true
             await model.client?.resetVerification()
             await model.refreshSecrets()
         }
@@ -437,6 +467,7 @@ public final class TwinDetailModel {
             let result = try await model.writer.write(document, to: model.entry.configURL)
             if !result.ok { model.configErrors = result.errors }
             model.notice = .secretRevoked(field)
+            model.restartPending = true
             await model.loadConfig()
         }
     }
@@ -456,6 +487,7 @@ public final class TwinDetailModel {
             do {
                 try await action(self)
             } catch {
+                if let failure = error as? TwinScriptFailure, failure.isIntegrityRefusal { integrityProblems = failure }
                 issue = TwinAdminIssue(error)
             }
             isBusy = false

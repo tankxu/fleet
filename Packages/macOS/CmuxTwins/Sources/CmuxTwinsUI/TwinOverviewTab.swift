@@ -36,6 +36,21 @@ struct TwinOverviewTab: View {
                     TwinPlistDiffView(diff: diff, confirm: { model.confirmPlistReplace() }, cancel: { model.cancelPlistReplace() })
                 }
             }
+            if !model.codeProblems.isEmpty {
+                TwinSection(title: String(localized: "twins.overview.codeCheck", defaultValue: "Code directory check", bundle: .module)) {
+                    Text(String(localized: "twins.overview.codeUntrusted", defaultValue: "Scripts will not run: someone other than you could modify the code, a directory above it, or node.", bundle: .module))
+                        .font(TwinStyle.meta).foregroundStyle(TwinStyle.bad).fixedSize(horizontal: false, vertical: true)
+                    TwinMessageList(lines: model.codeProblems.prefix(20).map(TwinIssueText.describe))
+                    TwinKeyValue(key: "codeDir", value: model.entry.codeDir, mono: true)
+                }
+            }
+            if let failure = model.integrityProblems {
+                TwinSection(title: String(localized: "twins.overview.integrity", defaultValue: "Gatekeeper integrity check", bundle: .module)) {
+                    Text(TwinIssueText.describe(scriptCode: failure.code, script: failure.script))
+                        .font(TwinStyle.meta).foregroundStyle(TwinStyle.bad).fixedSize(horizontal: false, vertical: true)
+                    TwinMessageList(lines: Array(failure.problems.prefix(20)))
+                }
+            }
             if let check = model.configCheck, !check.ok || !check.warnings.isEmpty {
                 TwinSection(title: String(localized: "twins.overview.configCheck", defaultValue: "Config check", bundle: .module)) {
                     TwinMessageList(lines: check.errors)

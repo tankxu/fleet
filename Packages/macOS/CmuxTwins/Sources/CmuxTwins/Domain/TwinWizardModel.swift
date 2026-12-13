@@ -36,6 +36,16 @@ public final class TwinWizardModel {
         case runtimeDirHasConfig
         case nodeMissing
         case codeDirMissing
+        /// The code directory, a script or node can be modified by someone else.
+        case codeUntrusted([TwinPathProblem])
+        /// The runtime directory exists and is not an empty directory of the user's own.
+        case runtimeDirUnsafe(TwinRuntimeDirectory.Problem)
+        /// A secret or token file the new config would name already exists.
+        case secretPathExists(String)
+        /// A secret or token file is already used by a registered twin.
+        case secretPathRegistered(String, String)
+        /// A registered twin's config could not be read, so paths cannot be compared.
+        case registeredConfigUnreadable(String)
     }
 
     /// Progress of the creation pipeline.
@@ -83,6 +93,7 @@ public final class TwinWizardModel {
     @ObservationIgnored private let existing: [TwinRegistryEntry]
     @ObservationIgnored private let onCreated: @MainActor (TwinRegistryEntry) -> Void
     @ObservationIgnored private var created: TwinRegistryEntry?
+    @ObservationIgnored private var issuedOwnerToken = false
 
     /// Creates a wizard.
     ///
@@ -93,13 +104,13 @@ public final class TwinWizardModel {
     ///   - nodeBin: Default node.
     ///   - onCreated: Called once the twin is registered.
     public init(services: TwinServices, existing: [TwinRegistryEntry],
-                codeDir: String = "/Users/Shared/LocalDev/warmup/work-twin",
+                codeDir: String = TwinRegistryEntry.defaultCodeDir,
                 nodeBin: String = "/opt/homebrew/bin/node",
                 onCreated: @escaping @MainActor (TwinRegistryEntry) -> Void) {
         self.services = services
         self.existing = existing
-        self.codeDir = existing.first?.codeDir ?? codeDir
-        self.nodeBin = existing.first?.nodeBin ?? nodeBin
+        self.codeDir = codeDir
+        self.nodeBin = nodeBin
         self.onCreated = onCreated
         var draft = TwinConfigDraft(raw: .object([:]))
         draft.apiEnabled = true
@@ -139,9 +150,9 @@ public final class TwinWizardModel {
         }
     }
 
-    /// `land.levelup.work-twin-<id>` (`land.levelup.work-twin` for id `work-twin`).
+    /// `land.levelup.work-twin-<id>`, for every id (existing twins are imported, not re-created).
     public static func defaultLabel(for id: String) -> String {
-        id == "work-twin" ? "land.levelup.work-twin" : "land.levelup.work-twin-\(id)"
+        "land.levelup.work-twin-\(id)"
     }
 
     // MARK: Navigation
@@ -154,6 +165,11 @@ public final class TwinWizardModel {
             Task {
                 await checkConflicts()
                 if conflicts.isEmpty { step = .people }
+            }
+        case .channels:
+            Task {
+                await checkConflicts()
+                if conflicts.isEmpty { step = .confirm }
             }
         case .people:
             if draft.people.contains(where: { $0.key == draft.owner }) { step = .permissions } else { issue = .configRejected(["owner"]) }
@@ -169,7 +185,15 @@ public final class TwinWizardModel {
         if let previous = Step(rawValue: step.rawValue - 1), phase == .editing || phase == .failed { step = previous }
     }
 
-    /// Checks id, paths, port and label against the registry, the system and launchd.
+    /// Every secret and token file the new config names.
+    public var newSecretPaths: [String] {
+        var paths = TwinSecretField.allCases.compactMap { draft.secretPaths[$0] }
+        paths.append(draft.apiTokenFile)
+        return paths.filter { !$0.isEmpty }
+    }
+
+    /// Checks id, paths, port, label, code trust, the runtime directory, and that every
+    /// secret path is new: not an existing file and not used by any registered twin.
     public func checkConflicts() async {
         isChecking = true
         defer { isChecking = false }
@@ -179,8 +203,14 @@ public final class TwinWizardModel {
         if let other = existing.first(where: { $0.launchdLabel == launchdLabel }) { found.append(.labelInRegistry(other.name)) }
         if let other = existing.first(where: { $0.runtimeDir == runtimeDir }) { found.append(.runtimeDirInRegistry(other.name)) }
         if FileManager.default.fileExists(atPath: runtimeDir + "/config.json") { found.append(.runtimeDirHasConfig) }
+        else if let problem = TwinRuntimeDirectory().problems(at: runtimeDir).first { found.append(.runtimeDirUnsafe(problem)) }
         if !FileManager.default.isExecutableFile(atPath: nodeBin) { found.append(.nodeMissing) }
         if !FileManager.default.fileExists(atPath: codeDir + "/src/main.js") { found.append(.codeDirMissing) }
+        else if found.isEmpty {
+            let problems = services.scripts(for: entry).codeTrustProblems()
+            if !problems.isEmpty { found.append(.codeUntrusted(problems)) }
+        }
+        found += secretPathConflicts()
         if found.isEmpty {
             if !services.portIsFree(apiPort) { found.append(.portInUse) }
             let plist = services.home + "/Library/LaunchAgents/\(launchdLabel).plist"
@@ -188,6 +218,33 @@ public final class TwinWizardModel {
             if let state = try? await services.scripts(for: entry).launchdStatus(), state.loaded { found.append(.labelLoaded) }
         }
         conflicts = found
+    }
+
+    private func secretPathConflicts() -> [Conflict] {
+        var found: [Conflict] = []
+        var registered: [String: String] = [:]
+        for twin in existing {
+            guard let raw = try? TwinConfigWriter.load(twin.configURL) else {
+                found.append(.registeredConfigUnreadable(twin.name))
+                continue
+            }
+            for path in TwinSecretField.allCases.map(\.configPath) + ["api.tokenFile"] {
+                if let value = raw.value(at: path)?.stringValue, !value.isEmpty { registered[Self.normalized(value)] = twin.name }
+            }
+        }
+        for path in newSecretPaths {
+            var info = stat()
+            if lstat(path, &info) == 0 || errno != ENOENT { found.append(.secretPathExists(path)) }
+            if let owner = registered[Self.normalized(path)] { found.append(.secretPathRegistered(path, owner)) }
+        }
+        return found
+    }
+
+    /// Resolves the parent directory so two spellings of one file compare equal.
+    static func normalized(_ path: String) -> String {
+        let parent = (path as NSString).deletingLastPathComponent
+        let resolved = TwinCodeTrustCheck.realpath(parent) ?? parent
+        return resolved + "/" + (path as NSString).lastPathComponent
     }
 
     // MARK: Secrets (step 5)
@@ -264,21 +321,19 @@ public final class TwinWizardModel {
         do {
             phase = .creating("check")
             await checkConflicts()
-            guard conflicts.isEmpty else { phase = .failed; step = .identity; return }
+            guard conflicts.isEmpty else { phase = .failed; return }
 
             phase = .creating("directories")
-            if !FileManager.default.fileExists(atPath: entry.runtimeDir) {
-                try FileManager.default.createDirectory(atPath: entry.runtimeDir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
-            }
+            try TwinRuntimeDirectory().prepare(entry.runtimeDir)
             var secretDirs = Set(TwinSecretField.allCases.compactMap { draft.secretPaths[$0] }.filter { !$0.isEmpty }.map { ($0 as NSString).deletingLastPathComponent })
             secretDirs.insert((draft.apiTokenFile as NSString).deletingLastPathComponent)
             for dir in secretDirs { try TwinServices.ensurePrivateDirectory(dir) }
 
             if draft.apiEnabled {
                 phase = .creating("ownerToken")
-                let service = services.location.keychainService(twinID: entry.id)
                 let issued = try await scripts.createToken(name: TwinAdminLocation.ownerTokenName, tokenFile: draft.apiTokenFile)
-                try services.tokenStore.save(issued.token, service: service)
+                issuedOwnerToken = true
+                try services.tokenStore.save(issued.token, service: services.location.keychainService(twinID: entry.id))
             }
 
             phase = .creating("config")
@@ -295,6 +350,7 @@ public final class TwinWizardModel {
             guard result.ok else {
                 checkErrors = result.errors
                 phase = .failed
+                await rollBackOwnerToken(entry: entry, scripts: scripts)
                 return
             }
 
@@ -311,13 +367,23 @@ public final class TwinWizardModel {
                 (1...slots).map { "\(entry.runtimeDir)/profiles/\(profile)/slot-\($0)" }
             }
             created = entry
+            issuedOwnerToken = false
             phase = .created
             onCreated(entry)
         } catch {
             discardSecrets()
             issue = TwinAdminIssue(error)
             phase = .failed
+            await rollBackOwnerToken(entry: entry, scripts: scripts)
         }
+    }
+
+    /// After a failed create, revoke the owner token it issued so no unknown valid token remains.
+    private func rollBackOwnerToken(entry: TwinRegistryEntry, scripts: TwinScripts) async {
+        guard issuedOwnerToken else { return }
+        issuedOwnerToken = false
+        _ = try? await scripts.revokeToken(name: TwinAdminLocation.ownerTokenName, tokenFile: draft.apiTokenFile)
+        try? services.tokenStore.delete(service: services.location.keychainService(twinID: entry.id))
     }
 
     /// Opens a terminal in a slot directory so the user can run `claude` once and accept trust.

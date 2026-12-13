@@ -38,11 +38,11 @@ public struct TwinRegistryEntry: Codable, Sendable, Equatable, Identifiable, Has
     /// The default runtime directory for a new twin: `/Users/Shared/work-twin-<id>`.
     public static func defaultRuntimeDir(for id: String) -> String { "/Users/Shared/work-twin-\(id)" }
 
-    /// The default directory for a twin's secret files: `~/.config/work-twin` for the
-    /// production id `work-twin`, else `~/.config/work-twin-<id>`. Never inside the runtime
-    /// directory (which sits in world-traversable `/Users/Shared`).
+    /// The default directory for a new twin's secret files: `~/.config/work-twin-<id>`.
+    /// Never inside the runtime directory (in world-traversable `/Users/Shared`), and no
+    /// special case for any id: an existing twin is imported, not re-created.
     public static func defaultSecretDir(for id: String, home: String) -> String {
-        id == "work-twin" ? home + "/.config/work-twin" : home + "/.config/work-twin-\(id)"
+        home + "/.config/work-twin-\(id)"
     }
 
     /// Checks every field; returns the problems (empty when valid).
@@ -53,11 +53,23 @@ public struct TwinRegistryEntry: Codable, Sendable, Equatable, Identifiable, Has
         for (field, path) in [("runtimeDir", runtimeDir), ("codeDir", codeDir), ("nodeBin", nodeBin)] where !Self.isSafeAbsolutePath(path) {
             issues.append(.pathNotAbsolute(field))
         }
+        if Self.isInsideWorkspace(codeDir) { issues.append(.codeDirInWorkspace) }
         // launchd.mjs only accepts a binary named `node`.
         if (nodeBin as NSString).lastPathComponent != "node" { issues.append(.nodeNotNamedNode) }
         if !(1024...65535).contains(apiPort) { issues.append(.badPort) }
         if !Self.isValidLabel(launchdLabel) { issues.append(.badLabel) }
         return issues
+    }
+
+    /// The deployed, user-only copy of the work-twin code (`scripts/deploy.sh`).
+    public static let defaultCodeDir = "/Users/Shared/work-twin/code"
+    /// The development workspace; the `builder` account can write everything below it.
+    public static let workspaceRoot = "/Users/Shared/LocalDev"
+
+    /// Whether `path`, as written or resolved, is inside ``workspaceRoot``.
+    public static func isInsideWorkspace(_ path: String) -> Bool {
+        let resolved = TwinCodeTrustCheck.realpath(path) ?? path
+        return [path, resolved].contains { $0 == workspaceRoot || $0.hasPrefix(workspaceRoot + "/") }
     }
 
     /// Whether `id` is 1–32 of `a-z 0-9 -`, starting with a letter or digit.
@@ -91,4 +103,6 @@ public enum TwinValidationIssue: Equatable, Sendable, Hashable {
     case badLabel
     /// `nodeBin` is not an executable named `node`.
     case nodeNotNamedNode
+    /// `codeDir` is inside `/Users/Shared/LocalDev`, which the builder account can write.
+    case codeDirInWorkspace
 }

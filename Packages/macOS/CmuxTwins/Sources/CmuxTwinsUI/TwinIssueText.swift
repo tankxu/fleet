@@ -7,6 +7,7 @@ struct TwinIssueText {
         switch issue {
         case .script(let failure):
             return describe(scriptCode: failure.code, script: failure.script)
+                + (failure.problems.isEmpty ? "" : "\n" + failure.problems.prefix(8).joined(separator: "\n") + (failure.problems.count > 8 ? "\n…" : ""))
         case .api(let error):
             return describe(api: error)
         case .keychain(let status):
@@ -40,8 +41,41 @@ struct TwinIssueText {
             }
         case .invalidEntry:
             return String(localized: "twins.issue.invalidEntry", defaultValue: "Some fields are invalid.", bundle: .module)
+        case .codeUntrusted(let problems):
+            return String(localized: "twins.issue.codeUntrusted", defaultValue: "Refused to run work-twin's scripts: someone other than you could modify the code or node. Deploy a user-only copy (scripts/deploy.sh).", bundle: .module)
+                + "\n" + problems.prefix(8).map(describe).joined(separator: "\n")
+                + (problems.count > 8 ? "\n…" : "")
+        case .runtimeDir(let problem):
+            return describe(runtimeDir: problem)
         case .other(let text):
             return text
+        }
+    }
+
+    static func describe(_ problem: TwinPathProblem) -> String {
+        let why: String
+        switch problem.reason {
+        case .wrongOwner(let uid): why = String(format: String(localized: "twins.trust.owner", defaultValue: "owned by uid %@", bundle: .module), String(uid))
+        case .otherWritable: why = String(localized: "twins.trust.other", defaultValue: "writable by others", bundle: .module)
+        case .groupWritable(let gid): why = String(format: String(localized: "twins.trust.group", defaultValue: "writable by group %@", bundle: .module), String(gid))
+        case .aclGrantsWrite(let who): why = String(format: String(localized: "twins.trust.acl", defaultValue: "ACL lets %@ write or delete", bundle: .module), who)
+        case .aclUnreadable: why = String(localized: "twins.trust.aclUnreadable", defaultValue: "ACL could not be read", bundle: .module)
+        case .unreadable(let code): why = String(cString: strerror(code))
+        case .tooManyEntries: why = String(localized: "twins.trust.tooMany", defaultValue: "too many files to check", bundle: .module)
+        case .symlinkInCode: why = String(localized: "twins.trust.symlink", defaultValue: "symbolic link inside the code directory", bundle: .module)
+        }
+        return problem.path + ": " + why
+    }
+
+    static func describe(runtimeDir problem: TwinRuntimeDirectory.Problem) -> String {
+        switch problem {
+        case .notDirectory: return String(localized: "twins.runtime.notDir", defaultValue: "The runtime path exists and is not a directory.", bundle: .module)
+        case .notOwned(let uid): return String(format: String(localized: "twins.runtime.notOwned", defaultValue: "The runtime directory already exists and belongs to uid %@.", bundle: .module), String(uid))
+        case .notEmpty: return String(localized: "twins.runtime.notEmpty", defaultValue: "The runtime directory already exists and is not empty.", bundle: .module)
+        case .hasACL: return String(localized: "twins.runtime.acl", defaultValue: "The runtime directory has an ACL.", bundle: .module)
+        case .writableByOthers: return String(localized: "twins.runtime.writable", defaultValue: "The runtime directory is writable by group or others.", bundle: .module)
+        case .parentMissing: return String(localized: "twins.runtime.parent", defaultValue: "The runtime directory's parent does not exist.", bundle: .module)
+        case .failed(let code): return String(cString: strerror(code))
         }
     }
 
@@ -80,6 +114,9 @@ struct TwinIssueText {
         case "node_bad_name", "node_not_regular_file", "node_not_executable", "node_must_be_absolute":
             known = String(localized: "twins.issue.node", defaultValue: "The node path is not an executable named node.", bundle: .module)
         case "timeout": known = String(localized: "twins.issue.timeout", defaultValue: "The script timed out.", bundle: .module)
+        case "config_dir_unsafe": known = String(localized: "twins.issue.configDirUnsafe", defaultValue: "The config's directory can be modified by someone else (config_dir_unsafe); launchd install refused.", bundle: .module)
+        case "node_unsafe": known = String(localized: "twins.issue.nodeUnsafe", defaultValue: "node or a directory above it can be modified by someone else (node_unsafe); launchd install refused.", bundle: .module)
+        case "code_dir_unsafe": known = String(localized: "twins.issue.codeDirUnsafe", defaultValue: "The gatekeeper's integrity check failed (code_dir_unsafe): its code directory can be modified by someone else. Redeploy with scripts/deploy.sh.", bundle: .module)
         default: known = nil
         }
         return "\(script): " + (known ?? code)
@@ -118,6 +155,7 @@ struct TwinIssueText {
             case .badPort: return String(localized: "twins.conflict.badPortRange", defaultValue: "Port must be 1024–65535.", bundle: .module)
             case .badLabel: return String(localized: "twins.conflict.badLabel", defaultValue: "launchd label: letters, digits, “.” and “-” only.", bundle: .module)
             case .nodeNotNamedNode: return String(localized: "twins.conflict.nodeName", defaultValue: "node path must end in “/node”.", bundle: .module)
+            case .codeDirInWorkspace: return String(localized: "twins.conflict.codeInWorkspace", defaultValue: "The code directory must not be under /Users/Shared/LocalDev (the builder account can write there). Use the deployed copy, e.g. /Users/Shared/work-twin/code.", bundle: .module)
             }
         case .idInRegistry: return String(localized: "twins.conflict.id", defaultValue: "A twin with this id already exists.", bundle: .module)
         case .portInRegistry(let name): return String(format: String(localized: "twins.conflict.portRegistry", defaultValue: "Port already used by twin “%@”.", bundle: .module), name)
@@ -129,6 +167,26 @@ struct TwinIssueText {
         case .runtimeDirHasConfig: return String(localized: "twins.conflict.dirConfig", defaultValue: "The runtime directory already has a config.json; it will not be overwritten.", bundle: .module)
         case .nodeMissing: return String(localized: "twins.conflict.nodeMissing", defaultValue: "node not found at that path.", bundle: .module)
         case .codeDirMissing: return String(localized: "twins.conflict.codeDir", defaultValue: "work-twin code not found (src/main.js missing).", bundle: .module)
+        case .codeUntrusted(let problems): return describe(TwinAdminIssue.codeUntrusted(problems))
+        case .runtimeDirUnsafe(let problem): return describe(runtimeDir: problem)
+        case .secretPathExists(let path): return String(format: String(localized: "twins.conflict.secretExists", defaultValue: "%@ already exists. A new twin only writes new secret files; to manage an existing twin, import it.", bundle: .module), path)
+        case .secretPathRegistered(let path, let name): return String(format: String(localized: "twins.conflict.secretRegistered", defaultValue: "%@ is used by twin “%@”.", bundle: .module), path, name)
+        case .registeredConfigUnreadable(let name): return String(format: String(localized: "twins.conflict.registeredUnreadable", defaultValue: "Cannot read the config of twin “%@” to compare secret paths.", bundle: .module), name)
+        }
+    }
+
+    static func describe(_ problem: TwinImportModel.Problem) -> String {
+        switch problem {
+        case .invalid(let issue): return describe(TwinWizardModel.Conflict.invalid(issue))
+        case .idInRegistry: return describe(TwinWizardModel.Conflict.idInRegistry)
+        case .portInRegistry(let name): return describe(TwinWizardModel.Conflict.portInRegistry(name))
+        case .labelInRegistry(let name): return describe(TwinWizardModel.Conflict.labelInRegistry(name))
+        case .runtimeDirInRegistry(let name): return describe(TwinWizardModel.Conflict.runtimeDirInRegistry(name))
+        case .noConfig: return String(localized: "twins.import.noConfig", defaultValue: "No config.json in that runtime directory.", bundle: .module)
+        case .configNotOwned: return String(localized: "twins.import.configNotOwned", defaultValue: "config.json is not a regular file owned by you.", bundle: .module)
+        case .codeUntrusted(let problems): return describe(TwinAdminIssue.codeUntrusted(problems))
+        case .codeDirMissing: return describe(TwinWizardModel.Conflict.codeDirMissing)
+        case .nodeMissing: return describe(TwinWizardModel.Conflict.nodeMissing)
         }
     }
 

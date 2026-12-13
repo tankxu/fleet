@@ -18,6 +18,7 @@ public struct TwinScripts: Sendable {
     private let runner: any TwinProcessRunning
     private let logger: any TwinAdminLogging
     private let environment: TwinScriptEnvironment
+    private let trust: any TwinCodeTrustChecking
 
     /// Creates the script runner for one twin.
     ///
@@ -26,11 +27,28 @@ public struct TwinScripts: Sendable {
     ///   - runner: Spawns processes; tests inject a recorder.
     ///   - logger: Receives event names and argv, never secrets.
     ///   - environment: The child environment; defaults to ``TwinScriptEnvironment/current()``.
-    public init(entry: TwinRegistryEntry, runner: any TwinProcessRunning, logger: any TwinAdminLogging, environment: TwinScriptEnvironment? = nil) {
+    ///   - trust: Checked before every run; a script whose code, directories or node
+    ///     someone else could modify is never started.
+    public init(entry: TwinRegistryEntry, runner: any TwinProcessRunning, logger: any TwinAdminLogging,
+                environment: TwinScriptEnvironment? = nil, trust: any TwinCodeTrustChecking = TwinCodeTrustCheck()) {
         self.entry = entry
         self.runner = runner
         self.logger = logger
         self.environment = environment ?? .current()
+        self.trust = trust
+    }
+
+    /// Problems with the twin's code directory and node (empty = trusted). Shown on the overview.
+    public func codeTrustProblems() -> [TwinPathProblem] {
+        trust.problems(codeDir: codeDir, script: nil, nodeBin: entry.nodeBin)
+    }
+
+    private func requireTrusted(script: String) throws {
+        let problems = trust.problems(codeDir: codeDir, script: script, nodeBin: entry.nodeBin)
+        guard problems.isEmpty else {
+            logger.log("twin.code_untrusted", "\(entry.id) \(problems.count) problem(s); not running \(script)")
+            throw TwinCodeTrustFailure(problems: problems)
+        }
     }
 
     private var codeDir: String { entry.codeDir }
@@ -139,7 +157,8 @@ public struct TwinScripts: Sendable {
         if json["error"]?.stringValue == "exists_different" {
             return .existsDifferent(diff: json["diff"]?.arrayValue?.compactMap(\.stringValue) ?? [])
         }
-        throw TwinScriptFailure(script: "launchd.mjs", code: json["error"]?.stringValue ?? "failed", exitCode: exit)
+        throw TwinScriptFailure(script: "launchd.mjs", code: json["error"]?.stringValue ?? "failed", exitCode: exit,
+                                problems: json["problems"]?.arrayValue?.compactMap(\.stringValue) ?? [])
     }
 
     /// `launchd.mjs start|stop|uninstall`.
@@ -153,6 +172,8 @@ public struct TwinScripts: Sendable {
     /// Proves the process on the API port is this twin's gatekeeper (HMAC challenge) before any token is sent.
     public func verifyInstance() async -> Bool {
         let script = codeDir + "/scripts/api-instance.mjs"
+        // An untrusted checker could always answer "verified": no proof, no token.
+        guard (try? requireTrusted(script: script)) != nil else { return false }
         let request = TwinProcessRequest(
             executable: entry.nodeBin,
             arguments: [script, "--state", entry.runtimeDir + "/state", "--check", String(entry.apiPort)],
@@ -167,6 +188,7 @@ public struct TwinScripts: Sendable {
 
     /// Runs `install-profiles.sh <runtimeDir>` and returns its combined output (no secrets in it).
     public func installProfiles() async throws -> String {
+        try requireTrusted(script: codeDir + "/scripts/install-profiles.sh")
         let request = TwinProcessRequest(
             executable: "/bin/bash",
             arguments: [codeDir + "/scripts/install-profiles.sh", entry.runtimeDir],
@@ -185,6 +207,7 @@ public struct TwinScripts: Sendable {
     // MARK: Plumbing
 
     private func node(_ script: String, _ arguments: [String], stdin: Data? = nil, acceptFailureJSON: Bool = false, logStdout: Bool = true) async throws -> (JSONValue, Int32) {
+        try requireTrusted(script: codeDir + "/" + script)
         let request = TwinProcessRequest(
             executable: entry.nodeBin,
             arguments: [codeDir + "/" + script] + arguments,
@@ -194,11 +217,17 @@ public struct TwinScripts: Sendable {
             timeout: .seconds(30)
         )
         let result = try await runner.run(request)
+        let name = (script as NSString).lastPathComponent
         var stdout = result.stdout
         defer { if !logStdout { stdout.resetBytes(in: 0..<stdout.count) } }
         logger.log("twin.script", "\(request) exit=\(result.exitCode)\(result.timedOut ? " timeout" : "")")
-        let name = (script as NSString).lastPathComponent
         let json = (try? JSONValue.parse(stdout)) ?? .null
+        // Exit 3: the gatekeeper's integrity check refused its own code directory. Never
+        // treated as an ordinary answer, even by callers that accept failure JSON.
+        if result.exitCode == 3 || json["error"]?.stringValue == "code_dir_unsafe" {
+            throw TwinScriptFailure(script: name, code: json["error"]?.stringValue ?? "code_dir_unsafe", exitCode: result.exitCode,
+                                    problems: json["problems"]?.arrayValue?.compactMap(\.stringValue) ?? [])
+        }
         if result.exitCode == 0, json != .null, json["ok"]?.boolValue != false { return (json, 0) }
         if acceptFailureJSON, json != .null { return (json, result.exitCode) }
         let code = json["error"]?.stringValue

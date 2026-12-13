@@ -34,6 +34,20 @@ struct TwinDetailView: View {
             }
             .padding(.bottom, 8)
             Divider()
+            if model.restartPending {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(TwinStyle.warn)
+                    Text(String(localized: "twins.restart.pending", defaultValue: "The gatekeeper must restart for these changes to take effect.", bundle: .module))
+                        .font(TwinStyle.meta).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button(String(localized: "twins.overview.restart", defaultValue: "Restart", bundle: .module)) { model.restart() }
+                        .controlSize(.small)
+                        .disabled(model.isBusy)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(TwinStyle.warn.opacity(0.08))
+            }
             if model.issue != nil || model.notice != nil {
                 TwinNoticeBar(issue: model.issue, notice: model.notice, dismiss: { model.issue = nil; model.notice = nil })
             }
@@ -103,7 +117,7 @@ struct TwinNoticeBar: View {
         switch notice {
         case .savedRestartNeeded?: return String(localized: "twins.notice.saved", defaultValue: "Saved. Restart the gatekeeper for it to take effect.", bundle: .module)
         case .secretSaved(let field)?: return String(format: String(localized: "twins.notice.secretSaved", defaultValue: "%@ saved.", bundle: .module), TwinIssueText.secretName(field))
-        case .secretRevoked(let field)?: return String(format: String(localized: "twins.notice.secretRevoked", defaultValue: "%@ deleted and its channel turned off.", bundle: .module), TwinIssueText.secretName(field))
+        case .secretRevoked(let field)?: return String(format: String(localized: "twins.notice.secretRevoked", defaultValue: "%@ deleted and its channel turned off. Also revoke it on the provider's side; the running gatekeeper keeps it until restarted.", bundle: .module), TwinIssueText.secretName(field))
         case .tokenRevoked(let name)?: return String(format: String(localized: "twins.notice.tokenRevoked", defaultValue: "Token “%@” revoked.", bundle: .module), name)
         case .ownerTokenStored?: return String(localized: "twins.notice.ownerToken", defaultValue: "Admin token stored in the keychain. Restart the gatekeeper if api:fleet-admin was just added.", bundle: .module)
         case .unisolate(let slot, let outcome)?: return TwinIssueText.describe(outcome, slot: slot)

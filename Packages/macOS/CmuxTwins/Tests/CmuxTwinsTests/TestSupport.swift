@@ -79,3 +79,35 @@ extension TwinRegistryEntry {
                           apiPort: 18788, launchdLabel: "land.levelup.work-twin-demo", nodeBin: "/opt/homebrew/bin/node")
     }
 }
+
+/// Trust double: reports fixed problems (empty = trusted) and counts calls.
+struct FixedTrust: TwinCodeTrustChecking {
+    var problems: [TwinPathProblem] = []
+    func problems(codeDir: String, script: String?, nodeBin: String) -> [TwinPathProblem] { problems }
+}
+
+extension TempDirectory {
+    /// Runs /bin/chmod with arguments (ACL setup in tests).
+    func chmod(_ arguments: String...) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        process.arguments = arguments
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 { throw POSIXError(.EPERM) }
+    }
+
+    /// A code directory with src/main.js and scripts/x.mjs, plus an executable named node.
+    func makeCodeTree() throws -> (code: String, node: String) {
+        let code = url.appendingPathComponent("code")
+        for dir in ["src", "scripts", "bin"] {
+            try FileManager.default.createDirectory(at: code.appendingPathComponent(dir), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        }
+        try Data("//".utf8).write(to: code.appendingPathComponent("src/main.js"))
+        try Data("//".utf8).write(to: code.appendingPathComponent("scripts/x.mjs"))
+        let node = code.appendingPathComponent("bin/node")
+        try Data("#!/bin/sh\n".utf8).write(to: node)
+        Darwin.chmod(node.path, 0o755)
+        return (code.path, node.path)
+    }
+}

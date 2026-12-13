@@ -114,6 +114,7 @@ struct TwinWizardChannelsStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            TwinMessageList(lines: model.conflicts.map(TwinIssueText.describe))
             TwinSection(title: TwinWizardView.title(.channels)) {
                 TwinChannelsEditor(draft: $model.draft, showSecretPaths: false, showAPIPort: false)
             }
@@ -208,6 +209,7 @@ struct TwinWizardConfirmStep: View {
                 if case .creating(let phase) = model.phase {
                     HStack { ProgressView().controlSize(.small); Text(Self.phaseText(phase)).font(TwinStyle.meta) }
                 }
+                TwinMessageList(lines: model.conflicts.map(TwinIssueText.describe))
                 TwinMessageList(lines: model.checkErrors)
                 TwinMessageList(lines: model.checkWarnings, color: TwinStyle.warn)
                 if model.phase == .editing || model.phase == .failed {

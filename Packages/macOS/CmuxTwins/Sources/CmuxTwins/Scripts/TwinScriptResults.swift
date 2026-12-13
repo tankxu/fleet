@@ -113,14 +113,22 @@ public struct TwinScriptFailure: Error, Sendable, Equatable, CustomStringConvert
     public var script: String
     /// The `error` code from the JSON, or a summary.
     public var code: String
-    /// The exit status.
+    /// The exit status. 3 means the gatekeeper's own integrity check refused its code directory.
     public var exitCode: Int32
+    /// Problem lines the script reported (`code_dir_unsafe`, `config_dir_unsafe`, `node_unsafe`).
+    public var problems: [String]
 
     /// Creates a failure.
-    public init(script: String, code: String, exitCode: Int32) {
+    public init(script: String, code: String, exitCode: Int32, problems: [String] = []) {
         self.script = script
         self.code = code
         self.exitCode = exitCode
+        self.problems = problems
+    }
+
+    /// Whether the script refused because its code, config directory or node is unsafe.
+    public var isIntegrityRefusal: Bool {
+        exitCode == 3 || ["code_dir_unsafe", "config_dir_unsafe", "node_unsafe"].contains(code)
     }
 
     public var description: String { "\(script): \(code) (exit \(exitCode))" }

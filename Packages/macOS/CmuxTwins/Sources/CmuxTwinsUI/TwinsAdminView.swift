@@ -25,6 +25,7 @@ public struct TwinsAdminView: View {
                     isDevLocation: model.isDevLocation,
                     open: { [weak model] id in model?.open(id) },
                     create: { [weak model] in model?.startWizard() },
+                    importTwin: { [weak model] in model?.startImport() },
                     refresh: { [weak model] in model?.refresh() }
                 )
             case .detail:
@@ -34,6 +35,10 @@ public struct TwinsAdminView: View {
             case .wizard:
                 if let wizard = model.wizard {
                     TwinWizardView(model: wizard, close: { [weak model] in model?.showList() })
+                }
+            case .importTwin:
+                if let importer = model.importer {
+                    TwinImportView(model: importer, close: { [weak model] in model?.showList() })
                 }
             }
         }

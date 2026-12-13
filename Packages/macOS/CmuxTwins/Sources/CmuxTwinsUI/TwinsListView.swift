@@ -9,6 +9,7 @@ struct TwinsListView: View {
     let isDevLocation: Bool
     let open: (String) -> Void
     let create: () -> Void
+    let importTwin: () -> Void
     let refresh: () -> Void
 
     var body: some View {
@@ -19,6 +20,13 @@ struct TwinsListView: View {
                 Button(action: refresh) { Image(systemName: "arrow.clockwise") }
                     .buttonStyle(.borderless)
                     .help(String(localized: "twins.common.refresh", defaultValue: "Refresh", bundle: .module))
+                Button(action: importTwin) {
+                    Label(String(localized: "twins.list.import", defaultValue: "Import", bundle: .module), systemImage: "square.and.arrow.down")
+                        .font(TwinStyle.meta)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(String(localized: "twins.list.importHelp", defaultValue: "Register an existing twin without changing its config, secrets or tokens", bundle: .module))
                 Button(action: create) {
                     Label(String(localized: "twins.list.new", defaultValue: "New Twin", bundle: .module), systemImage: "plus")
                         .font(TwinStyle.meta)
