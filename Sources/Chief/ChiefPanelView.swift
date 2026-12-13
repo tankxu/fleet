@@ -1,5 +1,7 @@
 import AppKit
 import CmuxChief
+import CmuxTwins
+import CmuxTwinsUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,6 +9,8 @@ import UniformTypeIdentifiers
 struct ChiefPanelView: View {
     @ObservedObject var service: ChiefService
     let controller: ChiefPanelController
+    /// The Twins page's model (owned by the controller).
+    let twins: TwinsAdminModel
 
     @State private var text = ""
     @State private var composerHeight = ChiefComposer.minHeight
@@ -17,6 +21,7 @@ struct ChiefPanelView: View {
     private enum Tab: Hashable {
         case chat
         case tasks
+        case twins
     }
     /// Files waiting to go with the next message.
     @State private var attachments: [ChiefAttachment] = []
@@ -40,6 +45,8 @@ struct ChiefPanelView: View {
                     show: { [weak controller] workspaceID in controller?.showWorkspace(workspaceID) },
                     setStatus: { [weak service] id, status in service?.setTaskStatus(id, status) }
                 )
+            case .twins:
+                TwinsAdminView(model: twins)
             }
         }
         .background(.regularMaterial)
@@ -80,6 +87,13 @@ struct ChiefPanelView: View {
                               help: String(localized: "chief.tab.tasks", defaultValue: "Tasks"),
                               isOn: tab == .tasks) {
                 tab = tab == .tasks ? .chat : .tasks
+            }
+            ChiefHeaderButton(symbol: "person.2",
+                              help: String(localized: "chief.tab.twins", defaultValue: "Twins"),
+                              isOn: tab == .twins) {
+                tab = tab == .twins ? .chat : .twins
+                // Six tabs and the wizard need more room than the chat's default 380 pt.
+                if tab == .twins { controller.ensureMinimumContentSize(NSSize(width: 460, height: 620)) }
             }
             ChiefHeaderButton(symbol: "square.and.pencil",
                               help: String(localized: "chief.button.newChat", defaultValue: "New Chat")) {
