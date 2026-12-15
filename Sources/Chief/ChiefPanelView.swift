@@ -82,41 +82,44 @@ struct ChiefPanelView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            // A toggle rather than a tab bar, which cost a row of height.
-            ChiefHeaderButton(symbol: "checklist",
-                              help: String(localized: "chief.tab.tasks", defaultValue: "Tasks"),
-                              isOn: tab == .tasks) {
-                tab = tab == .tasks ? .chat : .tasks
-            }
-            ChiefHeaderButton(symbol: "person.2",
-                              help: String(localized: "chief.tab.twins", defaultValue: "Twins"),
-                              isOn: tab == .twins) {
-                tab = tab == .twins ? .chat : .twins
-                // Six tabs and the wizard need more room than the chat's default 380 pt.
-                if tab == .twins { controller.ensureMinimumContentSize(NSSize(width: 460, height: 620)) }
-            }
-            ChiefHeaderButton(symbol: "square.and.pencil",
-                              help: String(localized: "chief.button.newChat", defaultValue: "New Chat")) {
-                service.newConversation()
-            }
-            ChiefHeaderButton(symbol: pinned ? "pin.fill" : "pin",
-                              help: pinned
-                                  ? String(localized: "chief.button.unpin", defaultValue: "Unpin (stop staying in front)")
-                                  : String(localized: "chief.button.pin", defaultValue: "Pin (stay in front of every app and Space)"),
-                              isOn: pinned) {
-                controller.setPinned(!pinned)
-            }
-            ChiefHeaderButton(symbol: "gearshape",
-                              help: String(localized: "chief.button.settings", defaultValue: "Chief Settings")) {
-                showsSettings.toggle()
-            }
-            .popover(isPresented: $showsSettings, arrowEdge: .bottom) {
-                ChiefSettingsView(memoryDirectory: service.memory.paths.directory,
-                                  instructionsFile: service.memory.paths.instructions)
-            }
-            ChiefHeaderButton(symbol: "xmark",
-                              help: String(localized: "chief.button.hide", defaultValue: "Hide (Esc)")) {
-                controller.hide()
+            // The icon buttons sit closer together than the badge and title.
+            HStack(spacing: 6) {
+                // A toggle rather than a tab bar, which cost a row of height.
+                ChiefHeaderButton(symbol: "checklist",
+                                  help: String(localized: "chief.tab.tasks", defaultValue: "Tasks"),
+                                  isOn: tab == .tasks) {
+                    tab = tab == .tasks ? .chat : .tasks
+                }
+                ChiefHeaderButton(symbol: "person.2",
+                                  help: String(localized: "chief.tab.twins", defaultValue: "Twins"),
+                                  isOn: tab == .twins) {
+                    tab = tab == .twins ? .chat : .twins
+                    // Six tabs and the wizard need more room than the chat's default 380 pt.
+                    if tab == .twins { controller.ensureMinimumContentSize(NSSize(width: 460, height: 620)) }
+                }
+                ChiefHeaderButton(symbol: "square.and.pencil",
+                                  help: String(localized: "chief.button.newChat", defaultValue: "New Chat")) {
+                    service.newConversation()
+                }
+                ChiefHeaderButton(symbol: pinned ? "pin.fill" : "pin",
+                                  help: pinned
+                                      ? String(localized: "chief.button.unpin", defaultValue: "Unpin (stop staying in front)")
+                                      : String(localized: "chief.button.pin", defaultValue: "Pin (stay in front of every app and Space)"),
+                                  isOn: pinned) {
+                    controller.setPinned(!pinned)
+                }
+                ChiefHeaderButton(symbol: "gearshape",
+                                  help: String(localized: "chief.button.settings", defaultValue: "Chief Settings")) {
+                    showsSettings.toggle()
+                }
+                .popover(isPresented: $showsSettings, arrowEdge: .bottom) {
+                    ChiefSettingsView(memoryDirectory: service.memory.paths.directory,
+                                      instructionsFile: service.memory.paths.instructions)
+                }
+                ChiefHeaderButton(symbol: "xmark",
+                                  help: String(localized: "chief.button.hide", defaultValue: "Hide (Esc)")) {
+                    controller.hide()
+                }
             }
         }
         .padding(.horizontal, 14)
