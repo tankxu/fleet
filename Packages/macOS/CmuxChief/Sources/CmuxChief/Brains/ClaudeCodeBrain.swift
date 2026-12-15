@@ -7,7 +7,9 @@ public import Foundation
 /// A turn writes one user line; Stop sends an `interrupt` control request.
 /// Permission requests arrive over stdio (`--permission-prompt-tool stdio`):
 /// ``ChiefToolPolicy`` allows read-only calls and `cmux` commands, every
-/// other call becomes an approval card. When the process dies, the next turn
+/// other call becomes an approval card. In ``ChiefPermissionMode/auto``
+/// Claude Code's classifier settles the safe calls first and only the rest
+/// reach this brain. When the process dies, the next turn
 /// starts a new one with `--resume` of the last session.
 ///
 /// ```swift
@@ -21,8 +23,8 @@ public actor ClaudeCodeBrain: ChiefBrain {
         public var model: String
         /// The effort passed to `--effort`, nil for Claude Code's default.
         public var effort: String?
-        /// Whether Claude Code may bypass permission prompts. Off by default.
-        public var dangerouslySkipPermissions: Bool
+        /// How Claude Code's tool calls get approved. Approval cards by default.
+        public var permissionMode: ChiefPermissionMode
         /// An explicit `claude` executable; nil looks it up on `PATH`.
         public var executableOverride: URL?
         /// Arguments added after the stream-json flags: by default the
@@ -42,15 +44,16 @@ public actor ClaudeCodeBrain: ChiefBrain {
         /// - Parameters:
         ///   - model: The model id.
         ///   - effort: The effort level, nil for the default.
-        ///   - dangerouslySkipPermissions: Whether to bypass permission prompts.
+        ///   - permissionMode: How tool calls get approved; the value after
+        ///     `--permission-mode` in `extraArguments` is replaced with its Claude Code name.
         ///   - executableOverride: An explicit `claude` path.
         ///   - extraArguments: Arguments after the stream-json flags.
-        public init(model: String, effort: String? = nil, dangerouslySkipPermissions: Bool = false,
+        public init(model: String, effort: String? = nil, permissionMode: ChiefPermissionMode = .approve,
                     executableOverride: URL? = nil,
                     extraArguments: [String] = Configuration.chiefArguments) {
             self.model = model
             self.effort = effort
-            self.dangerouslySkipPermissions = dangerouslySkipPermissions
+            self.permissionMode = permissionMode
             self.executableOverride = executableOverride
             self.extraArguments = extraArguments
         }
@@ -148,10 +151,11 @@ public actor ClaudeCodeBrain: ChiefBrain {
         }
         if !systemPrompt.isEmpty { arguments += ["--append-system-prompt", systemPrompt] }
         var extra = configuration.extraArguments
-        if configuration.dangerouslySkipPermissions,
-           let index = extra.firstIndex(of: "default"),
-           index > 0, extra[index - 1] == "--permission-mode" {
-            extra[index] = "bypassPermissions"
+        // `--permission-prompt-tool stdio` stays in every mode: in auto mode the
+        // classifier answers what it judges safe and the rest still reaches us
+        // as `can_use_tool`, so those calls become approval cards, never silent allows.
+        if let flag = extra.firstIndex(of: "--permission-mode"), flag + 1 < extra.count {
+            extra[flag + 1] = configuration.permissionMode.claudePermissionMode
         }
         return arguments + extra
     }

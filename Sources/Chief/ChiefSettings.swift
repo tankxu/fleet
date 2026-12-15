@@ -1,3 +1,4 @@
+import CmuxChief
 import Foundation
 
 /// Defaults keys and values for Fleet's Chief. Edited from the gear menu in
@@ -9,8 +10,12 @@ enum ChiefSettings {
     static let modelKey = "chief.model"
     /// The effort level; empty uses the model default.
     static let effortKey = "chief.effort"
-    /// Chief's own commands run without approval cards.
-    static let bypassPermissionsKey = "chief.bypassPermissions"
+    /// How Chief's own commands get approved: a ``ChiefPermissionMode`` raw value
+    /// (`approve`, `auto` or `bypass`).
+    static let permissionModeKey = "chief.permissionMode"
+    /// The pre-0.1.5 switch "run all of Chief's commands without asking";
+    /// read once and migrated into ``permissionModeKey`` as `bypass`.
+    static let legacyBypassPermissionsKey = "chief.bypassPermissions"
     /// The window moves off the terminal the user is working in.
     static let autoAvoidKey = "chief.autoAvoid"
     /// ⌥⇧Space shows and hides Chief from any app.
@@ -33,11 +38,12 @@ enum ChiefSettings {
     static let defaultProjectRoots = "~/LocalDev"
 
     static func registerDefaults(_ defaults: UserDefaults = .standard) {
+        migrateLegacyBypass(defaults)
         defaults.register(defaults: [
             harnessKey: "claude",
             modelKey: "",
             effortKey: "",
-            bypassPermissionsKey: false,
+            permissionModeKey: ChiefPermissionMode.default.rawValue,
             autoAvoidKey: true,
             globalHotkeyKey: true,
             projectRootsKey: defaultProjectRoots,
@@ -50,7 +56,19 @@ enum ChiefSettings {
     static var harness: String { UserDefaults.standard.string(forKey: harnessKey) ?? "claude" }
     static var model: String { UserDefaults.standard.string(forKey: modelKey) ?? "" }
     static var effort: String { UserDefaults.standard.string(forKey: effortKey) ?? "" }
-    static var bypassPermissions: Bool { UserDefaults.standard.bool(forKey: bypassPermissionsKey) }
+    static var permissionMode: ChiefPermissionMode {
+        ChiefPermissionMode(lenient: UserDefaults.standard.string(forKey: permissionModeKey))
+    }
+
+    /// Turns the old boolean into a stored mode once, then drops it. A user
+    /// who had the bypass on keeps it; everyone else lands on the default.
+    static func migrateLegacyBypass(_ defaults: UserDefaults) {
+        guard defaults.object(forKey: legacyBypassPermissionsKey) != nil else { return }
+        let stored = defaults.object(forKey: permissionModeKey) as? String
+        let mode = ChiefPermissionMode.migrated(stored: stored, legacyBypass: defaults.bool(forKey: legacyBypassPermissionsKey))
+        defaults.set(mode.rawValue, forKey: permissionModeKey)
+        defaults.removeObject(forKey: legacyBypassPermissionsKey)
+    }
     static var autoAvoid: Bool { UserDefaults.standard.bool(forKey: autoAvoidKey) }
     static var globalHotkey: Bool { UserDefaults.standard.bool(forKey: globalHotkeyKey) }
     static var autoBrief: Bool { UserDefaults.standard.bool(forKey: autoBriefKey) }

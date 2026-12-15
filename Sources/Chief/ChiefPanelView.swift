@@ -708,7 +708,7 @@ private struct ChiefSettingsView: View {
     @AppStorage(ChiefSettings.globalHotkeyKey) private var globalHotkey = true
     @AppStorage(ChiefSettings.autoBriefKey) private var autoBrief = true
     @AppStorage(ChiefSettings.reportAllWorkspacesKey) private var reportAllWorkspaces = true
-    @AppStorage(ChiefSettings.bypassPermissionsKey) private var bypass = false
+    @AppStorage(ChiefSettings.permissionModeKey) private var permissionModeRaw = ChiefPermissionMode.default.rawValue
     @AppStorage(ChiefSettings.projectRootsKey) private var projectRoots = ChiefSettings.defaultProjectRoots
 
     var body: some View {
@@ -744,15 +744,18 @@ private struct ChiefSettingsView: View {
                    isOn: $autoBrief)
             Toggle(String(localized: "chief.settings.reportAllWorkspaces", defaultValue: "Also report agents in workspaces I started myself"),
                    isOn: $reportAllWorkspaces)
-            Toggle(String(localized: "chief.settings.bypass", defaultValue: "Run all of Chief's commands without asking"),
-                   isOn: $bypass)
-            if bypass {
-                Text(String(
-                    localized: "chief.settings.bypassWarning",
-                    defaultValue: "Chief can then run any shell command on this Mac without showing you a card first."
-                ))
-                .font(.caption)
-                .foregroundStyle(.orange)
+            let permissionMode = ChiefPermissionMode(lenient: permissionModeRaw)
+            VStack(alignment: .leading, spacing: 4) {
+                Picker(String(localized: "chief.settings.permissionMode", defaultValue: "Chief's commands"),
+                       selection: $permissionModeRaw) {
+                    ForEach(ChiefPermissionMode.allCases) { mode in
+                        Text(Self.permissionModeTitle(mode)).tag(mode.rawValue)
+                    }
+                }
+                Text(Self.permissionModeHelp(permissionMode, harness: selected))
+                    .font(.caption)
+                    .foregroundStyle(permissionMode == .bypass ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(String(localized: "chief.settings.projectRoots", defaultValue: "Project folders"))
@@ -782,5 +785,35 @@ private struct ChiefSettingsView: View {
         .formStyle(.grouped)
         .frame(width: 400)
         .padding(.vertical, 4)
+    }
+
+    /// The picker label of a permission mode.
+    static func permissionModeTitle(_ mode: ChiefPermissionMode) -> String {
+        switch mode {
+        case .approve:
+            return String(localized: "chief.settings.permissionMode.approve", defaultValue: "Ask me each time")
+        case .auto:
+            return String(localized: "chief.settings.permissionMode.auto", defaultValue: "Auto (classifier decides)")
+        case .bypass:
+            return String(localized: "chief.settings.permissionMode.bypass", defaultValue: "Never ask")
+        }
+    }
+
+    /// The caption under the picker: what the mode means on this harness.
+    static func permissionModeHelp(_ mode: ChiefPermissionMode, harness: ChiefHarness) -> String {
+        switch (mode, harness) {
+        case (.approve, _):
+            return String(localized: "chief.settings.permissionModeHelp.approve",
+                          defaultValue: "Read-only and fleet commands run on their own; everything else shows an approval card.")
+        case (.auto, .claude):
+            return String(localized: "chief.settings.permissionModeHelp.auto",
+                          defaultValue: "Claude Code's auto mode: a classifier approves safe commands; anything it does not approve, and anything risky, still shows an approval card.")
+        case (.auto, .codex):
+            return String(localized: "chief.settings.permissionModeHelp.autoCodex",
+                          defaultValue: "Codex has no classifier mode. Chief uses its nearest match: Codex asks only when a command needs to leave the sandbox, and those requests show an approval card.")
+        case (.bypass, _):
+            return String(localized: "chief.settings.bypassWarning",
+                          defaultValue: "Chief can then run any shell command on this Mac without showing you a card first.")
+        }
     }
 }
