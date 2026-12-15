@@ -6,10 +6,11 @@ public import Foundation
 /// one thread on it: `initialize`, then `thread/start` (or `thread/resume`
 /// of the conversation's thread) with the Chief's system prompt as developer
 /// instructions, then one `turn/start` per user turn. Stop sends
-/// `turn/interrupt`. Threads run with approval policy `untrusted`, so Codex
-/// asks before any command it does not know is safe; ``ChiefToolPolicy``
-/// answers `cmux` and read-only commands itself and turns the rest, and
-/// every file change, into approval cards.
+/// `turn/interrupt`. Threads run with the approval policy of the configured
+/// ``ChiefPermissionMode`` (`untrusted` asks before any command Codex does
+/// not know is safe, `on-request` only when the model asks to leave the
+/// sandbox); ``ChiefToolPolicy`` answers `cmux` and read-only commands
+/// itself and turns the rest, and every file change, into approval cards.
 public actor CodexAppServerBrain: ChiefBrain {
     /// How the brain launches Codex.
     public struct Configuration: Sendable, Equatable {
@@ -17,8 +18,8 @@ public actor CodexAppServerBrain: ChiefBrain {
         public var model: String
         /// The reasoning effort for `turn/start`, nil for the model's default.
         public var effort: String?
-        /// Whether Codex may bypass approval prompts and its sandbox guardrails. Off by default.
-        public var dangerouslySkipPermissions: Bool
+        /// How Codex's commands get approved (approval policy and sandbox). Approval cards by default.
+        public var permissionMode: ChiefPermissionMode
         /// An explicit `codex` executable; nil looks it up on `PATH`.
         public var executableOverride: URL?
 
@@ -27,13 +28,13 @@ public actor CodexAppServerBrain: ChiefBrain {
         /// - Parameters:
         ///   - model: The model id.
         ///   - effort: The reasoning effort, nil for the default.
-        ///   - dangerouslySkipPermissions: Whether to bypass approval prompts and sandbox guardrails.
+        ///   - permissionMode: How commands get approved; see ``ChiefPermissionMode/codexApprovalPolicy``.
         ///   - executableOverride: An explicit `codex` path.
-        public init(model: String, effort: String? = nil, dangerouslySkipPermissions: Bool = false,
+        public init(model: String, effort: String? = nil, permissionMode: ChiefPermissionMode = .approve,
                     executableOverride: URL? = nil) {
             self.model = model
             self.effort = effort
-            self.dangerouslySkipPermissions = dangerouslySkipPermissions
+            self.permissionMode = permissionMode
             self.executableOverride = executableOverride
         }
     }
@@ -121,8 +122,8 @@ public actor CodexAppServerBrain: ChiefBrain {
         var params: [String: ChiefJSON] = [
             "cwd": .string(request.workingDirectory.path),
             "model": .string(configuration.model),
-            "approvalPolicy": configuration.dangerouslySkipPermissions ? "never" : "untrusted",
-            "sandbox": configuration.dangerouslySkipPermissions ? "danger-full-access" : "workspace-write",
+            "approvalPolicy": .string(configuration.permissionMode.codexApprovalPolicy),
+            "sandbox": .string(configuration.permissionMode.codexSandbox),
         ]
         if !request.systemPrompt.isEmpty { params["developerInstructions"] = .string(request.systemPrompt) }
         if let resume { params["threadId"] = .string(resume) }

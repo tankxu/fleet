@@ -159,13 +159,13 @@ extension ChiefHarness {
     /// - Parameters:
     ///   - model: The model id; nil or empty uses the harness default.
     ///   - effort: The effort level; nil or empty uses the model default.
-    ///   - dangerouslySkipPermissions: Whether the harness may bypass permission prompts.
+    ///   - permissionMode: How the harness approves Chief's tool calls.
     ///   - executableOverride: An explicit CLI path; nil looks it up on `PATH`.
     /// - Returns: A brain that starts its processes lazily.
     public func makeBrain(
         model: String?,
         effort: String?,
-        dangerouslySkipPermissions: Bool = false,
+        permissionMode: ChiefPermissionMode = .approve,
         executableOverride: URL? = nil,
         allowRules: ChiefAllowRules? = nil
     ) -> any ChiefBrain {
@@ -174,12 +174,12 @@ extension ChiefHarness {
         switch self {
         case .claude:
             return ClaudeCodeBrain(configuration: .init(model: model, effort: effort,
-                                                        dangerouslySkipPermissions: dangerouslySkipPermissions,
+                                                        permissionMode: permissionMode,
                                                         executableOverride: executableOverride),
                                     allowRules: allowRules)
         case .codex:
             return CodexAppServerBrain(configuration: .init(model: model, effort: effort,
-                                                            dangerouslySkipPermissions: dangerouslySkipPermissions,
+                                                            permissionMode: permissionMode,
                                                             executableOverride: executableOverride),
                                     allowRules: allowRules)
         }

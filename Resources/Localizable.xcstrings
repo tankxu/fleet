@@ -36409,41 +36409,6 @@
         }
       }
     },
-    "chief.settings.bypass": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run all of Chief's commands without asking"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chief のすべてのコマンドを確認なしで実行"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chief의 모든 명령을 묻지 않고 실행"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chief 的所有命令都不再询问"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chief 的所有指令都不再詢問"
-          }
-        }
-      }
-    },
     "chief.settings.bypassWarning": {
       "extractionState": "manual",
       "localizations": {
@@ -36790,6 +36755,251 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開記憶檔案夾"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief's commands"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief のコマンド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief의 명령"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 的命令"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chief 的指令"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionMode.approve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask me each time"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎回確認する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매번 확인"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次都询问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次都詢問"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionMode.auto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto (classifier decides)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動（分類器が判断）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동(분류기가 판단)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动（由分类器判断）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動（由分類器判斷）"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionMode.bypass": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never ask"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認しない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "묻지 않음"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从不询问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從不詢問"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionModeHelp.approve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only and fleet commands run on their own; everything else shows an approval card."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り専用と fleet コマンドはそのまま実行し、それ以外はすべて承認カードを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 전용 명령과 fleet 명령은 바로 실행하고, 나머지는 모두 승인 카드를 표시합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读命令和 fleet 命令直接运行，其余操作都会弹出审批卡片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯讀指令和 fleet 指令直接執行，其餘操作都會顯示審批卡片。"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionModeHelp.auto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code's auto mode: a classifier approves safe commands; anything it does not approve, and anything risky, still shows an approval card."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code の auto モード：分類器が安全なコマンドを自動承認し、承認されなかったものや危険な操作は引き続き承認カードを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code의 auto 모드: 분류기가 안전한 명령을 자동 승인하고, 승인하지 않은 명령과 위험한 작업은 계속 승인 카드를 표시합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 的 auto 模式：分类器自动放行安全命令，未放行的和有风险的操作仍会弹出审批卡片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 的 auto 模式：分類器自動放行安全指令，未放行的和有風險的操作仍會顯示審批卡片。"
+          }
+        }
+      }
+    },
+    "chief.settings.permissionModeHelp.autoCodex": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex has no classifier mode. Chief uses its nearest match: Codex asks only when a command needs to leave the sandbox, and those requests show an approval card."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex には分類器モードがありません。Chief は最も近い設定を使います：コマンドがサンドボックスの外に出る必要があるときだけ Codex が確認し、その要求は承認カードとして表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex에는 분류기 모드가 없습니다. Chief는 가장 가까운 설정을 사용합니다: 명령이 샌드박스를 벗어나야 할 때만 Codex가 확인하며, 그 요청은 승인 카드로 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 没有分类器模式，Chief 使用最接近的设置：只有命令需要离开沙箱时 Codex 才会询问，这类请求会以审批卡片显示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 沒有分類器模式，Chief 使用最接近的設定：只有指令需要離開沙箱時 Codex 才會詢問，這類請求會以審批卡片顯示。"
           }
         }
       }

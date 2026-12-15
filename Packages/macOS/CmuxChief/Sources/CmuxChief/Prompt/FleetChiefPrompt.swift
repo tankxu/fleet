@@ -22,8 +22,8 @@ public struct FleetChiefPromptContext: Sendable, Equatable {
     public var appVersion: String?
     /// The user's preferred language (BCP 47, from macOS), for replies before they wrote anything.
     public var userLanguage: String?
-    /// Whether the user turned on the permission bypass in Chief settings.
-    public var bypassPermissions: Bool
+    /// How Chief's own tool calls get approved (Chief settings).
+    public var permissionMode: ChiefPermissionMode
     /// The session's start time.
     public var date: Date
     /// The time zone `date` is shown in.
@@ -32,7 +32,8 @@ public struct FleetChiefPromptContext: Sendable, Equatable {
     /// Creates a context.
     public init(person: String = "", instructions: String = "", memory: String = "",
                 projects: [FleetChiefProject] = [], harness: String? = nil, model: String? = nil,
-                appVersion: String? = nil, userLanguage: String? = nil, bypassPermissions: Bool = false,
+                appVersion: String? = nil, userLanguage: String? = nil,
+                permissionMode: ChiefPermissionMode = .approve,
                 date: Date = Date(), timeZone: TimeZone = .current) {
         self.person = person
         self.instructions = instructions
@@ -42,7 +43,7 @@ public struct FleetChiefPromptContext: Sendable, Equatable {
         self.model = model
         self.appVersion = appVersion
         self.userLanguage = userLanguage
-        self.bypassPermissions = bypassPermissions
+        self.permissionMode = permissionMode
         self.date = date
         self.timeZone = timeZone
     }
@@ -82,7 +83,7 @@ public struct FleetChiefPrompt: Sendable, Equatable {
 
     /// Builds the whole prompt.
     public func build() -> String {
-        var sections = [Self.identity, Self.stateBlocks, Self.tools, Self.agents(bypass: context.bypassPermissions),
+        var sections = [Self.identity, Self.stateBlocks, Self.tools, Self.agents(permissionMode: context.permissionMode),
                         Self.devices, Self.memoryRules, Self.environment(context)]
         sections.append(Self.projectsSection(context.projects))
         let memory = context.memory.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -188,12 +189,22 @@ public struct FleetChiefPrompt: Sendable, Equatable {
     - Read what an agent is doing: `fleet read-screen --workspace <ref> --lines 60`.
     """
 
+    /// The system-prompt sentence about Chief's own permissions, per mode.
+    static func permissionsNote(_ mode: ChiefPermissionMode) -> String {
+        switch mode {
+        case .approve:
+            return "Your own commands: Fleet allows read-only and `fleet` commands; anything else shows the user an approval card, so wait for it. Keep agent permissions on their normal prompts; never add a permission-bypass flag unless the user asks."
+        case .auto:
+            return "Your own commands run in Claude Code's auto permission mode: a classifier approves safe commands on its own and anything it does not approve shows the user an approval card, so wait for it rather than retrying. Confirm destructive steps in chat first. Keep agent permissions on their normal prompts; never add a permission-bypass flag unless the user asks."
+        case .bypass:
+            return "The user turned on the permission bypass in Chief settings; your own commands run without approval cards. Still confirm destructive steps in chat first. Keep agent permissions on their normal prompts; never add a permission-bypass flag unless the user asks."
+        }
+    }
+
     static let dispatchExample = ##"fleet chief dispatch --project Aether --name "aether: fix login" --json -- 'Fix the login bug in src/auth.ts, run its tests, and report what changed.'"##
 
-    static func agents(bypass: Bool) -> String {
-        let permissions = bypass
-            ? "The user turned on the permission bypass in Chief settings; your own commands run without approval cards. Still confirm destructive steps in chat first."
-            : "Keep agent permissions on their normal prompts; never add a permission-bypass flag unless the user asks."
+    static func agents(permissionMode: ChiefPermissionMode) -> String {
+        let permissions = Self.permissionsNote(permissionMode)
         return """
         # Coding agents
 

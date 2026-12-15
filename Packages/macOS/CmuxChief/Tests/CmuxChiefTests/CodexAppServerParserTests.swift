@@ -130,8 +130,12 @@ import Testing
         let safe = CodexAppServerBrain.threadParams(.init(model: "m"), request: request, resume: nil)
         #expect(safe["approvalPolicy"] == "untrusted")
         #expect(safe["sandbox"] == "workspace-write")
+        let auto = CodexAppServerBrain.threadParams(
+            .init(model: "m", permissionMode: .auto), request: request, resume: nil)
+        #expect(auto["approvalPolicy"] == "on-request")
+        #expect(auto["sandbox"] == "workspace-write")
         let dangerous = CodexAppServerBrain.threadParams(
-            .init(model: "m", dangerouslySkipPermissions: true), request: request, resume: nil)
+            .init(model: "m", permissionMode: .bypass), request: request, resume: nil)
         #expect(dangerous["approvalPolicy"] == "never")
         #expect(dangerous["sandbox"] == "danger-full-access")
     }
