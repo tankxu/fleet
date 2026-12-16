@@ -76,8 +76,13 @@ final class RemoteDesktopKeyboardField: UITextField, UITextFieldDelegate {
             ("\t", RemoteDesktopKeyCode.tab),
         ]
         return keys.map { input, code in
-            let command = UIKeyCommand(input: input, modifierFlags: [], action: #selector(hardwareKey(_:)))
-            command.propertyList = code
+            let command = UIKeyCommand(
+                title: "",
+                action: #selector(hardwareKey(_:)),
+                input: input,
+                modifierFlags: [],
+                propertyList: code
+            )
             command.wantsPriorityOverSystemBehavior = true
             return command
         }
