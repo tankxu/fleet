@@ -831,6 +831,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		E3B7A30000000000000000F3 /* CmuxPanes in Frameworks */ = {isa = PBXBuildFile; productRef = E3B7A30000000000000000F2 /* CmuxPanes */; };
 		A5C0DE0000000000000000A3 /* CMUXProjectModel in Frameworks */ = {isa = PBXBuildFile; productRef = A5C0DE0000000000000000A2 /* CMUXProjectModel */; };
 		CC0DE10000000000000000A3 /* CmuxRemoteDaemon in Frameworks */ = {isa = PBXBuildFile; productRef = CC0DE10000000000000000A2 /* CmuxRemoteDaemon */; };
+		F1EE7D500000000000000003 /* CmuxRemoteDesktop in Frameworks */ = {isa = PBXBuildFile; productRef = F1EE7D500000000000000002 /* CmuxRemoteDesktop */; };
 		CC0DE30000000000000000A3 /* CmuxRemoteSession in Frameworks */ = {isa = PBXBuildFile; productRef = CC0DE30000000000000000A2 /* CmuxRemoteSession */; };
 		CC0DE20000000000000000A3 /* CmuxRemoteWorkspace in Frameworks */ = {isa = PBXBuildFile; productRef = CC0DE20000000000000000A2 /* CmuxRemoteWorkspace */; };
 		A9F200000000000000000005 /* CmuxRuntimeDebugCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9F100000000000000000005 /* CmuxRuntimeDebugCapture.swift */; };
@@ -2419,6 +2420,7 @@ C0DE71B10000000000000001 /* AppDelegate+AgentChatNotifications.swift in Sources 
 		D1A700000000000000000002 /* TerminalController+MobileDirectorySearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A700000000000000000005 /* TerminalController+MobileDirectorySearch.swift */; };
 		D7AB00000000000000B001 /* TerminalController+MobileNotificationSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7AB00000000000000B000 /* TerminalController+MobileNotificationSync.swift */; };
 		D1F0A0040000000000000001 /* TerminalController+MobilePhonePushSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F0A0040000000000000002 /* TerminalController+MobilePhonePushSettings.swift */; };
+		F1EE7D500000000000000011 /* TerminalController+MobileRemoteDesktop.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1EE7D500000000000000012 /* TerminalController+MobileRemoteDesktop.swift */; };
 		D7AB00000000000000B011 /* TerminalController+MobileScrollPrefetch.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7AB00000000000000B010 /* TerminalController+MobileScrollPrefetch.swift */; };
 		F33000000000000000000014 /* TerminalController+MobileSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F33000000000000000000004 /* TerminalController+MobileSimulator.swift */; };
 		5EEC00000000000000000004 /* TerminalController+MobileSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EEC00000000000000000003 /* TerminalController+MobileSpeech.swift */; };
@@ -5296,6 +5298,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 		D1A700000000000000000005 /* TerminalController+MobileDirectorySearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileDirectorySearch.swift"; sourceTree = "<group>"; };
 		D7AB00000000000000B000 /* TerminalController+MobileNotificationSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileNotificationSync.swift"; sourceTree = "<group>"; };
 		D1F0A0040000000000000002 /* TerminalController+MobilePhonePushSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobilePhonePushSettings.swift"; sourceTree = "<group>"; };
+		F1EE7D500000000000000012 /* TerminalController+MobileRemoteDesktop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileRemoteDesktop.swift"; sourceTree = "<group>"; };
 		D7AB00000000000000B010 /* TerminalController+MobileScrollPrefetch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileScrollPrefetch.swift"; sourceTree = "<group>"; };
 		F33000000000000000000004 /* TerminalController+MobileSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileSimulator.swift"; sourceTree = "<group>"; };
 		5EEC00000000000000000003 /* TerminalController+MobileSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalController+MobileSpeech.swift"; sourceTree = "<group>"; };
@@ -5813,6 +5816,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				E3B7A30000000000000000F3 /* CmuxPanes in Frameworks */,
 				A5C0DE0000000000000000A3 /* CMUXProjectModel in Frameworks */,
 				CC0DE10000000000000000A3 /* CmuxRemoteDaemon in Frameworks */,
+				F1EE7D500000000000000003 /* CmuxRemoteDesktop in Frameworks */,
 				CC0DE30000000000000000A3 /* CmuxRemoteSession in Frameworks */,
 				CC0DE20000000000000000A3 /* CmuxRemoteWorkspace in Frameworks */,
 				CE57E10000000000000000B3 /* CmuxSentryReporting in Frameworks */,
@@ -6999,6 +7003,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				5678E5E3DD6C0EC9872C2619 /* Chief/ChiefFleetSnapshot.swift */,
 				D05E0746BFD611B0EB949B9E /* Chief/ChiefTranscript.swift */,
 				3805B567B554880B8CD841E7 /* TerminalController+MobileChief.swift */,
+				F1EE7D500000000000000012 /* TerminalController+MobileRemoteDesktop.swift */,
 				1FE19E7FDC082B119D0A6773 /* Chief/ChiefMobileBridge.swift */,
 				B980D14389DF93B2187561EE /* Chief/ChiefMessageImages.swift */,
 				C1C9D24E1ED4EB35646C1606 /* Chief/ChiefChoiceButtons.swift */,
@@ -8876,6 +8881,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				C51A700000000000000000A2 /* CmuxSimulator */,
 				C51A700000000000000000B2 /* CmuxSimulatorUI */,
 				C0DEC41EF000000000000002 /* CmuxChief */,
+				F1EE7D500000000000000002 /* CmuxRemoteDesktop */,
 				C0DEC41EF000000000000005 /* CmuxDeviceBridge */,
 				C51A700000000000000000C2 /* CmuxSimulatorWorker */,
 				5E55200000000000000000B2 /* CmuxWindowing */,
@@ -9073,6 +9079,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				C5A1FED200000000000000E4 /* XCLocalSwiftPackageReference "CmuxSidebarInterpreterService" */,
 				C51A700000000000000000A1 /* XCLocalSwiftPackageReference "CmuxSimulator" */,
 				C0DEC41EF000000000000001 /* XCLocalSwiftPackageReference "CmuxChief" */,
+				F1EE7D500000000000000001 /* XCLocalSwiftPackageReference "CmuxRemoteDesktop" */,
 				C0DEC41EF000000000000004 /* XCLocalSwiftPackageReference "CmuxDeviceBridge" */,
 				5E55200000000000000000B1 /* XCLocalSwiftPackageReference "CmuxWindowing" */,
 				5E55500000000000000000E1 /* XCLocalSwiftPackageReference "CmuxCommandPalette" */,
@@ -10812,6 +10819,7 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 				D1A700000000000000000002 /* TerminalController+MobileDirectorySearch.swift in Sources */,
 				D7AB00000000000000B001 /* TerminalController+MobileNotificationSync.swift in Sources */,
 				D1F0A0040000000000000001 /* TerminalController+MobilePhonePushSettings.swift in Sources */,
+				F1EE7D500000000000000011 /* TerminalController+MobileRemoteDesktop.swift in Sources */,
 				D7AB00000000000000B011 /* TerminalController+MobileScrollPrefetch.swift in Sources */,
 				F33000000000000000000014 /* TerminalController+MobileSimulator.swift in Sources */,
 				5EEC00000000000000000004 /* TerminalController+MobileSpeech.swift in Sources */,
@@ -12614,6 +12622,10 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/macOS/CmuxChief;
 		};
+		F1EE7D500000000000000001 /* XCLocalSwiftPackageReference "CmuxRemoteDesktop" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/macOS/CmuxRemoteDesktop;
+		};
 		C0DEC41EF000000000000004 /* XCLocalSwiftPackageReference "CmuxDeviceBridge" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/macOS/CmuxDeviceBridge;
@@ -12852,6 +12864,11 @@ C0DE71B10000000000000002 /* AppDelegate+AgentChatNotifications.swift */ = {isa =
 			isa = XCSwiftPackageProductDependency;
 			package = C0DEC41EF000000000000001 /* XCLocalSwiftPackageReference "CmuxChief" */;
 			productName = CmuxChief;
+		};
+		F1EE7D500000000000000002 /* CmuxRemoteDesktop */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1EE7D500000000000000001 /* XCLocalSwiftPackageReference "CmuxRemoteDesktop" */;
+			productName = CmuxRemoteDesktop;
 		};
 		C0DEC41EF000000000000005 /* CmuxDeviceBridge */ = {
 			isa = XCSwiftPackageProductDependency;

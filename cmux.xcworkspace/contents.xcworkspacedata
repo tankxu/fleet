@@ -172,6 +172,9 @@
          location = "group:CmuxRemoteDaemon">
       </FileRef>
       <FileRef
+         location = "group:CmuxRemoteDesktop">
+      </FileRef>
+      <FileRef
          location = "group:CmuxRemoteSession">
       </FileRef>
       <FileRef

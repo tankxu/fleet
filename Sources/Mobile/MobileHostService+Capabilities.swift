@@ -51,6 +51,13 @@ extension MobileHostService {
         "mobile.events.subscribe",
         "mobile.events.unsubscribe",
         "mobile.host.status",
+        "mobile.remote_desktop.frame_ack",
+        "mobile.remote_desktop.input",
+        "mobile.remote_desktop.keyframe",
+        "mobile.remote_desktop.list",
+        "mobile.remote_desktop.start",
+        "mobile.remote_desktop.stop",
+        "mobile.remote_desktop.use_events",
         "mobile.rpc.methods",
         "mobile.simulator.input.button",
         "mobile.simulator.input.pointer",
@@ -230,6 +237,9 @@ extension MobileHostService {
             ChiefMobileWire.attachmentsCapability,
             // Chief's task list (`mobile.chief.tasks` + the `chief.tasks.changed` topic).
             ChiefMobileWire.tasksCapability,
+            // View and control this Mac's desktops (`mobile.remote_desktop.*`,
+            // UDP video with an RPC-event fallback).
+            RemoteDesktopMobileWire.capability,
             // On-device speech-to-text (`mobile.speech.transcribe`) for paired
             // devices that record audio but cannot recognize it themselves.
             MobileSpeechTranscriptionLimits.capability,
