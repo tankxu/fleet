@@ -24,6 +24,8 @@ struct ChiefChatView: View {
     private enum Section: Hashable {
         case chat
         case tasks
+        /// The paired computers' desktops, viewable and controllable.
+        case remote
     }
     @State private var composerText = ""
     /// Bumped on send to rebuild the field: a fresh field carries no input-method
@@ -49,7 +51,9 @@ struct ChiefChatView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if section == .tasks, store.supportsChiefTasks {
+                if section == .remote {
+                    RemoteDesktopListView(store: store)
+                } else if section == .tasks, store.supportsChiefTasks {
                     ChiefTasksListView(tasks: tasksModel.tasks, isLoaded: tasksModel.isLoaded)
                 } else {
                     content
@@ -58,10 +62,10 @@ struct ChiefChatView: View {
                 .navigationTitle(L10n.string("mobile.chief.title", defaultValue: "Chief"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if store.supportsChiefTasks, isConnected {
-                        ToolbarItem(placement: .principal) {
-                            sectionPicker
-                        }
+                    // Remote lists every paired computer, so the picker shows even
+                    // while disconnected; Tasks needs the connected Mac's support.
+                    ToolbarItem(placement: .principal) {
+                        sectionPicker
                     }
                     if section == .chat, model.transcript.isRunning {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -96,13 +100,16 @@ struct ChiefChatView: View {
     private var sectionPicker: some View {
         Picker(selection: $section) {
             Text(L10n.string("mobile.chief.tab.chat", defaultValue: "Chat")).tag(Section.chat)
-            Text(L10n.string("mobile.chief.tab.tasks", defaultValue: "Tasks")).tag(Section.tasks)
+            if store.supportsChiefTasks, isConnected {
+                Text(L10n.string("mobile.chief.tab.tasks", defaultValue: "Tasks")).tag(Section.tasks)
+            }
+            Text(L10n.string("mobile.chief.tab.remote", defaultValue: "Remote")).tag(Section.remote)
         } label: {
             EmptyView()
         }
         .pickerStyle(.segmented)
         // The toolbar sizes the picker to its labels; give each segment room.
-        .frame(minWidth: 220, maxWidth: 260)
+        .frame(minWidth: 220, maxWidth: 300)
         .accessibilityIdentifier("ChiefSectionPicker")
     }
 

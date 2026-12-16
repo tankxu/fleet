@@ -68,6 +68,16 @@ final class TailnetNode: Sendable {
         return connection
     }
 
+    /// A UDP path to `address` as a datagram socket descriptor: one `send`
+    /// is one datagram. Needs Fleet's libtailscale patch that hands UDP
+    /// connections over as `SOCK_DGRAM` socket pairs (see
+    /// scripts/libtailscale-udp-dgram.patch); a stream pair would merge datagrams.
+    func dialUDP(_ address: String) throws -> Int32 {
+        var connection: tailscale_conn = -1
+        try check("dial_udp", tailscale_dial(handle, "udp", address, &connection))
+        return connection
+    }
+
     func close() {
         _ = tailscale_close(handle)
     }

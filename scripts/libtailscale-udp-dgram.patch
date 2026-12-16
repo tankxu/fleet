@@ -1,0 +1,74 @@
+diff --git a/fd_dgram.go b/fd_dgram.go
+new file mode 100644
+index 0000000..9cf43fb
+--- /dev/null
++++ b/fd_dgram.go
+@@ -0,0 +1,29 @@
++// Copyright (c) Tailscale Inc & AUTHORS
++// SPDX-License-Identifier: BSD-3-Clause
++
++package main
++
++import (
++	"strings"
++	"syscall"
++)
++
++// isPacketNetwork reports whether a dial network carries datagrams.
++func isPacketNetwork(network string) bool {
++	return strings.HasPrefix(network, "udp")
++}
++
++// datagramSocketpair returns a close-on-exec AF_LOCAL SOCK_DGRAM pair, so
++// each datagram crosses between Go and C whole (Fleet patch).
++func datagramSocketpair() ([2]int, error) {
++	syscall.ForkLock.RLock()
++	defer syscall.ForkLock.RUnlock()
++
++	fds, err := syscall.Socketpair(syscall.AF_LOCAL, syscall.SOCK_DGRAM, 0)
++	if err != nil {
++		return fds, err
++	}
++	syscall.CloseOnExec(fds[0])
++	syscall.CloseOnExec(fds[1])
++	return fds, nil
++}
+diff --git a/tailscale.go b/tailscale.go
+index 0f693bc..d71704e 100644
+--- a/tailscale.go
++++ b/tailscale.go
+@@ -288,7 +288,7 @@ func TsnetListen(sd C.int, network, addr *C.char, listenerOut *C.int) C.int {
+ 				return
+ 			}
+ 			var connFd C.int
+-			if err := newConn(s, netConn, &connFd); err != nil {
++			if err := newConn(s, netConn, &connFd, false); err != nil {
+ 				if s.s.Logf != nil {
+ 					s.s.Logf("libtailscale.accept: newConn: %v", err)
+ 				}
+@@ -403,8 +403,14 @@ func TsnetAccept(listenerFd C.int, connOut *C.int) C.int {
+ 	return 0
+ }
+ 
+-func newConn(s *server, netConn net.Conn, connOut *C.int) error {
+-	fds, err := socketpair()
++func newConn(s *server, netConn net.Conn, connOut *C.int, datagram bool) error {
++	pair := socketpair
++	if datagram {
++		// Fleet: one write is one UDP datagram on a SOCK_DGRAM pair; a
++		// stream pair would merge and split datagrams.
++		pair = datagramSocketpair
++	}
++	fds, err := pair()
+ 	if err != nil {
+ 		return err
+ 	}
+@@ -520,7 +526,7 @@ func TsnetDial(sd C.int, network, addr *C.char, connOut *C.int) C.int {
+ 		return s.recErr(err)
+ 	}
+ 	s.started = true
+-	if err := newConn(s, netConn, connOut); err != nil {
++	if err := newConn(s, netConn, connOut, isPacketNetwork(C.GoString(network))); err != nil {
+ 		return s.recErr(err)
+ 	}
+ 	return 0

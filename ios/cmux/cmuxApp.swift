@@ -1,4 +1,5 @@
 import CMUXMobileCore
+import CmuxMobileRemoteDesktop
 import CmuxMobileShell
 import CmuxMobileShellUI
 import CmuxMobileTailnet
@@ -176,6 +177,8 @@ struct cmuxApp: App {
         }
         // No Networking (Iroh relay) settings page: Fleet runs no Iroh.
         .environment(\.embeddedTailnetSettings, AnyView(EmbeddedTailnetSettingsSection(tailnet: Self.embeddedTailnet)))
+        // Remote desktop video dials tailnet addresses through the in-app node.
+        .environment(\.remoteDesktopNetwork, RemoteDesktopNetwork(tailnet: Self.embeddedTailnet))
         .environment(
             \.dogfoodAttachPreparation,
             DogfoodAttachPreparation {

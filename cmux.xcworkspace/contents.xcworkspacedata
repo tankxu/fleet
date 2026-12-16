@@ -72,6 +72,9 @@
          location = "group:CmuxMobilePairedMac">
       </FileRef>
       <FileRef
+         location = "group:CmuxMobileRemoteDesktop">
+      </FileRef>
+      <FileRef
          location = "group:CmuxMobileRPC">
       </FileRef>
       <FileRef
