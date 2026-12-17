@@ -431,7 +431,7 @@ export default function cmuxOmpSessionExtension(api: ExtensionAPI) {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private func ompExtensionURL() -> URL {
+    func ompExtensionURL() -> URL {
         return Self.resolvedOmpAgentDirectory()
             .appendingPathComponent("extensions", isDirectory: true)
             .appendingPathComponent(Self.ompExtensionFilename, isDirectory: false)
