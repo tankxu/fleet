@@ -69,7 +69,7 @@ struct OnboardingConnectionPreview: View {
 
             Text(L10n.string(
                 "mobile.onboarding.connect.sameAccount",
-                defaultValue: "Same account"
+                defaultValue: "Paired"
             ))
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)

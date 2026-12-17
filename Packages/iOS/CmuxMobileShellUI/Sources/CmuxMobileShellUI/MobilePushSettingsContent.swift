@@ -465,7 +465,7 @@ private extension MobilePushSettingsContent {
         case .authenticationRequired:
             return L10n.string(
                 "mobile.notifications.status.authenticationRequired",
-                defaultValue: "Blocked, Sign In Again"
+                defaultValue: "Blocked, Pair Again"
             )
         case .accountDeletionInProgress:
             return L10n.string(
@@ -517,7 +517,7 @@ private extension MobilePushSettingsContent {
         case .macAccountMismatch:
             return L10n.string(
                 "mobile.notifications.status.accountMismatch",
-                defaultValue: "Blocked, Mac Account Does Not Match"
+                defaultValue: "Blocked, Pairing Does Not Match"
             )
         case .macForwardingDisabled:
             return L10n.string(
@@ -650,9 +650,9 @@ private extension MobilePushSettingsContent {
             RepairPresentation(
                 title: L10n.string(
                     "mobile.notifications.repair.signInAgain",
-                    defaultValue: "Sign In with the Matching Account"
+                    defaultValue: "Pair Again"
                 ),
-                systemImage: "person.crop.circle.badge.exclamationmark",
+                systemImage: "qrcode.viewfinder",
                 identifier: "MobileSettingsPushRepairSignIn"
             )
         case .connectMac:
