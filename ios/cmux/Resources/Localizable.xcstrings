@@ -2267,31 +2267,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the Mac, let Fleet control the whole Mac: System Settings → Privacy & Security → System & App Protection Override (macOS 27.3 and later; choose all apps), or Accessibility on earlier macOS."
+            "value": "On the Mac, let Fleet control the whole Mac in System Settings → Privacy & Security: System & App Protection Override with all apps (macOS 27.3 and later), Device Control and Data Access (macOS 27.0–27.2), or Accessibility (earlier). Then quit and reopen Fleet."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac で Fleet に Mac 全体の操作を許可してください：「システム設定」→「プライバシーとセキュリティ」→「システムと App の保護の無効化」（macOS 27.3 以降、すべての App を選択）、それ以前の macOS では「アクセシビリティ」。"
+            "value": "Mac の「システム設定」→「プライバシーとセキュリティ」で Fleet に Mac 全体の操作を許可してください：「システムと App の保護の無効化」ですべての App（macOS 27.3 以降）、「デバイスの制御とデータアクセス」（macOS 27.0〜27.2）、または「アクセシビリティ」（それ以前）。その後 Fleet を終了して再度開いてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac에서 Fleet이 Mac 전체를 제어하도록 허용하세요: 시스템 설정 → 개인정보 보호 및 보안 → 시스템 및 앱 보호 무시(macOS 27.3 이상, 모든 앱 선택), 이전 macOS에서는 손쉬운 사용."
+            "value": "Mac의 시스템 설정 → 개인정보 보호 및 보안에서 Fleet이 Mac 전체를 제어하도록 허용하세요: 시스템 및 앱 보호 무시에서 모든 앱(macOS 27.3 이상), 기기 제어 및 데이터 접근(macOS 27.0–27.2), 또는 손쉬운 사용(이전 버전). 그런 다음 Fleet을 종료하고 다시 여세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在 Mac 上允许 Fleet 控制整台 Mac：“系统设置”→“隐私与安全性”→“系统与 App 保护覆盖”（macOS 27.3 及以后，选择所有 App）；更早的 macOS 是“辅助功能”。"
+            "value": "请在 Mac 的“系统设置”→“隐私与安全性”中允许 Fleet 控制整台 Mac：macOS 27.3 及以后是“系统与 App 保护覆盖”并选择所有 App，macOS 27.0–27.2 是“设备控制与数据访问”，更早的是“辅助功能”。然后退出并重新打开 Fleet。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請在 Mac 上允許 Fleet 控制整台 Mac：「系統設定」→「隱私權與安全性」→「系統與 App 保護覆寫」（macOS 27.3 及以後，選擇所有 App）；更早的 macOS 是「輔助使用」。"
+            "value": "請在 Mac 的「系統設定」→「隱私權與安全性」中允許 Fleet 控制整台 Mac：macOS 27.3 及以後是「系統與 App 保護覆寫」並選擇所有 App，macOS 27.0–27.2 是「裝置控制與資料存取」，更早的是「輔助使用」。然後結束並重新開啟 Fleet。"
           }
         }
       }

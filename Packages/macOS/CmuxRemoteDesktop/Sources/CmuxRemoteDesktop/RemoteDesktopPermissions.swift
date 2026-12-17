@@ -12,7 +12,8 @@ public struct RemoteDesktopPermissions {
 
     /// Control of the whole Mac: required to post mouse and keyboard events.
     ///
-    /// Up to macOS 27.2 this is the Accessibility grant. From macOS 27.3 it is
+    /// Up to macOS 26 this is the Accessibility grant, on macOS 27.0–27.2 Device
+    /// Control and Data Access (both answered by `AXIsProcessTrusted()`). From macOS 27.3 it is
     /// System & App Protection Override, which can be limited to chosen apps;
     /// `AXIsProcessTrusted()` is then true for any partial grant, while the
     /// HID-level events remote desktop posts are dropped unless the grant
