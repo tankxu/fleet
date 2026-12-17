@@ -107,6 +107,23 @@ Tailscale 地址，而 Tailscale App 和它的 VPN 可以一直关着。它在 A
 只有 Fleet 自己的连接经过它，所以开着 VPN 就拒绝运行的 App（很多银行 App）照常能用。Mac 端除了
 Tailscale 本身不需要任何改动。节点密钥只存在 App 里、不进备份，随时可以在 Tailscale 后台删除这个节点。
 
+**远程桌面：在手机上看和操作 Mac。** 打开 **Chief → Remote**（或 Workspaces 页右下角的显示器按钮），
+能看到所有配对过的电脑。已连接的 Mac 有两张卡片：
+
+- **桌面**：Mac 的主屏幕，原样显示。
+- **虚拟桌面**：一块按手机比例创建的独立屏幕，只在你查看时由 Mac 临时加上，退出就移除。它一开始是空的：
+  可以把窗口挪过去，或在上面打开 App（键盘栏里按 ⌘ 空格），完全不影响真实屏幕上的内容。
+
+点卡片进入全屏控制。触控板模式下移动指针（轻点点击、长按拖动）；触摸模式下点哪里就点击哪里。双指滚动，
+双指轻点是右键，捏合缩放手机上的画面。键盘只发送已上屏的文字，所以中文、日文输入法都能用，键盘栏还有
+⌘ ⌥ ⌃ ⇧、Esc、Tab 和方向键。画面用硬件 H.264 编码，经局域网或 Tailscale（包括内置 Tailscale）以加密
+UDP 直接发到手机，密钥通过配对连接下发；UDP 不通时自动改走配对连接，慢一些但能用。有人在看屏幕时，
+Mac 上会显示一条提示栏，带「断开」按钮。
+
+Mac 需要给 Fleet 两项权限，第一次有手机来看时会主动请求：**录屏与系统录音**，以及控制整台 Mac 的权限——
+macOS 27.3 及以后是 **系统与 App 保护覆盖**（选择所有 App），27.0–27.2 是 **设备控制与数据访问**，
+更早的系统是 **辅助功能**。缺哪一项，手机上会直接写明。
+
 配对的设备还能借用 Mac 做本地语音转文字；**View → Devices…** 能让 Xcode 经 Tailscale
 向另一个网络里的已配对 iPhone/iPad 构建和调试（[docs/fleet-devices.md](docs/fleet-devices.md)）。
 
@@ -156,10 +173,10 @@ xattr -dr com.apple.quarantine /Applications/Fleet.app
 也可以在终端里一行装好：
 
 ```bash
-curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.4/Fleet-0.1.4.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
+curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.5/Fleet-0.1.5.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
 ```
 
-Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.4，基于 cmux 0.64.22 构建。
+Fleet 有自己独立于上游的版本号：当前是 Fleet 0.1.5，基于 cmux 0.64.22 构建。
 每个 release 都会写明它所基于的上游版本。
 
 想让 `fleet` 命令进 `PATH`，装好后再链一下：
@@ -194,6 +211,8 @@ app；在别处则指向 Fleet。已有的 `cmux` 命令不会被改动。
   配对不需要账号和服务器：手机的每个请求都用由一次性二维码派生的密钥签名（协议和测试向量见
   [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md)，其他设备也能照此配对）。
   暂时没有推送通知。
+- **远程桌面的虚拟屏幕用的是 macOS 私有 API**（`CGVirtualDisplay`）。如果哪次系统更新把它去掉了，
+  虚拟桌面卡片会消失，主桌面照常可用。
 - **内置 Tailscale 还是实验功能。** 只有 Fleet 自己连 Mac 的连接走它，App 内的浏览器不走。
   下载体积会多大约 8 MB。
 - **内部标识符仍然是 `com.cmuxterm`** —— logger subsystem、dispatch queue label、通知名。

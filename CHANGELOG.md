@@ -2,6 +2,21 @@
 
 All notable changes to cmux are documented here.
 
+## [0.1.5] - 2026-12-18
+
+### Added
+- Remote desktop: view and control your Mac from Fleet for iPhone. Chief → Remote (or the display button at the bottom right of Workspaces) lists your paired computers; the connected Mac shows its Desktop and a Virtual Desktop. Tap a card for full-screen control with trackpad or touch mode, two-finger scroll, pinch to zoom, and a keyboard that handles Chinese and Japanese input plus ⌘⌥⌃⇧, Esc, Tab and arrow keys. Video is hardware H.264 over encrypted UDP on your LAN or Tailscale, falling back to the paired connection when UDP is blocked.
+- The Virtual Desktop is a second screen the Mac adds only while you view it and removes when you leave, so it never disturbs normal use of the Mac. Each card shows the last picture you saw.
+- Built-in Tailscale on iPhone now carries UDP, so remote desktop video works over it too.
+
+### Changed
+- Fleet for iPhone keeps the Mac connection through quick app switches and shows when it is reconnecting; Chief's chat stays on the newest message after a reconnect.
+- Fleet for iPhone no longer shows leftover cmux account sign-in screens.
+
+### Fixed
+- Session restore runs `fleet restore` instead of `cmux restore`.
+- Agent hooks call `fleet` again (they had been running `fleet fleet hooks …` and silently doing nothing); Fleet repairs hooks installed by older builds on first launch.
+
 ## [0.1.4] - 2026-12-12
 
 ### Added

@@ -135,6 +135,33 @@ banking apps) keep working. The Mac side needs nothing new beyond Tailscale
 itself. The node's keys stay in the app and are excluded from backups;
 remove it any time from the Tailscale admin console.
 
+**Remote desktop: your Mac's screen on the phone.** Open **Chief → Remote**
+(or the display button at the bottom right of Workspaces) to see your paired
+computers. The connected Mac offers two cards:
+
+- **Desktop** — the Mac's main screen, as it is.
+- **Virtual Desktop** — a separate screen shaped like the phone, which the Mac
+  adds only while you are viewing it and removes when you leave. It starts
+  empty: move windows onto it, or open apps there (⌘Space from the keyboard
+  bar), without touching what is on your real screen.
+
+Tap a card for full-screen control. Trackpad mode moves a pointer (tap to
+click, long-press to drag); touch mode clicks where you tap. Two fingers
+scroll, two-finger tap right-clicks, pinch zooms the picture on the phone. The
+keyboard sends committed text, so Chinese and Japanese input methods work, and
+its bar adds ⌘ ⌥ ⌃ ⇧, Esc, Tab and the arrow keys. Video is hardware H.264
+sent as encrypted UDP straight to the phone over the LAN or Tailscale
+(including built-in Tailscale), with keys handed out over the pairing
+connection; when UDP cannot get through it falls back to the paired connection,
+slower but working. A bar on the Mac shows while the screen is being viewed,
+with a Disconnect button.
+
+The Mac needs two permissions for Fleet, which it asks for the first time a
+phone looks: **Screen & System Audio Recording**, and control of the Mac —
+**System & App Protection Override** with all apps on macOS 27.3 and later,
+**Device Control and Data Access** on 27.0–27.2, **Accessibility** before
+that. The phone says which one is missing.
+
 Paired devices can also use the Mac for on-device speech-to-text, and
 **View → Devices…** lets Xcode build to a paired iPhone or iPad on another
 network over Tailscale ([docs/fleet-devices.md](docs/fleet-devices.md)).
@@ -194,11 +221,11 @@ Then open it normally. Apple silicon (arm64) only.
 Or all of that in one line from Terminal:
 
 ```bash
-curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.4/Fleet-0.1.4.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
+curl -fL -o /tmp/Fleet.zip https://github.com/tankxu/fleet/releases/download/v0.1.5/Fleet-0.1.5.zip && ditto -x -k /tmp/Fleet.zip /Applications && xattr -dr com.apple.quarantine /Applications/Fleet.app && open /Applications/Fleet.app
 ```
 
 Fleet carries its own version line, independent of upstream: this is Fleet
-0.1.4, built from cmux 0.64.22. Each release states the upstream version it was
+0.1.5, built from cmux 0.64.22. Each release states the upstream version it was
 built from.
 
 To get the `fleet` command in your `PATH` as well, link it after installing:
@@ -238,6 +265,9 @@ be aware that path registers `com.tankxu.fleet` as an App ID in that team.
   with a key derived from the one-time QR (protocol and test vectors in
   [docs/fleet-device-pairing.md](docs/fleet-device-pairing.md), so other devices
   can pair too). There are no push notifications yet.
+- **Remote desktop's virtual screen uses a private macOS API**
+  (`CGVirtualDisplay`). If a macOS update removes it, the Virtual Desktop card
+  disappears and the main Desktop keeps working.
 - **Built-in Tailscale is experimental.** Only Fleet's own connections to the
   Mac use it; the in-app browser does not. It adds about 8 MB to the download.
 - **Internal identifiers still say `com.cmuxterm`** in logger subsystems,
