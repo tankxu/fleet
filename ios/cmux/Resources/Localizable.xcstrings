@@ -2261,6 +2261,76 @@
         }
       }
     },
+    "mobile.remoteDesktop.list.needsAccessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Mac, allow Fleet in System Settings → Privacy & Security → Accessibility to control it from here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから操作するには、Mac の「システム設定」→「プライバシーとセキュリティ」→「アクセシビリティ」で Fleet を許可してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에서 제어하려면 Mac의 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 Fleet을 허용하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在这里控制 Mac，请在 Mac 的“系统设置”→“隐私与安全性”→“辅助功能”中允许 Fleet。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在這裡控制 Mac，請在 Mac 的「系統設定」→「隱私權與安全性」→「輔助使用」中允許 Fleet。"
+          }
+        }
+      }
+    },
+    "mobile.remoteDesktop.list.needsScreenRecording": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Mac, allow Fleet in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen Fleet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac の「システム設定」→「プライバシーとセキュリティ」→「画面とシステムオーディオの録音」で Fleet を許可し、Fleet を終了して再度開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac의 시스템 설정 → 개인정보 보호 및 보안 → 화면 및 시스템 오디오 녹음에서 Fleet을 허용한 다음 Fleet을 종료하고 다시 여세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Mac 的“系统设置”→“隐私与安全性”→“录屏与系统录音”中允许 Fleet，然后退出并重新打开 Fleet。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在 Mac 的「系統設定」→「隱私權與安全性」→「螢幕與系統錄音」中允許 Fleet，然後結束並重新開啟 Fleet。"
+          }
+        }
+      }
+    },
     "mobile.remoteDesktop.list.noComputers": {
       "extractionState": "manual",
       "localizations": {
@@ -2327,41 +2397,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有電腦"
-          }
-        }
-      }
-    },
-    "mobile.remoteDesktop.list.permissions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On the Mac, allow Fleet in System Settings → Privacy & Security → Screen Recording and Accessibility."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac の「システム設定」→「プライバシーとセキュリティ」→「画面収録」と「アクセシビリティ」で Fleet を許可してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac의 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록 및 손쉬운 사용에서 Fleet을 허용하세요."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在 Mac 的“系统设置”→“隐私与安全性”→“录屏与系统录音”和“辅助功能”中允许 Fleet。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請在 Mac 的「系統設定」→「隱私權與安全性」→「螢幕錄製」與「輔助使用」中允許 Fleet。"
           }
         }
       }

@@ -154,13 +154,22 @@ private struct RemoteDesktopComputerSection: View {
                 systemImage: "arrow.down.circle"
             )
         } else if let list = snapshot.list {
-            if !list.canCaptureScreen || !list.canControl {
+            if !list.canCaptureScreen {
                 note(
                     L10n.string(
-                        "mobile.remoteDesktop.list.permissions",
-                        defaultValue: "On the Mac, allow Fleet in System Settings → Privacy & Security → Screen Recording and Accessibility."
+                        "mobile.remoteDesktop.list.needsScreenRecording",
+                        defaultValue: "On the Mac, allow Fleet in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen Fleet."
                     ),
-                    systemImage: "lock.shield"
+                    systemImage: "rectangle.dashed.badge.record"
+                )
+            }
+            if !list.canControl {
+                note(
+                    L10n.string(
+                        "mobile.remoteDesktop.list.needsAccessibility",
+                        defaultValue: "On the Mac, allow Fleet in System Settings → Privacy & Security → Accessibility to control it from here."
+                    ),
+                    systemImage: "hand.tap"
                 )
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {

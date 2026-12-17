@@ -60,10 +60,16 @@ public final class RemoteDesktopHost {
                 isStreaming: streamingIDs.contains(Self.virtualDesktopID)
             ))
         }
+        let canCapture = permissions.canCaptureScreen
+        let canControl = permissions.canControl
+        // A phone looking at the list is the moment to ask: the prompts add
+        // Fleet (with its current signature) to the System Settings lists.
+        if !canCapture { permissions.requestScreenCapture() }
+        if !canControl { permissions.requestControl() }
         return RemoteDesktopMobileList(
             desktops: desktops,
-            canCaptureScreen: permissions.canCaptureScreen,
-            canControl: permissions.canControl,
+            canCaptureScreen: canCapture,
+            canControl: canControl,
             supportsVirtualDesktop: RemoteDesktopVirtualDisplay.isSupported
         )
     }
