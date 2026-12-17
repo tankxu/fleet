@@ -167,7 +167,7 @@ private struct RemoteDesktopComputerSection: View {
                 note(
                     L10n.string(
                         "mobile.remoteDesktop.list.needsAccessibility",
-                        defaultValue: "On the Mac, allow Fleet in System Settings → Privacy & Security → Accessibility to control it from here."
+                        defaultValue: "On the Mac, let Fleet control the whole Mac: System Settings → Privacy & Security → System & App Protection Override (macOS 27.3 and later; choose all apps), or Accessibility on earlier macOS."
                     ),
                     systemImage: "hand.tap"
                 )

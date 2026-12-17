@@ -2267,31 +2267,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the Mac, allow Fleet in System Settings → Privacy & Security → Accessibility to control it from here."
+            "value": "On the Mac, let Fleet control the whole Mac: System Settings → Privacy & Security → System & App Protection Override (macOS 27.3 and later; choose all apps), or Accessibility on earlier macOS."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ここから操作するには、Mac の「システム設定」→「プライバシーとセキュリティ」→「アクセシビリティ」で Fleet を許可してください。"
+            "value": "Mac で Fleet に Mac 全体の操作を許可してください：「システム設定」→「プライバシーとセキュリティ」→「システムと App の保護の無効化」（macOS 27.3 以降、すべての App を選択）、それ以前の macOS では「アクセシビリティ」。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "여기에서 제어하려면 Mac의 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 Fleet을 허용하세요."
+            "value": "Mac에서 Fleet이 Mac 전체를 제어하도록 허용하세요: 시스템 설정 → 개인정보 보호 및 보안 → 시스템 및 앱 보호 무시(macOS 27.3 이상, 모든 앱 선택), 이전 macOS에서는 손쉬운 사용."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要在这里控制 Mac，请在 Mac 的“系统设置”→“隐私与安全性”→“辅助功能”中允许 Fleet。"
+            "value": "请在 Mac 上允许 Fleet 控制整台 Mac：“系统设置”→“隐私与安全性”→“系统与 App 保护覆盖”（macOS 27.3 及以后，选择所有 App）；更早的 macOS 是“辅助功能”。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要在這裡控制 Mac，請在 Mac 的「系統設定」→「隱私權與安全性」→「輔助使用」中允許 Fleet。"
+            "value": "請在 Mac 上允許 Fleet 控制整台 Mac：「系統設定」→「隱私權與安全性」→「系統與 App 保護覆寫」（macOS 27.3 及以後，選擇所有 App）；更早的 macOS 是「輔助使用」。"
           }
         }
       }

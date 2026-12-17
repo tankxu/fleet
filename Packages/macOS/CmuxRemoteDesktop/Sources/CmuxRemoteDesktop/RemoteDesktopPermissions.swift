@@ -1,5 +1,6 @@
 import ApplicationServices
 import CoreGraphics
+import Darwin
 import Foundation
 
 /// The two macOS permissions remote desktop needs.
@@ -9,8 +10,28 @@ public struct RemoteDesktopPermissions {
     /// Screen Recording: required to capture a display.
     public var canCaptureScreen: Bool { CGPreflightScreenCaptureAccess() }
 
-    /// Accessibility: required to post mouse and keyboard events.
-    public var canControl: Bool { AXIsProcessTrusted() }
+    /// Control of the whole Mac: required to post mouse and keyboard events.
+    ///
+    /// Up to macOS 27.2 this is the Accessibility grant. From macOS 27.3 it is
+    /// System & App Protection Override, which can be limited to chosen apps;
+    /// `AXIsProcessTrusted()` is then true for any partial grant, while the
+    /// HID-level events remote desktop posts are dropped unless the grant
+    /// covers all apps. So where the system knows the all-apps target, ask
+    /// for that one.
+    public var canControl: Bool {
+        guard let option = Self.axConstant("kAXTrustedCheckOptionTargetBundleIdentifier"),
+              let allApps = Self.axConstant("kAXTrustedCheckTargetAllApplications") else {
+            return AXIsProcessTrusted()
+        }
+        return AXIsProcessTrustedWithOptions([option: allApps] as CFDictionary)
+    }
+
+    /// A CFString constant that only newer macOS versions export (read at run
+    /// time so the app still links and runs on older systems).
+    private static func axConstant(_ name: String) -> CFString? {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil } // RTLD_DEFAULT
+        return symbol.assumingMemoryBound(to: CFString?.self).pointee
+    }
 
     /// Shows the system prompt for Screen Recording (once per app; later calls are no-ops).
     public func requestScreenCapture() {
