@@ -166,6 +166,7 @@ struct WorkspaceShellView: View {
     var showSettings: () -> Void = {}
     var showComputers: () -> Void = {}
     var taskComposerPresentation = MobileChildSheetPresentation()
+    @State private var showsRemoteDesktop = false
     let compactNavigationPolicy = WorkspaceShellCompactNavigationPolicy()
     @Environment(MobileDisplaySettings.self) private var displaySettings
     @State var compactNavigationPath: [MobileWorkspacePreview.ID] = []
@@ -257,6 +258,9 @@ struct WorkspaceShellView: View {
                 taskComposerAction: usesCompactStack && !compactNavigationPath.isEmpty
                     ? nil
                     : taskComposerAction,
+                remoteDesktopAction: usesCompactStack && !compactNavigationPath.isEmpty
+                    ? nil
+                    : { showsRemoteDesktop = true },
                 chief: AnyView(ChiefChatView(store: store))
             ) {
                 workspaceTabContent(
@@ -479,6 +483,9 @@ struct WorkspaceShellView: View {
             compactNavigationPath = [selectedWorkspaceID]
         }
         #if os(iOS)
+        .sheet(isPresented: $showsRemoteDesktop) {
+            RemoteDesktopSheet(store: store)
+        }
         .taskComposerPresentation(
             isPresented: taskComposerPresentation.isPresented,
             onDismiss: taskComposerPresentation.didDismiss
