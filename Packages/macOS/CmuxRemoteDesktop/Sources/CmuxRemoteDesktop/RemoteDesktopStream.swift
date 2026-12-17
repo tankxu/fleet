@@ -1,7 +1,9 @@
 import CMUXMobileCore
+import CoreImage
 import CoreMedia
 import CoreVideo
 import Foundation
+import ImageIO
 import Network
 
 /// One phone viewing one display: capture → encode → send, plus the phone's
@@ -99,6 +101,27 @@ final class RemoteDesktopStream {
         }
         try await capturer.start(displayID: displayID, width: width, height: height, framesPerSecond: framesPerSecond)
         queue.async { self.startTimer() }
+    }
+
+    /// The last captured picture as a small JPEG, for the phone's desktop card.
+    /// Calls `completion` on the stream's queue (`nil` when nothing was captured).
+    func thumbnail(maxWidth: CGFloat = 640, completion: @escaping (Data?) -> Void) {
+        queue.async {
+            guard let buffer = self.lastPicture?.buffer else {
+                completion(nil)
+                return
+            }
+            var image = CIImage(cvPixelBuffer: buffer)
+            let scale = min(1, maxWidth / max(image.extent.width, 1))
+            image = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            let context = CIContext(options: [.useSoftwareRenderer: false])
+            let data = context.jpegRepresentation(
+                of: image,
+                colorSpace: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.6]
+            )
+            completion(data)
+        }
     }
 
     /// Stops everything; safe to call more than once.

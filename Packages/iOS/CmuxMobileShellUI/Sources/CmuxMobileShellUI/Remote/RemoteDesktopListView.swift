@@ -5,6 +5,7 @@ import CmuxMobileShell
 import CmuxMobileShellModel
 import CmuxMobileSupport
 import SwiftUI
+import UIKit
 
 /// The Remote tab of Chief: every paired computer, and for the connected one
 /// its desktops as cards. A card opens the full-screen viewer with control.
@@ -46,6 +47,7 @@ struct RemoteDesktopListView: View {
                             isSwitching: switchingMacID == computer.id,
                             supportsRemoteDesktop: isConnected && store.supportsRemoteDesktop,
                             list: isConnected ? model.list : nil,
+                            thumbnails: isConnected ? model.thumbnails : [:],
                             isLoading: isConnected && model.isLoading,
                             errorMessage: isConnected ? model.errorMessage : nil
                         ),
@@ -63,7 +65,13 @@ struct RemoteDesktopListView: View {
             await model.bind(store.makeRemoteDesktopSource())
         }
         .fullScreenCover(item: $presented, onDismiss: {
-            Task { await model.refresh() }
+            Task {
+                await model.refresh()
+                // The Mac keeps the last picture once the stream has stopped,
+                // which can land just after the first refresh.
+                try? await Task.sleep(for: .milliseconds(800))
+                await model.refresh()
+            }
         }) { presentation in
             RemoteDesktopViewer(session: presentation.session) {
                 presented = nil
@@ -107,6 +115,7 @@ private struct RemoteDesktopComputerSection: View {
         var isSwitching: Bool
         var supportsRemoteDesktop: Bool
         var list: RemoteDesktopMobileList?
+        var thumbnails: [String: UIImage]
         var isLoading: Bool
         var errorMessage: String?
     }
@@ -172,9 +181,13 @@ private struct RemoteDesktopComputerSection: View {
                     systemImage: "hand.tap"
                 )
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)],
+                alignment: .leading,
+                spacing: 12
+            ) {
                 ForEach(list.desktops) { desktop in
-                    RemoteDesktopCard(desktop: desktop) { open(desktop) }
+                    RemoteDesktopCard(desktop: desktop, thumbnail: snapshot.thumbnails[desktop.id]) { open(desktop) }
                 }
             }
         } else if let errorMessage = snapshot.errorMessage {
@@ -198,35 +211,28 @@ private struct RemoteDesktopComputerSection: View {
 /// A desktop card: a screen-shaped tile with the desktop's name and state.
 private struct RemoteDesktopCard: View {
     let desktop: RemoteDesktopMobileDesktop
+    let thumbnail: UIImage?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(LinearGradient(
-                            colors: desktop.kind == .virtual
-                                ? [Color.indigo.opacity(0.75), Color.purple.opacity(0.55)]
-                                : [Color.blue.opacity(0.75), Color.teal.opacity(0.55)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                    Image(systemName: desktop.kind == .virtual ? "rectangle.on.rectangle" : "display")
-                        .font(.system(size: 28, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.9))
-                    if desktop.isStreaming {
-                        Text(L10n.string("mobile.remoteDesktop.card.live", defaultValue: "Live"))
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(.red, in: Capsule())
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                            .padding(6)
+                tile
+                    .aspectRatio(16 / 10, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    // The badge sits on top without changing the tile's size, so
+                    // cards in a row stay the same height and top-aligned.
+                    .overlay(alignment: .topTrailing) {
+                        if desktop.isStreaming {
+                            Text(L10n.string("mobile.remoteDesktop.card.live", defaultValue: "Live"))
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.red, in: Capsule())
+                                .foregroundStyle(.white)
+                                .padding(6)
+                        }
                     }
-                }
-                .aspectRatio(16 / 10, contentMode: .fit)
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -241,6 +247,30 @@ private struct RemoteDesktopCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("RemoteDesktopCard-\(desktop.id)")
+    }
+
+    /// The last picture of the desktop when the Mac kept one, otherwise a placeholder.
+    @ViewBuilder private var tile: some View {
+        if let thumbnail {
+            Color.black.overlay {
+                Image(uiImage: thumbnail)
+                    .resizable()
+                    .scaledToFit()
+            }
+        } else {
+            ZStack {
+                LinearGradient(
+                    colors: desktop.kind == .virtual
+                        ? [Color.indigo.opacity(0.75), Color.purple.opacity(0.55)]
+                        : [Color.blue.opacity(0.75), Color.teal.opacity(0.55)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                Image(systemName: desktop.kind == .virtual ? "rectangle.on.rectangle" : "display")
+                    .font(.system(size: 28, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+        }
     }
 
     private var title: String {

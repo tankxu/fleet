@@ -22,14 +22,18 @@ public struct RemoteDesktopMobileDesktop: Codable, Sendable, Equatable, Identifi
     public var pixelHeight: Int
     /// Whether some phone is streaming it now.
     public var isStreaming: Bool
+    /// The last picture a phone saw of it, a small JPEG (base64), for the card.
+    public var thumbnailBase64: String?
 
-    public init(id: String, kind: RemoteDesktopKind, name: String, pixelWidth: Int, pixelHeight: Int, isStreaming: Bool) {
+    public init(id: String, kind: RemoteDesktopKind, name: String, pixelWidth: Int, pixelHeight: Int, isStreaming: Bool,
+                thumbnailBase64: String? = nil) {
         self.id = id
         self.kind = kind
         self.name = name
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.isStreaming = isStreaming
+        self.thumbnailBase64 = thumbnailBase64
     }
 
     enum CodingKeys: String, CodingKey {
@@ -39,6 +43,7 @@ public struct RemoteDesktopMobileDesktop: Codable, Sendable, Equatable, Identifi
         case pixelWidth = "pixel_width"
         case pixelHeight = "pixel_height"
         case isStreaming = "is_streaming"
+        case thumbnailBase64 = "thumbnail_b64"
     }
 }
 

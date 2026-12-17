@@ -33,6 +33,8 @@ public final class RemoteDesktopHost {
     private let endpoint = RemoteDesktopUDPEndpoint()
     private var streams: [String: RemoteDesktopStream] = [:]
     private var virtualDisplay: RemoteDesktopVirtualDisplay?
+    /// Each desktop's last picture from its latest stream (JPEG), for the phone's cards.
+    private var thumbnails: [String: Data] = [:]
     private let indicator = RemoteDesktopIndicator()
 
     private init() {
@@ -49,7 +51,8 @@ public final class RemoteDesktopHost {
             RemoteDesktopMobileDesktop(
                 id: Self.mainDesktopID, kind: .main, name: Self.displayName(main),
                 pixelWidth: mainSize.width, pixelHeight: mainSize.height,
-                isStreaming: streamingIDs.contains(Self.mainDesktopID)
+                isStreaming: streamingIDs.contains(Self.mainDesktopID),
+                thumbnailBase64: thumbnails[Self.mainDesktopID]?.base64EncodedString()
             ),
         ]
         if RemoteDesktopVirtualDisplay.isSupported {
@@ -57,7 +60,8 @@ public final class RemoteDesktopHost {
             desktops.append(RemoteDesktopMobileDesktop(
                 id: Self.virtualDesktopID, kind: .virtual, name: RemoteDesktopText.virtualDisplayName,
                 pixelWidth: size.0, pixelHeight: size.1,
-                isStreaming: streamingIDs.contains(Self.virtualDesktopID)
+                isStreaming: streamingIDs.contains(Self.virtualDesktopID),
+                thumbnailBase64: thumbnails[Self.virtualDesktopID]?.base64EncodedString()
             ))
         }
         let canCapture = permissions.canCaptureScreen
@@ -218,6 +222,12 @@ public final class RemoteDesktopHost {
 
     private func endStream(_ sessionID: String, reason: String, notify: Bool) {
         guard let stream = streams.removeValue(forKey: sessionID) else { return }
+        // Keep its last picture for the phone's card (taken before the capture stops).
+        let desktopID = stream.desktopID
+        stream.thumbnail { [weak self] data in
+            guard let data else { return }
+            Task { @MainActor in self?.thumbnails[desktopID] = data }
+        }
         stream.stop()
         endpoint.unregister(tag: stream.sessionTag)
         if notify, let sendEvent = stream.sendEvent {
