@@ -540,7 +540,7 @@ async function warn(
 }
 
 function cmuxExecutable(): string {
-  return process.env.CMUX_PI_CMUX_BIN || "cmux";
+  return process.env.CMUX_PI_CMUX_BIN || process.env.CMUX_BUNDLED_CLI_PATH || "fleet";
 }
 
 interface PiFeedCommand {
