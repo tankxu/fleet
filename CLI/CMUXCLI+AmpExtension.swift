@@ -463,7 +463,7 @@ export default function (amp: PluginAPI) {
 }
 """#
 
-    private func ampExtensionURL(for def: AgentHookDef) -> URL {
+    func ampExtensionURL(for def: AgentHookDef) -> URL {
         URL(fileURLWithPath: def.resolvedConfigDir(), isDirectory: true)
             .appendingPathComponent("plugins", isDirectory: true)
             .appendingPathComponent(Self.ampExtensionFilename, isDirectory: false)

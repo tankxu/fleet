@@ -1418,6 +1418,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // closedPanelHistoryEntry.
         if !isRunningUnderXCTest {
             SharedLiveAgentIndex.shared.scheduleRefreshIfStale()
+            AgentHookAutoMigration.runIfNeeded(
+                socketPath: TerminalController.shared.activeSocketPath(
+                    preferredPath: SocketControlSettings.socketPath()
+                )
+            )
         }
 
         claimAuthCallbackURLSchemes()
