@@ -20,6 +20,8 @@ struct RemoteDesktopListView: View {
     @State private var model = RemoteDesktopListModel()
     @State private var presented: RemoteDesktopPresentation?
     @State private var switchingMacID: String?
+    /// True until this screen's own read of the paired list finishes.
+    @State private var isLoadingComputers = true
     @Environment(\.remoteDesktopNetwork) private var network
 
     var body: some View {
@@ -28,15 +30,18 @@ struct RemoteDesktopListView: View {
         let reconnectingID = reconnectingMacID
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                if computers.isEmpty, store.pairedMacLoadState == .notLoaded {
-                    // The paired list loads on first use; until it has, an empty
-                    // list does not mean nothing is paired.
+                if computers.isEmpty, showsLoadingInsteadOfEmpty {
+                    // An empty list means nothing is paired only once this
+                    // screen has read the paired list and no Mac is connected
+                    // or being connected; until then say what is happening.
                     VStack(spacing: 10) {
                         ProgressView()
-                        Text(L10n.string(
-                            "mobile.remoteDesktop.list.loadingComputers",
-                            defaultValue: "Loading your computers…"
-                        ))
+                        Text(isConnectionInFlight
+                            ? L10n.string("mobile.remoteDesktop.list.connecting", defaultValue: "Connecting…")
+                            : L10n.string(
+                                "mobile.remoteDesktop.list.loadingComputers",
+                                defaultValue: "Loading your computers…"
+                            ))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     }
@@ -82,12 +87,12 @@ struct RemoteDesktopListView: View {
             await store.loadPairedMacs()
             await model.refresh()
         }
-        .task {
-            // Other screens load the paired list lazily; opening Remote first
-            // must not show "No Computers" while it has not loaded yet.
-            if store.pairedMacLoadState != .loaded {
-                await store.loadPairedMacs()
-            }
+        .task(id: store.connectedMacDeviceID ?? "") {
+            // Re-read the paired list on every open and whenever the connected
+            // Mac changes: the shared list can be stale or not yet loaded (it
+            // used to need a pull to refresh before any computer showed).
+            await store.loadPairedMacs()
+            isLoadingComputers = false
         }
         .task(id: connectionKey) {
             await model.bind(store.makeRemoteDesktopSource())
@@ -110,6 +115,25 @@ struct RemoteDesktopListView: View {
 
     private var connectionKey: String {
         "\(store.agentChatEventSourceIdentity)|\(store.supportsRemoteDesktop)|\(store.connectionState == .connected)"
+    }
+
+    /// Whether a connection to a Mac is being set up right now.
+    private var isConnectionInFlight: Bool {
+        store.connectionState != .connected
+            && (store.isRecoveringConnection
+                || store.isReconnectingStoredMac
+                || store.macConnectionStatus == .reconnecting
+                || !store.didFinishStoredMacReconnectAttempt)
+    }
+
+    /// An empty computer list is not "No Computers" while it is still loading,
+    /// while a Mac is connected (the list just has not caught up), or while a
+    /// connection is being set up.
+    private var showsLoadingInsteadOfEmpty: Bool {
+        isLoadingComputers
+            || store.pairedMacLoadState == .notLoaded
+            || store.connectedMacDeviceID != nil
+            || isConnectionInFlight
     }
 
     /// The Mac the phone is reconnecting to right now (e.g. after coming back
