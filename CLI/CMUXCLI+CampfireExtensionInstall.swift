@@ -20,7 +20,7 @@ extension CMUXCLI {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private func campfireExtensionURL() -> URL {
+    func campfireExtensionURL() -> URL {
         return Self.resolvedCampfireAgentDirectory()
             .appendingPathComponent("extensions", isDirectory: true)
             .appendingPathComponent(Self.campfireExtensionFilename, isDirectory: false)

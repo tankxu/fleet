@@ -6375,7 +6375,7 @@ struct CMUXCLI {
             return true
         }
         switch first {
-        case "help", "--help", "-h", "setup", "install", "uninstall":
+        case "help", "--help", "-h", "setup", "install", "uninstall", "migrate":
             return true
         case "feed", "claude":
             return hookInvocationHasNoSocketTarget(commandArgs: commandArgs, environment: environment)
@@ -29638,7 +29638,7 @@ function sendHook(subcommand, ctx, event, extra = {}) {
   };
   const context = extra.context || contextForSession(sessionId);
   if (context) payload.context = context;
-  const cmux = process.env.CMUX_OPENCODE_CMUX_BIN || "cmux";
+  const cmux = process.env.CMUX_OPENCODE_CMUX_BIN || process.env.CMUX_BUNDLED_CLI_PATH || "fleet";
   try {
     spawnSync(cmux, ["hooks", "opencode", subcommand], {
       input: JSON.stringify(payload),
@@ -36301,6 +36301,13 @@ export default CMUXSessionRestore;
             )
             return true
 
+        case "migrate":
+            // Hidden: run by the app after an update so users never have to
+            // re-run `fleet hooks setup` by hand. Only rewrites hooks Fleet (or
+            // cmux) already installed; never installs hooks for a new agent.
+            runHooksMigrate()
+            return true
+
         default:
             guard let def = Self.agentDef(named: first) else {
                 if first == "feed" || first == "claude" {
@@ -36337,6 +36344,65 @@ export default CMUXSessionRestore;
                 return false
             }
         }
+    }
+
+    /// Rewrites agent hooks written by older generators: upstream `cmux hooks ...`
+    /// entries, the `command -v cmux` PATH fallback, the broken
+    /// `"$cmux_cli" fleet hooks ...` form, and extensions defaulting to `cmux`.
+    /// Agents with no Fleet-owned hooks are left untouched.
+    private func runHooksMigrate() {
+        let jsonInstallerAgents: Set<String> = [
+            "opencode", "pi", "omp", "campfire", "amp", "rovodev", "hermes-agent",
+        ]
+        for def in Self.agentDefs {
+            switch def.name {
+            case "pi":
+                refreshManagedPiExtensionIfNeeded(def)
+            case "amp":
+                if Self.managedHookFileNeedsMigration(at: ampExtensionURL(for: def)) {
+                    try? installAmpExtensionHooks(def)
+                }
+            case "omp":
+                if Self.managedHookFileNeedsMigration(at: ompExtensionURL()) {
+                    try? installOmpExtensionHooks(def)
+                }
+            case "campfire":
+                if Self.managedHookFileNeedsMigration(at: campfireExtensionURL()) {
+                    try? installCampfireExtensionHooks(def)
+                }
+            case "opencode":
+                if Self.managedHookFileNeedsMigration(at: openCodeSessionPluginURL(for: def)) {
+                    try? installOpenCodePluginHooks(def)
+                }
+            default:
+                let configURL = URL(fileURLWithPath: def.resolvedConfigDir(), isDirectory: true)
+                    .appendingPathComponent(def.configFile, isDirectory: false)
+                guard Self.managedHookFileNeedsMigration(at: configURL) else { continue }
+                var isPlainJSONFormat = !jsonInstallerAgents.contains(def.name)
+                if case .antigravityJSON = def.format { isPlainJSONFormat = false }
+                if case .tomlArrayTable = def.format { isPlainJSONFormat = false }
+                if isPlainJSONFormat {
+                    // Reinstalls only when the file already holds an owned entry.
+                    try? installAgentHooks(def, automaticReconciliation: true)
+                } else {
+                    try? installHooksForAgent(def, arguments: [])
+                }
+            }
+        }
+    }
+
+    /// Whether a hook config or managed extension still carries a pre-rename
+    /// signature. Over-matching only costs an idempotent reinstall.
+    static func managedHookFileNeedsMigration(at url: URL) -> Bool {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return false }
+        return hookConfigTextNeedsMigration(text)
+    }
+
+    static func hookConfigTextNeedsMigration(_ text: String) -> Bool {
+        text.contains("command -v cmux")
+            || text.contains("cmux hooks ")
+            || text.contains("fleet hooks ")
+            || text.contains("|| \"cmux\"")
     }
 
     private static func hooksCommandNeedsCmuxTarget(_ commandArgs: [String]) -> Bool {

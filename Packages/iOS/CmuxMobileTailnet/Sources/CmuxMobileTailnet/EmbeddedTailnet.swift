@@ -17,7 +17,7 @@ private let tailnetLog = Logger(subsystem: "dev.cmux.mobile", category: "embedde
 /// Tailscale addresses through it while it runs (``transport(host:port:)``).
 @MainActor
 @Observable
-public final class EmbeddedTailnet: CmxTailnetDialing {
+public final class EmbeddedTailnet: CmxTailnetDialing, CmxTailnetDatagramDialing {
     public enum Phase: Equatable, Sendable {
         case off
         case starting
@@ -139,6 +139,19 @@ public final class EmbeddedTailnet: CmxTailnetDialing {
         } catch {
             tailnetLog.error("embedded tailnet dial \(address, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             await MainActor.run { self.lastDial = "\(address) · \(String(describing: error))" }
+            return nil
+        }
+    }
+
+    // MARK: CmxTailnetDatagramDialing
+
+    public nonisolated func datagramSocket(host: String, port: Int) async -> Int32? {
+        guard let node = live.withLock({ $0 }) else { return nil }
+        let address = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]:\(port)" : "\(host):\(port)"
+        do {
+            return try await Task.detached { try node.dialUDP(address) }.value
+        } catch {
+            tailnetLog.error("embedded tailnet UDP dial \(address, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             return nil
         }
     }

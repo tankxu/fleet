@@ -40,6 +40,8 @@ struct CMUXMobileRootView: View {
     @Bindable private var onboardingStore: MobileOnboardingStore
     @State private var isAwaitingOnboardingReconnectStart = false
     @State private var onboardingMacDiscoveryKeepAlive = OnboardingMacDiscoveryKeepAlive()
+    /// Keeps the Mac connection open through a quick app switch.
+    @State private var backgroundConnectionGrace = MobileBackgroundConnectionGrace()
     /// The shared iOS modal slot for root sheets and shell-owned child sheets.
     @State private var rootPresentation: MobileRootPresentationState
     #endif
@@ -321,12 +323,18 @@ struct CMUXMobileRootView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
+                #if os(iOS)
+                backgroundConnectionGrace.end()
+                #endif
                 store.resumeForegroundRefresh()
                 // The user may have toggled Tailscale while we were backgrounded.
                 tailscaleStatusMonitor?.refresh()
                 // Auth resume belongs to the process-owned Iroh composition,
                 // which distinguishes real background returns from system UI.
             case .background:
+                #if os(iOS)
+                backgroundConnectionGrace.begin()
+                #endif
                 store.suspendForegroundRefresh()
             case .inactive:
                 // Control Center, system prompts, and foreground handoffs can

@@ -3,6 +3,7 @@ import CmuxAuthRuntime
 import CmuxGit
 import CmuxIrohTransport
 import CmuxMobileTransport
+import CmuxRemoteDesktop
 import CmuxSettings
 import CmuxTerminalCore
 import CryptoKit
@@ -1392,6 +1393,7 @@ final class MobileHostService {
             onClose: { id in
                 await MobileHostService.shared.mobileBrowserStreamCoordinator.connectionClosed(id)
                 await MobileHostService.shared.mobileSimulatorStreamCoordinator.connectionClosed(id)
+                await RemoteDesktopHost.shared.connectionClosed(id)
                 MobileHostConnectionRegistry.shared.remove(id: id)
                 await MobileHostService.shared.removeConnection(id: id)
             },

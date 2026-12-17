@@ -72,6 +72,9 @@
          location = "group:CmuxMobilePairedMac">
       </FileRef>
       <FileRef
+         location = "group:CmuxMobileRemoteDesktop">
+      </FileRef>
+      <FileRef
          location = "group:CmuxMobileRPC">
       </FileRef>
       <FileRef
@@ -170,6 +173,9 @@
       </FileRef>
       <FileRef
          location = "group:CmuxRemoteDaemon">
+      </FileRef>
+      <FileRef
+         location = "group:CmuxRemoteDesktop">
       </FileRef>
       <FileRef
          location = "group:CmuxRemoteSession">

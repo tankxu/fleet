@@ -723,7 +723,7 @@ struct TaskComposerDirectoryPickerView: View {
         case .authorizationRequired:
             L10n.string(
                 "mobile.taskComposer.directoryPicker.failure.authorization",
-                defaultValue: "Sign in again on this device and Mac, then retry."
+                defaultValue: "Pair this iPhone with the Mac again, then retry."
             )
         case .rejected, .cancelled:
             L10n.string(
@@ -779,7 +779,7 @@ struct TaskComposerDirectoryPickerView: View {
         case .authorizationRequired:
             L10n.string(
                 "mobile.taskComposer.directoryPicker.failure.authorization",
-                defaultValue: "Sign in again on this device and Mac, then retry."
+                defaultValue: "Pair this iPhone with the Mac again, then retry."
             )
         case .unsupported:
             L10n.string(

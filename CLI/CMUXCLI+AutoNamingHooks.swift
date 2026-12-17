@@ -128,7 +128,7 @@ extension CMUXCLI {
                FileManager.default.isExecutableFile(atPath: bundled) {
                 return bundled
             }
-            return "cmux"
+            return CMUXCLI.hookCLIExecutableName
         }()
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")

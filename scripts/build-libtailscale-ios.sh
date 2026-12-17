@@ -21,7 +21,14 @@ CACHE="${FLEET_LIBTAILSCALE_CACHE:-$HOME/Library/Caches/fleet-libtailscale}"
 SOURCE="$CACHE/libtailscale-$LIBTAILSCALE_COMMIT"
 BUILD="$CACHE/build-$LIBTAILSCALE_COMMIT"
 
-if [[ -d "$OUTPUT" && "${1:-}" != "--force" ]]; then
+# Fleet's patch: UDP connections cross into Swift as SOCK_DGRAM socket pairs,
+# so each datagram stays whole (remote desktop video). A build stamped with an
+# older patch is rebuilt.
+PATCH="$ROOT/scripts/libtailscale-udp-dgram.patch"
+STAMP_FILE="$(dirname "$OUTPUT")/.TailscaleC.fleet-build"
+STAMP="$LIBTAILSCALE_COMMIT+$(shasum -a 256 "$PATCH" | cut -c1-16)"
+
+if [[ -d "$OUTPUT" && "${1:-}" != "--force" && "$(cat "$STAMP_FILE" 2>/dev/null)" == "$STAMP" ]]; then
   echo "TailscaleC.xcframework already built ($OUTPUT); pass --force to rebuild"
   exit 0
 fi
@@ -39,7 +46,9 @@ if [[ ! -d "$SOURCE/.git" ]]; then
   mkdir -p "$CACHE"
   git clone --quiet "$LIBTAILSCALE_REPO" "$SOURCE"
 fi
-git -C "$SOURCE" checkout --quiet "$LIBTAILSCALE_COMMIT"
+git -C "$SOURCE" checkout --quiet --force "$LIBTAILSCALE_COMMIT"
+git -C "$SOURCE" clean --quiet -fd
+git -C "$SOURCE" apply "$PATCH"
 
 # Online: download modules only (nothing is compiled or run), then verify them.
 (cd "$SOURCE" && GOTOOLCHAIN="$GO_TOOLCHAIN" go mod download && GOTOOLCHAIN="$GO_TOOLCHAIN" go mod verify)
@@ -72,4 +81,5 @@ xcodebuild -create-xcframework \
   -library "$BUILD/ios-arm64/libtailscale.a" -headers "$HEADERS" \
   -library "$BUILD/ios-sim-arm64/libtailscale.a" -headers "$HEADERS" \
   -output "$OUTPUT" >/dev/null
-echo "Built $OUTPUT (libtailscale $LIBTAILSCALE_COMMIT)"
+echo "$STAMP" > "$STAMP_FILE"
+echo "Built $OUTPUT (libtailscale $LIBTAILSCALE_COMMIT, Fleet UDP patch)"

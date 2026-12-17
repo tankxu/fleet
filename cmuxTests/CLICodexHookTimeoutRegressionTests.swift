@@ -82,6 +82,95 @@ struct CLICodexHookTimeoutRegressionTests {
         })
     }
 
+    /// Fleet ships its CLI as `fleet`, not `cmux`. Installed hooks must call the
+    /// resolved CLI with bare `hooks ...` arguments (never `"$cmux_cli" fleet hooks
+    /// ...`, which the CLI rejects and the `|| echo '{}'` fallback hides), must
+    /// never fall back to a `cmux` on PATH (a separate cmux install), and a
+    /// reinstall must replace entries written by those earlier generators.
+    @Test func codexHookInstallMigratesCmuxNamedAndFleetPrefixedHooks() throws {
+        let cliPath = try bundledCLIPath()
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux-codex-fleet-name-\(UUID().uuidString)", isDirectory: true)
+        let codexHome = root.appendingPathComponent(".codex", isDirectory: true)
+        try FileManager.default.createDirectory(at: codexHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fleetPrefixedCommand = "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v cmux 2>/dev/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$CMUX_CODEX_HOOKS_DISABLED\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then { if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" fleet hooks codex prompt-submit; else \"$cmux_cli\" fleet hooks codex prompt-submit; fi; } || echo '{}'; else echo '{}'; fi"
+        let guardedCmuxCommand = "[ -n \"$CMUX_SURFACE_ID\" ] && [ \"$CMUX_CODEX_HOOKS_DISABLED\" != \"1\" ] && command -v cmux >/dev/null 2>&1 && cmux hooks codex stop || echo '{}'"
+        let legacyHookJSON: [String: Any] = [
+            "hooks": [
+                "UserPromptSubmit": [
+                    ["hooks": [["command": fleetPrefixedCommand, "timeout": 5, "type": "command"]]],
+                ],
+                "Stop": [
+                    ["hooks": [["command": guardedCmuxCommand, "timeout": 5, "type": "command"]]],
+                ],
+            ],
+        ]
+        try JSONSerialization.data(withJSONObject: legacyHookJSON, options: [.prettyPrinted, .sortedKeys])
+            .write(to: codexHome.appendingPathComponent("hooks.json", isDirectory: false), options: .atomic)
+
+        let install = runCodexHookProcess(
+            executablePath: cliPath,
+            arguments: ["hooks", "codex", "install", "--yes"],
+            environment: codexHookTestEnvironment(root: root, codexHome: codexHome),
+            timeout: 10
+        )
+        #expect(install.status == 0, Comment(rawValue: install.stderr))
+
+        let hooks = try codexHookEntries(in: codexHome)
+        let bodies = hooks.map(\.body)
+        #expect(!bodies.contains(fleetPrefixedCommand), "Installer should replace the fleet-prefixed hook")
+        #expect(!bodies.contains(guardedCmuxCommand), "Installer should replace the cmux-named hook")
+        #expect(hooks.filter { $0.eventName == "UserPromptSubmit" }.count == 1)
+        #expect(hooks.filter { $0.eventName == "Stop" }.count == 1)
+        #expect(!bodies.contains { $0.contains("command -v cmux") }, "Hooks must not fall back to a cmux on PATH")
+        #expect(!bodies.contains { $0.contains("fleet hooks ") }, "The CLI name must not leak into routed hook arguments")
+        #expect(bodies.contains { $0.contains("command -v fleet") })
+        #expect(bodies.contains { $0.contains("\"$cmux_cli\" hooks codex prompt-submit") })
+    }
+
+    /// `fleet hooks migrate` is what the app runs after an update. It must
+    /// repair hooks an older build installed, and must leave agents without
+    /// Fleet-owned hooks byte-for-byte untouched.
+    @Test func hooksMigrateRepairsOwnedHooksAndLeavesOtherAgentsAlone() throws {
+        let cliPath = try bundledCLIPath()
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux-hooks-migrate-\(UUID().uuidString)", isDirectory: true)
+        let codexHome = root.appendingPathComponent(".codex", isDirectory: true)
+        let cursorHome = root.appendingPathComponent(".cursor", isDirectory: true)
+        try FileManager.default.createDirectory(at: codexHome, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: cursorHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fleetPrefixedCommand = "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v cmux 2>/dev/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$CMUX_CODEX_HOOKS_DISABLED\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then { if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" fleet hooks codex stop; else \"$cmux_cli\" fleet hooks codex stop; fi; } || echo '{}'; else echo '{}'; fi"
+        let codexJSON: [String: Any] = [
+            "hooks": ["Stop": [["hooks": [["command": fleetPrefixedCommand, "timeout": 5, "type": "command"]]]]],
+        ]
+        try JSONSerialization.data(withJSONObject: codexJSON, options: [.prettyPrinted, .sortedKeys])
+            .write(to: codexHome.appendingPathComponent("hooks.json", isDirectory: false), options: .atomic)
+
+        let cursorURL = cursorHome.appendingPathComponent("hooks.json", isDirectory: false)
+        let cursorData = Data(#"{"hooks":{"stop":[{"command":"~/bin/my-own-cursor-hook"}]},"version":1}"#.utf8)
+        try cursorData.write(to: cursorURL, options: .atomic)
+
+        var environment = codexHookTestEnvironment(root: root, codexHome: codexHome)
+        environment["CMUX_SOCKET_PATH"] = root.appendingPathComponent("fleet.sock").path
+        let migrate = runCodexHookProcess(
+            executablePath: cliPath,
+            arguments: ["hooks", "migrate", "--yes"],
+            environment: environment,
+            timeout: 20
+        )
+        #expect(migrate.status == 0, Comment(rawValue: migrate.stderr))
+
+        let bodies = try codexHookEntries(in: codexHome).map(\.body)
+        #expect(!bodies.contains(fleetPrefixedCommand), "migrate should replace the broken codex hook")
+        #expect(!bodies.contains { $0.contains("command -v cmux") || $0.contains("fleet hooks ") })
+        #expect(bodies.contains { $0.contains("\"$cmux_cli\" hooks codex stop") })
+        #expect(try Data(contentsOf: cursorURL) == cursorData, "migrate must not touch agents without owned hooks")
+    }
+
     @Test func codexWrapperReconcilesPersistentHooksToOneProducerPerEvent() throws {
         let cliPath = try bundledCLIPath()
         let root = FileManager.default.temporaryDirectory

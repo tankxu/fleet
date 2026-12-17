@@ -104,7 +104,7 @@ public struct CMUXMobileRuntime: Sendable, MobileSyncRuntime {
             return .authorizationFailed(
                 L10n.string(
                     "mobile.pairing.stackAuthTokenUnavailable",
-                    defaultValue: "Sign in on your computer with the same account, then try again."
+                    defaultValue: "Pair this iPhone with the computer again, then try again."
                 )
             )
         }

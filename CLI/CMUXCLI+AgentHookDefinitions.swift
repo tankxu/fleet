@@ -166,6 +166,28 @@ extension CMUXCLI {
         "session-finalize": .sessionFinalize,
     ]
 
+    /// Name of the bundled CLI that installed hooks call (`Resources/bin/fleet`).
+    /// A bare `cmux` on PATH belongs to a separate cmux install, so generated
+    /// hooks must never fall back to it.
+    static let hookCLIExecutableName = "fleet"
+
+    /// CLI names that earlier installs wrote into hook commands. `cmux` is the
+    /// upstream name; ownership checks still accept it so `fleet hooks setup`
+    /// replaces those entries instead of leaving duplicates behind.
+    static let ownedHookCLIExecutableNames: Set<String> = [hookCLIExecutableName, "cmux"]
+
+    /// Drops the leading CLI name from a `<cli> hooks ...` command, leaving the
+    /// arguments passed to the resolved CLI binary.
+    static func hookRoutedArguments(_ command: String) -> String {
+        for name in ownedHookCLIExecutableNames.sorted() {
+            let prefix = name + " "
+            if command.hasPrefix(prefix) {
+                return String(command.dropFirst(prefix.count))
+            }
+        }
+        return command
+    }
+
     static func hookCommandString(for def: AgentHookDef, event: AgentHookDef.HookEvent) -> String {
         let command = "fleet hooks \(def.name) \(event.cmuxSubcommand)"
         let inline: String
@@ -267,9 +289,9 @@ extension CMUXCLI {
         if case .pinned = def.dispatch {
             return pinnedAgentHookShellCommand(command, for: def, noOpCommand: noOpCommand)
         }
-        let routedArguments = command.hasPrefix("cmux ") ? String(command.dropFirst("cmux ".count)) : command
+        let routedArguments = hookRoutedArguments(command)
         let noOpSnippet = shellNoOpSnippet(noOpCommand)
-        return "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v cmux 2>/dev/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$\(def.disableEnvVar)\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then { if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" \(routedArguments); else \"$cmux_cli\" \(routedArguments); fi; } || \(noOpSnippet); else \(noOpSnippet); fi"
+        return "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v \(hookCLIExecutableName) 2>/dev/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$\(def.disableEnvVar)\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then { if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" \(routedArguments); else \"$cmux_cli\" \(routedArguments); fi; } || \(noOpSnippet); else \(noOpSnippet); fi"
     }
 
     private static func exitTwoPropagatingAgentHookShellCommand(
@@ -277,9 +299,9 @@ extension CMUXCLI {
         for def: AgentHookDef,
         noOpCommand: String = "echo '{}'"
     ) -> String {
-        let routedArguments = command.hasPrefix("cmux ") ? String(command.dropFirst("cmux ".count)) : command
+        let routedArguments = hookRoutedArguments(command)
         let noOpSnippet = shellNoOpSnippet(noOpCommand)
-        return "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v cmux 2>/dev/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$\(def.disableEnvVar)\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" \(routedArguments); else \"$cmux_cli\" \(routedArguments); fi; status=$?; if [ \"$status\" -eq 2 ]; then exit 2; fi; if [ \"$status\" -ne 0 ]; then \(noOpSnippet); fi; else \(noOpSnippet); fi"
+        return "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v \(hookCLIExecutableName) 2>/dev/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$\(def.disableEnvVar)\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" \(routedArguments); else \"$cmux_cli\" \(routedArguments); fi; status=$?; if [ \"$status\" -eq 2 ]; then exit 2; fi; if [ \"$status\" -ne 0 ]; then \(noOpSnippet); fi; else \(noOpSnippet); fi"
     }
 
     private static func pinnedAgentHookShellCommand(
@@ -290,7 +312,7 @@ extension CMUXCLI {
         guard case .pinned(let marker) = def.dispatch else {
             return agentHookShellCommand(command, for: def, noOpCommand: noOpCommand)
         }
-        let routedArguments = command.hasPrefix("cmux ") ? String(command.dropFirst("cmux ".count)) : command
+        let routedArguments = hookRoutedArguments(command)
         let socketPath = pinnedAgentHookSocketPath()
         let noOpSnippet = shellNoOpSnippet(noOpCommand)
         let shellTraceStart = pinnedHookShellTraceCommand(
@@ -313,7 +335,7 @@ extension CMUXCLI {
             statusExpression: "$cmux_hook_status"
         )
         let fallbackInvocation = pinnedHookInvocation(
-            executable: "cmux",
+            executable: hookCLIExecutableName,
             routedArguments: routedArguments,
             socketPath: socketPath
         )
@@ -325,9 +347,9 @@ extension CMUXCLI {
                 routedArguments: routedArguments,
                 socketPath: socketPath
             )
-            dispatch = "if [ -x \(quotedCLIPath) ]; then \(primaryInvocation); elif command -v cmux >/dev/null 2>&1; then \(fallbackInvocation); else \(noOpSnippet); fi"
+            dispatch = "if [ -x \(quotedCLIPath) ]; then \(primaryInvocation); elif command -v \(hookCLIExecutableName) >/dev/null 2>&1; then \(fallbackInvocation); else \(noOpSnippet); fi"
         } else {
-            dispatch = "command -v cmux >/dev/null 2>&1 && \(fallbackInvocation) || \(noOpSnippet)"
+            dispatch = "command -v \(hookCLIExecutableName) >/dev/null 2>&1 && \(fallbackInvocation) || \(noOpSnippet)"
         }
         return ": \(marker); \(shellTraceStart); printenv \(def.disableEnvVar) | grep -qx 1 && { \(shellTraceDisabled); \(noOpSnippet); } || { \(dispatch); cmux_hook_status=$?; \(shellTraceExit); exit $cmux_hook_status; }"
     }
@@ -484,7 +506,7 @@ extension CMUXCLI {
 
     private static func isLegacyCmuxOwnedHookTokens(_ tokens: [String], for def: AgentHookDef) -> Bool {
         guard !tokens.isEmpty,
-              URL(fileURLWithPath: tokens[0]).lastPathComponent == "cmux"
+              ownedHookCLIExecutableNames.contains(URL(fileURLWithPath: tokens[0]).lastPathComponent)
         else {
             return false
         }
@@ -517,16 +539,19 @@ extension CMUXCLI {
             return bundledTokens
         }
 
-        let guardedPrefixes = [
-            "[ -n \"$CMUX_SURFACE_ID\" ] && [ \"$\(def.disableEnvVar)\" != \"1\" ] && command -v cmux >/dev/null 2>&1 && ",
-            "[ \"$\(def.disableEnvVar)\" != \"1\" ] && command -v cmux >/dev/null 2>&1 && ",
-        ]
+        let guardedPrefixes = ownedHookCLIExecutableNames.sorted().flatMap { name in
+            [
+                "[ -n \"$CMUX_SURFACE_ID\" ] && [ \"$\(def.disableEnvVar)\" != \"1\" ] && command -v \(name) >/dev/null 2>&1 && ",
+                "[ \"$\(def.disableEnvVar)\" != \"1\" ] && command -v \(name) >/dev/null 2>&1 && ",
+            ]
+        }
         let fallbackSuffix = " || echo '{}'"
         var body = command
         if def.name == "grok" {
-            let grokPrefix = "printenv \(def.disableEnvVar) | grep -qx 1 && echo '{}' || { command -v cmux >/dev/null 2>&1 && "
             let grokSuffix = " || echo '{}'; }"
-            if body.hasPrefix(grokPrefix), body.hasSuffix(grokSuffix) {
+            for name in ownedHookCLIExecutableNames.sorted() {
+                let grokPrefix = "printenv \(def.disableEnvVar) | grep -qx 1 && echo '{}' || { command -v \(name) >/dev/null 2>&1 && "
+                guard body.hasPrefix(grokPrefix), body.hasSuffix(grokSuffix) else { continue }
                 body.removeFirst(grokPrefix.count)
                 body.removeLast(grokSuffix.count)
                 guard !body.contains(";"), !body.contains("|"), !body.contains("&"), !body.contains("`") else {
@@ -551,7 +576,7 @@ extension CMUXCLI {
     private static func bundledCLICmuxCommandTokenLists(from command: String) -> [[String]]? {
         guard command.contains("CMUX_BUNDLED_CLI_PATH"),
               command.contains("cmux_cli="),
-              command.contains("command -v cmux") else {
+              ownedHookCLIExecutableNames.contains(where: { command.contains("command -v \($0)") }) else {
             return nil
         }
 
@@ -577,9 +602,14 @@ extension CMUXCLI {
                    !args.contains("|"),
                    !args.contains("&"),
                    !args.contains("`") {
-                    tokenLists.append(
-                        ["cmux"] + args.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
-                    )
+                    var argTokens = args.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+                    // Earlier Fleet builds generated `"$cmux_cli" fleet hooks ...`
+                    // (the CLI name leaked into the routed arguments). Drop it so
+                    // those broken entries are still recognized and replaced.
+                    if let first = argTokens.first, ownedHookCLIExecutableNames.contains(first) {
+                        argTokens.removeFirst()
+                    }
+                    tokenLists.append([hookCLIExecutableName] + argTokens)
                 }
                 searchStart = prefixRange.upperBound
             }

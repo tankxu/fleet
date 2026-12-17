@@ -20,7 +20,7 @@ struct SetupHelpGateContent {
         case .notSignedIn:
             return SetupHelpGateContent(
                 systemImage: "person.crop.circle",
-                title: L10n.string("mobile.setupHelp.signInTitle", defaultValue: "Sign in"),
+                title: L10n.string("mobile.setupHelp.signInTitle", defaultValue: "Pair this iPhone"),
                 body: L10n.string(
                     "mobile.setupHelp.signInBody",
                     defaultValue: "Scan the pairing code from Fleet on your computer. Once paired, your computer reconnects automatically."
@@ -56,7 +56,7 @@ struct SetupHelpGateContent {
         case .accountMismatch:
             return SetupHelpGateContent(
                 systemImage: "person.crop.circle.badge.exclamationmark",
-                title: L10n.string("mobile.setupHelp.mismatchTitle", defaultValue: "Match the account"),
+                title: L10n.string("mobile.setupHelp.mismatchTitle", defaultValue: "Pair again"),
                 body: L10n.string(
                     "mobile.setupHelp.mismatchBody",
                     defaultValue: "The computer rejected this phone, so it was unpaired or this phone's pairing is stale. Scan a fresh pairing code from Fleet on the computer, then try again."

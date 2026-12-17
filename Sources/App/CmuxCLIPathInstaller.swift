@@ -356,3 +356,72 @@ private final class PrivilegedCommandOutputBuffer {
         lock.unlock()
     }
 }
+
+/// Rewrites agent hooks that older builds installed (upstream `cmux hooks ...`
+/// entries and the broken `"$cmux_cli" fleet hooks ...` form) once per app
+/// build, so an update repairs them without the user re-running
+/// `fleet hooks setup`. The bundled CLI's hidden `hooks migrate` verb touches
+/// only agents that already have Fleet- or cmux-owned hooks.
+enum AgentHookAutoMigration {
+    static let lastMigratedBuildDefaultsKey = "fleet.agentHooks.lastMigratedBuild"
+
+    /// The build identity the migration is keyed to.
+    static func currentBuildIdentifier(bundle: Bundle = .main) -> String {
+        let short = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return "\(short)+\(build)"
+    }
+
+    /// Whether this launch should run the migration. Pure, for tests.
+    static func shouldRun(
+        isFleetIdentity: Bool,
+        lastMigratedBuild: String?,
+        currentBuild: String
+    ) -> Bool {
+        isFleetIdentity && lastMigratedBuild != currentBuild
+    }
+
+    /// Starts the migration in the background when this build has not run it yet.
+    static func runIfNeeded(
+        socketPath: String,
+        defaults: UserDefaults = .standard,
+        bundle: Bundle = .main
+    ) {
+        let currentBuild = currentBuildIdentifier(bundle: bundle)
+        guard shouldRun(
+            isFleetIdentity: FleetAppIdentity.stateDirectoryName == FleetAppIdentity.fleetDirectoryName,
+            lastMigratedBuild: defaults.string(forKey: lastMigratedBuildDefaultsKey),
+            currentBuild: currentBuild
+        ),
+            let cliURL = bundle.resourceURL?
+                .appendingPathComponent("bin", isDirectory: true)
+                .appendingPathComponent(FleetAppIdentity.cliCommandName, isDirectory: false),
+            FileManager.default.isExecutableFile(atPath: cliURL.path)
+        else {
+            return
+        }
+
+        let process = Process()
+        process.executableURL = cliURL
+        process.arguments = ["hooks", "migrate", "--yes"]
+        var environment = ProcessInfo.processInfo.environment
+        for key in environment.keys where key.hasPrefix("CMUX_") {
+            environment.removeValue(forKey: key)
+        }
+        environment["CMUX_SOCKET_PATH"] = socketPath
+        environment["CMUX_BUNDLED_CLI_PATH"] = cliURL.path
+        process.environment = environment
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        process.terminationHandler = { finished in
+            guard finished.terminationStatus == 0 else { return }
+            defaults.set(currentBuild, forKey: lastMigratedBuildDefaultsKey)
+        }
+        do {
+            try process.run()
+        } catch {
+            // Retried on the next launch; hooks keep working with their old form.
+        }
+    }
+}

@@ -15,6 +15,8 @@ struct MobilePrimaryTabScaffold<
     @Bindable var searchCoordinator: MobilePrimarySearchCoordinator
     let notificationUnreadCount: Int
     let taskComposerAction: (() -> Void)?
+    /// Opens the remote desktop list from the Workspaces tab; `nil` hides the button.
+    let remoteDesktopAction: (() -> Void)?
     /// The Chief tab's content; `nil` hides the tab (previews and fixtures).
     let chief: AnyView?
     let workspaces: Workspaces
@@ -29,6 +31,7 @@ struct MobilePrimaryTabScaffold<
         searchCoordinator: MobilePrimarySearchCoordinator,
         notificationUnreadCount: Int,
         taskComposerAction: (() -> Void)? = nil,
+        remoteDesktopAction: (() -> Void)? = nil,
         chief: AnyView? = nil,
         @ViewBuilder workspaces: () -> Workspaces,
         @ViewBuilder notifications: () -> Notifications,
@@ -39,6 +42,7 @@ struct MobilePrimaryTabScaffold<
         self.searchCoordinator = searchCoordinator
         self.notificationUnreadCount = notificationUnreadCount
         self.taskComposerAction = taskComposerAction
+        self.remoteDesktopAction = remoteDesktopAction
         self.chief = chief
         self.workspaces = workspaces()
         self.notifications = notifications()
@@ -75,11 +79,18 @@ struct MobilePrimaryTabScaffold<
                     searchCoordinator.synchronizeSelection(selection)
                 }
 
-                if selection == .workspaces, let taskComposerAction {
-                    TaskComposerButton(
-                        action: taskComposerAction,
-                        diameter: iOS26BottomControlDiameter
-                    )
+                if selection == .workspaces, taskComposerAction != nil || remoteDesktopAction != nil {
+                    VStack(spacing: iOS26BottomControlSpacing) {
+                        if let remoteDesktopAction {
+                            RemoteDesktopButton(action: remoteDesktopAction, diameter: iOS26BottomControlDiameter)
+                        }
+                        if let taskComposerAction {
+                            TaskComposerButton(
+                                action: taskComposerAction,
+                                diameter: iOS26BottomControlDiameter
+                            )
+                        }
+                    }
                     .padding(.trailing, iOS26BottomControlInset)
                     .padding(.bottom, iOS26TaskComposerBottomPadding)
                 }

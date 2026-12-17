@@ -156,7 +156,7 @@ function hookInvocation(subcommand: string, ctx: ExtensionContext, extra: Record
     event: eventName(subcommand),
     ...extra,
   };
-  const cmux = process.env.CMUX_OMP_CMUX_BIN || "cmux";
+  const cmux = process.env.CMUX_OMP_CMUX_BIN || process.env.CMUX_BUNDLED_CLI_PATH || "fleet";
   return {
     cmux,
     cwd,
@@ -431,7 +431,7 @@ export default function cmuxOmpSessionExtension(api: ExtensionAPI) {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private func ompExtensionURL() -> URL {
+    func ompExtensionURL() -> URL {
         return Self.resolvedOmpAgentDirectory()
             .appendingPathComponent("extensions", isDirectory: true)
             .appendingPathComponent(Self.ompExtensionFilename, isDirectory: false)

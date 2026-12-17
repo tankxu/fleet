@@ -14548,6 +14548,12 @@ class TerminalController {
                 params: request.params,
                 connectionID: executionContext?.connectionID
             )
+        case let method where method.hasPrefix("mobile.remote_desktop."):
+            result = await v2MobileRemoteDesktopDispatch(
+                method: method,
+                params: request.params,
+                connectionID: executionContext?.connectionID
+            )
         case "workspace.close":
             result = v2MobileWorkspaceClose(params: request.params)
         case "workspace.group.collapse":
