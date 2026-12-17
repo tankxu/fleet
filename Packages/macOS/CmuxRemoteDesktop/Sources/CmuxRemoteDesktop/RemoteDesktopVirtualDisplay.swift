@@ -19,6 +19,9 @@ final class RemoteDesktopVirtualDisplay {
     let displayID: CGDirectDisplayID
     let pointWidth: Int
     let pointHeight: Int
+    /// The display's size in pixels (HiDPI: twice the points). Known up front:
+    /// right after creation the system can still report no mode for it.
+    var pixelSize: (width: Int, height: Int) { (pointWidth * 2, pointHeight * 2) }
     private let display: CGVirtualDisplay
 
     /// Creates a HiDPI display of `pointWidth` × `pointHeight` points (twice that in pixels).

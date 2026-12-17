@@ -53,7 +53,7 @@ public final class RemoteDesktopHost {
             ),
         ]
         if RemoteDesktopVirtualDisplay.isSupported {
-            let size = virtualDisplay.map { RemoteDesktopCapturer.pixelSize(of: $0.displayID) } ?? (0, 0)
+            let size = virtualDisplay?.pixelSize ?? (0, 0)
             desktops.append(RemoteDesktopMobileDesktop(
                 id: Self.virtualDesktopID, kind: .virtual, name: RemoteDesktopText.virtualDisplayName,
                 pixelWidth: size.0, pixelHeight: size.1,
@@ -88,16 +88,24 @@ public final class RemoteDesktopHost {
         }
 
         let displayID: CGDirectDisplayID
+        let source: (width: Int, height: Int)
         switch request.desktopID {
         case Self.mainDesktopID:
             displayID = CGMainDisplayID()
+            source = RemoteDesktopCapturer.pixelSize(of: displayID)
         case Self.virtualDesktopID:
             displayID = try ensureVirtualDisplay(request)
+            // A display added a moment ago can still report no mode (0 × 0),
+            // which would size the stream to a few pixels; use the size Fleet
+            // created it with.
+            source = virtualDisplay?.pixelSize ?? RemoteDesktopCapturer.pixelSize(of: displayID)
         default:
             throw RemoteDesktopHostError("not_found", "No such desktop.")
         }
+        guard source.width > 0, source.height > 0 else {
+            throw RemoteDesktopHostError("start_failed", "The Mac could not start capturing that desktop.")
+        }
 
-        let source = RemoteDesktopCapturer.pixelSize(of: displayID)
         let size = RemoteDesktopCapturer.fitted(
             width: source.width, height: source.height,
             maxWidth: min(max(request.maxPixelWidth, 320), 3840),
