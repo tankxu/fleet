@@ -69,7 +69,10 @@ import Testing
     }
 
     @Test func startupTokenIsTheReadableManagedPATHCommand() {
-        #expect(AgentRestoreLaunch.cliStartupExecutableToken == "cmux")
+        // Fleet bundles its CLI as Resources/bin/fleet (PRODUCT_NAME = fleet for
+        // every configuration); there is no `cmux` there, so a typed `cmux restore`
+        // misses the bundle and falls through to whatever `cmux` is on PATH.
+        #expect(AgentRestoreLaunch.cliStartupExecutableToken == "fleet")
     }
 
     @Test func structuredCodexRestorePlansDirectArgvEnvironmentAndCwd() throws {
