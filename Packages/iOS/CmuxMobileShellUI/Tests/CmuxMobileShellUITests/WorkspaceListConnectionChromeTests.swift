@@ -37,6 +37,23 @@ import Testing
         ) == .statusLine(.reconnecting))
     }
 
+    /// A stored-Mac redial after returning from the background is an attempt
+    /// in flight: the line says so instead of "Not Connected".
+    @Test func storedMacRedialShowsReconnectingStatusLine() {
+        #expect(chrome(
+            isReconnectingStoredMac: true,
+            connectionStatus: .unavailable
+        ) == .statusLine(.reconnecting))
+    }
+
+    /// A finished redial that left the flag set never shows on a healthy link.
+    @Test func storedMacRedialFlagIgnoredWhileConnected() {
+        #expect(chrome(
+            isReconnectingStoredMac: true,
+            connectionStatus: .connected
+        ) == .none)
+    }
+
     @Test(arguments: [
         MobileMacConnectionStatus.connected,
         MobileMacConnectionStatus.reconnecting,
@@ -218,6 +235,7 @@ import Testing
         connectionRequiresReauth: Bool = false,
         connectionRecoveryFailed: Bool = false,
         isRecoveringConnection: Bool = false,
+        isReconnectingStoredMac: Bool = false,
         connectionStatus: MobileMacConnectionStatus,
         tailscalePairingRequired: Bool = false,
         isInitialConnectionLoading: Bool = false,
@@ -228,6 +246,7 @@ import Testing
             connectionRequiresReauth: connectionRequiresReauth,
             connectionRecoveryFailed: connectionRecoveryFailed,
             isRecoveringConnection: isRecoveringConnection,
+            isReconnectingStoredMac: isReconnectingStoredMac,
             connectionStatus: connectionStatus,
             tailscalePairingRequired: tailscalePairingRequired,
             isInitialConnectionLoading: isInitialConnectionLoading,
