@@ -2366,6 +2366,146 @@
         }
       }
     },
+    "mobile.remoteDesktop.list.connecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在连接…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在連線…"
+          }
+        }
+      }
+    },
+    "mobile.remoteDesktop.list.connectingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to this Mac. Its desktops will show here once it's connected."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac に接続しています。接続されるとデスクトップがここに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에 연결하는 중입니다. 연결되면 여기에 데스크톱이 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在连接这台 Mac，连接后会在这里显示它的桌面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在連線這台 Mac，連線後會在這裡顯示它的桌面。"
+          }
+        }
+      }
+    },
+    "mobile.remoteDesktop.list.loadingComputers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your computers…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンピュータを読み込み中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컴퓨터를 불러오는 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入你的电脑…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在載入你的電腦…"
+          }
+        }
+      }
+    },
+    "mobile.remoteDesktop.list.loadingDesktops": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading desktops…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デスクトップを読み込み中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데스크톱을 불러오는 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入桌面…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在載入桌面…"
+          }
+        }
+      }
+    },
     "mobile.remoteDesktop.list.noComputers": {
       "extractionState": "manual",
       "localizations": {
@@ -8425,13 +8565,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in on your computer with the same account, then try again."
+            "value": "Pair this iPhone with the computer again, then try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コンピュータで同じアカウントにサインインしてから、もう一度お試しください。"
+            "value": "この iPhone をコンピュータともう一度ペアリングしてから、もう一度お試しください。"
           }
         }
       }
@@ -10524,13 +10664,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Match the account"
+            "value": "Pair again"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アカウントを合わせる"
+            "value": "もう一度ペアリング"
           }
         }
       }
@@ -10609,13 +10749,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in"
+            "value": "Pair this iPhone"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サインイン"
+            "value": "この iPhone をペアリング"
           }
         }
       }
@@ -13475,13 +13615,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in again on this device and Mac, then retry."
+            "value": "Pair this iPhone with the Mac again, then retry."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このデバイスとMacで再度サインインしてから、もう一度お試しください。"
+            "value": "この iPhone を Mac ともう一度ペアリングしてから、再試行してください。"
           }
         }
       }
@@ -21125,13 +21265,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Same account"
+            "value": "Paired"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じアカウント"
+            "value": "ペアリング済み"
           }
         }
       }
@@ -21799,11 +21939,11 @@
     "mobile.notifications.repair.openSettings": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Open iOS Notification Settings"}},"ja":{"stringUnit":{"state":"translated","value":"iOSの通知設定を開く"}}}},
     "mobile.notifications.repair.retryAPNs": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Retry Notification Setup"}},"ja":{"stringUnit":{"state":"translated","value":"通知設定を再試行"}}}},
     "mobile.notifications.repair.retryRegistration": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Retry Registration"}},"ja":{"stringUnit":{"state":"translated","value":"登録を再試行"}}}},
-    "mobile.notifications.repair.signInAgain": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Sign In with the Matching Account"}},"ja":{"stringUnit":{"state":"translated","value":"同じアカウントでサインイン"}}}},
+    "mobile.notifications.repair.signInAgain": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value": "Pair Again"}},"ja":{"stringUnit":{"state":"translated","value": "もう一度ペアリング"}}}},
     "mobile.notifications.repair.useAlways": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Use Always Mode"}},"ja":{"stringUnit":{"state":"translated","value":"「常に」モードを使用"}}}},
     "mobile.notifications.status.accountDeletion": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Blocked, Account Deletion in Progress"}},"ja":{"stringUnit":{"state":"translated","value":"停止中、アカウントを削除しています"}}}},
-    "mobile.notifications.status.accountMismatch": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Blocked, Mac Account Does Not Match"}},"ja":{"stringUnit":{"state":"translated","value":"停止中、Macのアカウントが一致しません"}}}},
-    "mobile.notifications.status.authenticationRequired": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Blocked, Sign In Again"}},"ja":{"stringUnit":{"state":"translated","value":"停止中、再度サインインしてください"}}}},
+    "mobile.notifications.status.accountMismatch": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value": "Blocked, Pairing Does Not Match"}},"ja":{"stringUnit":{"state":"translated","value": "停止中、ペアリングが一致しません"}}}},
+    "mobile.notifications.status.authenticationRequired": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value": "Blocked, Pair Again"}},"ja":{"stringUnit":{"state":"translated","value": "停止中、もう一度ペアリングしてください"}}}},
     "mobile.notifications.status.awaitingToken": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Blocked, Waiting for Notification Setup"}},"ja":{"stringUnit":{"state":"translated","value":"停止中、通知設定を待っています"}}}},
     "mobile.notifications.status.backendRequired": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Blocked, Finishing Notification Setup"}},"ja":{"stringUnit":{"state":"translated","value":"停止中、通知設定を完了しています"}}}},
     "mobile.notifications.status.deviceLimitFormat": {"extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Blocked, %d-Device Limit Reached"}},"ja":{"stringUnit":{"state":"translated","value":"停止中、%d台のデバイス上限に達しました"}}}},

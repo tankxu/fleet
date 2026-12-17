@@ -82,6 +82,8 @@ struct ChatTranscriptTableView: UIViewRepresentable {
         private var isHandlingLayout = false
         private var isApplyingDataUpdate = false
         private var pendingContentUpdateAnchor: ChatTranscriptTableAnchor?
+        /// Follow-the-newest intent, kept across a reconnect's empty reload.
+        private var follow = ChatTranscriptFollowState()
         private weak var tableView: ChatTranscriptUITableView?
         private var isAtBottom: Binding<Bool>
         #if DEBUG
@@ -124,6 +126,8 @@ struct ChatTranscriptTableView: UIViewRepresentable {
             lastScrollToBottomRequest = scrollToBottomRequest
             let wasAtBottom = distanceFromBottom(in: tableView) <= chatTranscriptAtBottomThreshold
             let anchor = firstVisibleAnchor(in: tableView)
+            let hadRows = items.contains(where: \.isRow)
+            let hasRows = nextItems.contains(where: \.isRow)
 
             guard shouldReload else {
                 if shouldScrollToBottom {
@@ -135,6 +139,13 @@ struct ChatTranscriptTableView: UIViewRepresentable {
             }
 
             pendingContentUpdateAnchor = nil
+            if hadRows, !hasRows {
+                // A reconnect cleared the transcript; remember where a reader was.
+                follow.transcriptCleared(visibleRowID: anchor?.id)
+            }
+            let readingAnchorID = !hadRows && hasRows
+                ? follow.takeReadingAnchor(availableRowIDs: Set(nextItems.map(\.id)))
+                : nil
             items = nextItems
             agentState = configuration.agentState
 
@@ -142,7 +153,12 @@ struct ChatTranscriptTableView: UIViewRepresentable {
             defer { isApplyingDataUpdate = false }
             tableView.reloadData()
             tableView.layoutIfNeeded()
-            if shouldScrollToBottom || (wasAtBottom && !tableView.isUserScrollMomentumActive) {
+            if let readingAnchorID, !shouldScrollToBottom, !tableView.isUserScrollMomentumActive {
+                let restored = ChatTranscriptTableAnchor(id: readingAnchorID, offsetFromRowTop: 0)
+                restore(restored, in: tableView)
+                pendingContentUpdateAnchor = restored
+            } else if shouldScrollToBottom
+                || ((wasAtBottom || follow.followsTail) && !tableView.isUserScrollMomentumActive) {
                 pendingContentUpdateAnchor = nil
                 scrollToBottom(in: tableView, animated: false)
             } else if let anchor, !tableView.isUserScrollMomentumActive {
@@ -186,6 +202,22 @@ struct ChatTranscriptTableView: UIViewRepresentable {
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             pendingContentUpdateAnchor = nil
+            follow.userBeganScrolling()
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            guard !decelerate, let tableView = scrollView as? UITableView else { return }
+            follow.userEndedScrolling(atBottom: distanceFromBottom(in: tableView) <= chatTranscriptAtBottomThreshold)
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            guard let tableView = scrollView as? UITableView else { return }
+            follow.userEndedScrolling(atBottom: distanceFromBottom(in: tableView) <= chatTranscriptAtBottomThreshold)
+        }
+
+        func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+            follow.userJumpedToTop()
+            return true
         }
 
         private func handleLayoutChange(
@@ -222,6 +254,11 @@ struct ChatTranscriptTableView: UIViewRepresentable {
 
             if boundsChanged, let oldViewport {
                 restoreKeyboardViewport(snapshot: oldViewport, in: tableView)
+            } else if follow.followsTail, !tableView.isDragging {
+                // Rows settled to their real heights (or the list just came
+                // back on screen): stay on the newest message.
+                pendingContentUpdateAnchor = nil
+                scrollToBottom(in: tableView, animated: false)
             } else if contentChanged, let pendingContentUpdateAnchor {
                 restore(pendingContentUpdateAnchor, in: tableView)
                 self.pendingContentUpdateAnchor = nil
@@ -263,6 +300,7 @@ struct ChatTranscriptTableView: UIViewRepresentable {
             tableView.setContentOffset(CGPoint(x: tableView.contentOffset.x, y: targetY), animated: animated)
             (tableView as? ChatTranscriptUITableView)?.recordCurrentViewport()
             setAtBottom(true)
+            follow.didScrollToBottom()
         }
 
         private func requestOlderHistoryIfNeeded(in tableView: UITableView) {
@@ -323,6 +361,7 @@ struct ChatTranscriptTableView: UIViewRepresentable {
                 return
             }
             didApplyDebugInitialScroll = true
+            follow.userJumpedToTop()
             let minY = -tableView.adjustedContentInset.top
             let maxY = maxOffsetY(in: tableView)
             let targetY = clampedOffsetY(minY + ((maxY - minY) * 0.5), in: tableView)
@@ -476,6 +515,11 @@ private struct ChatTranscriptTableConfiguration {
 }
 
 private enum ChatTranscriptTableItem: Equatable {
+    var isRow: Bool {
+        if case .row = self { return true }
+        return false
+    }
+
     case loadingMore
     case historyTruncated
     case loadFailed

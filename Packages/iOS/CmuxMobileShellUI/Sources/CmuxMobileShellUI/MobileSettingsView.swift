@@ -675,10 +675,9 @@ struct MobileSettingsView: View {
             await pushCoordinator.syncTokenIfPossible()
             await pushCoordinator.refreshReadiness()
             return true
-        case .signInAgain, .signIntoMatchingAccount:
-            signOut?()
-            return signOut != nil
-        case .connectMac:
+        case .signInAgain, .signIntoMatchingAccount, .connectMac:
+            // Fleet has no accounts: the pairing is the credential, so the
+            // repair is pairing again.
             startPairingScanner?()
             return startPairingScanner != nil
         case .leaveMacOrUseAlwaysMode:

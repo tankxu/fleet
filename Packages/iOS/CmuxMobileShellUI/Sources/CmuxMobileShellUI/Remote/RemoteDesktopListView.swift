@@ -1,5 +1,6 @@
 #if os(iOS)
 import CMUXMobileCore
+import CmuxMobilePairedMac
 import CmuxMobileRemoteDesktop
 import CmuxMobileShell
 import CmuxMobileShellModel
@@ -19,14 +20,34 @@ struct RemoteDesktopListView: View {
     @State private var model = RemoteDesktopListModel()
     @State private var presented: RemoteDesktopPresentation?
     @State private var switchingMacID: String?
+    /// True until this screen's own read of the paired list finishes.
+    @State private var isLoadingComputers = true
     @Environment(\.remoteDesktopNetwork) private var network
 
     var body: some View {
         let computers = MacComputerSnapshot.snapshots(from: store).filter { !$0.isOlderDuplicate }
         let connectedID = store.connectedMacDeviceID
+        let reconnectingID = reconnectingMacID
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                if computers.isEmpty {
+                if computers.isEmpty, showsLoadingInsteadOfEmpty {
+                    // An empty list means nothing is paired only once this
+                    // screen has read the paired list and no Mac is connected
+                    // or being connected; until then say what is happening.
+                    VStack(spacing: 10) {
+                        ProgressView()
+                        Text(isConnectionInFlight
+                            ? L10n.string("mobile.remoteDesktop.list.connecting", defaultValue: "Connecting…")
+                            : L10n.string(
+                                "mobile.remoteDesktop.list.loadingComputers",
+                                defaultValue: "Loading your computers…"
+                            ))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 60)
+                } else if computers.isEmpty {
                     ContentUnavailableView(
                         L10n.string("mobile.remoteDesktop.list.noComputersTitle", defaultValue: "No Computers"),
                         systemImage: "display",
@@ -40,11 +61,13 @@ struct RemoteDesktopListView: View {
                 ForEach(computers) { computer in
                     let isConnected = connectedID != nil
                         && (computer.deviceId == connectedID || computer.aliasIDs.contains(connectedID ?? ""))
+                    let isReconnecting = !isConnected && reconnectingID != nil
+                        && (computer.deviceId == reconnectingID || computer.aliasIDs.contains(reconnectingID ?? ""))
                     RemoteDesktopComputerSection(
                         snapshot: RemoteDesktopComputerSection.Snapshot(
                             title: computer.title,
                             isConnected: isConnected,
-                            isSwitching: switchingMacID == computer.id,
+                            isSwitching: switchingMacID == computer.id || isReconnecting,
                             supportsRemoteDesktop: isConnected && store.supportsRemoteDesktop,
                             list: isConnected ? model.list : nil,
                             thumbnails: isConnected ? model.thumbnails : [:],
@@ -60,7 +83,17 @@ struct RemoteDesktopListView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
-        .refreshable { await model.refresh() }
+        .refreshable {
+            await store.loadPairedMacs()
+            await model.refresh()
+        }
+        .task(id: store.connectedMacDeviceID ?? "") {
+            // Re-read the paired list on every open and whenever the connected
+            // Mac changes: the shared list can be stale or not yet loaded (it
+            // used to need a pull to refresh before any computer showed).
+            await store.loadPairedMacs()
+            isLoadingComputers = false
+        }
         .task(id: connectionKey) {
             await model.bind(store.makeRemoteDesktopSource())
         }
@@ -82,6 +115,36 @@ struct RemoteDesktopListView: View {
 
     private var connectionKey: String {
         "\(store.agentChatEventSourceIdentity)|\(store.supportsRemoteDesktop)|\(store.connectionState == .connected)"
+    }
+
+    /// Whether a connection to a Mac is being set up right now.
+    private var isConnectionInFlight: Bool {
+        store.connectionState != .connected
+            && (store.isRecoveringConnection
+                || store.isReconnectingStoredMac
+                || store.macConnectionStatus == .reconnecting
+                || !store.didFinishStoredMacReconnectAttempt)
+    }
+
+    /// An empty computer list is not "No Computers" while it is still loading,
+    /// while a Mac is connected (the list just has not caught up), or while a
+    /// connection is being set up.
+    private var showsLoadingInsteadOfEmpty: Bool {
+        isLoadingComputers
+            || store.pairedMacLoadState == .notLoaded
+            || store.connectedMacDeviceID != nil
+            || isConnectionInFlight
+    }
+
+    /// The Mac the phone is reconnecting to right now (e.g. after coming back
+    /// from the background), so its row says so instead of offering Connect.
+    private var reconnectingMacID: String? {
+        guard store.connectionState != .connected else { return nil }
+        let inFlight = store.isRecoveringConnection
+            || store.isReconnectingStoredMac
+            || store.macConnectionStatus == .reconnecting
+        guard inFlight else { return nil }
+        return store.pairedMacs.first(where: { $0.isActive })?.macDeviceID
     }
 
     private func open(_ desktop: RemoteDesktopMobileDesktop) {
@@ -139,7 +202,12 @@ private struct RemoteDesktopComputerSection: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.green)
                 } else if snapshot.isSwitching {
-                    ProgressView().controlSize(.small)
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(L10n.string("mobile.remoteDesktop.list.connecting", defaultValue: "Connecting…"))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Button(L10n.string("mobile.remoteDesktop.list.connect", defaultValue: "Connect"), action: connect)
                         .font(.subheadline.weight(.medium))
@@ -149,6 +217,14 @@ private struct RemoteDesktopComputerSection: View {
             }
             if snapshot.isConnected {
                 connectedContent
+            } else if snapshot.isSwitching {
+                note(
+                    L10n.string(
+                        "mobile.remoteDesktop.list.connectingDetail",
+                        defaultValue: "Connecting to this Mac. Its desktops will show here once it's connected."
+                    ),
+                    systemImage: "antenna.radiowaves.left.and.right"
+                )
             }
         }
     }
@@ -197,7 +273,13 @@ private struct RemoteDesktopComputerSection: View {
                     .controlSize(.small)
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 80)
+            VStack(spacing: 8) {
+                ProgressView()
+                Text(L10n.string("mobile.remoteDesktop.list.loadingDesktops", defaultValue: "Loading desktops…"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 80)
         }
     }
 

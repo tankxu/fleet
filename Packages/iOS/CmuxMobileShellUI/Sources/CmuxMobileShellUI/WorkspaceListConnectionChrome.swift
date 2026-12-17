@@ -29,6 +29,7 @@ enum WorkspaceListConnectionChrome: Equatable {
         connectionRequiresReauth: Bool,
         connectionRecoveryFailed: Bool,
         isRecoveringConnection: Bool,
+        isReconnectingStoredMac: Bool = false,
         connectionStatus: MobileMacConnectionStatus,
         tailscalePairingRequired: Bool = false,
         isInitialConnectionLoading: Bool = false,
@@ -43,7 +44,11 @@ enum WorkspaceListConnectionChrome: Equatable {
             self = .statusLine(.notConnected)
         } else if isInitialConnectionLoading || initialConnectionTimedOut {
             self = .macStatusRow
-        } else if connectionStatus == .reconnecting || (hasStore && isRecoveringConnection) {
+        } else if connectionStatus == .reconnecting
+            || (hasStore && isRecoveringConnection)
+            || (hasStore && isReconnectingStoredMac && connectionStatus != .connected) {
+            // A stored-Mac redial (e.g. on return from the background) is an
+            // attempt in flight too: say so instead of "Not Connected".
             self = .statusLine(.reconnecting)
         } else if connectionStatus == .unavailable || (hasStore && connectionRecoveryFailed) {
             self = .statusLine(.notConnected)
