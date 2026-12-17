@@ -80,4 +80,12 @@ struct FleetAppIdentityTests {
         )
         #expect(overridden == "cmux")
     }
+
+    @Test("Hook migration runs once per build, and only in Fleet builds")
+    func hookMigrationRunsOncePerFleetBuild() {
+        #expect(AgentHookAutoMigration.shouldRun(isFleetIdentity: true, lastMigratedBuild: nil, currentBuild: "0.1.5+42"))
+        #expect(AgentHookAutoMigration.shouldRun(isFleetIdentity: true, lastMigratedBuild: "0.1.4+40", currentBuild: "0.1.5+42"))
+        #expect(!AgentHookAutoMigration.shouldRun(isFleetIdentity: true, lastMigratedBuild: "0.1.5+42", currentBuild: "0.1.5+42"))
+        #expect(!AgentHookAutoMigration.shouldRun(isFleetIdentity: false, lastMigratedBuild: nil, currentBuild: "0.1.5+42"))
+    }
 }
