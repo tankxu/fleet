@@ -17,7 +17,10 @@ public struct AgentRestoreLaunch: Sendable {
     /// ``TerminalSurface`` prepends the owning app's bundled `Resources/bin`
     /// directory to the terminal environment before the login shell starts, so
     /// this resolves to the same build while keeping restored scrollback useful.
-    public static let cliStartupExecutableToken = "cmux"
+    /// Fleet's CLI target builds as `fleet` in every configuration, so the token
+    /// must match that name: a `cmux` token misses the bundle and runs whichever
+    /// `cmux` is on PATH (a separate cmux install), or nothing at all.
+    public static let cliStartupExecutableToken = "fleet"
 
     private enum Provider: String, Sendable {
         case claude
