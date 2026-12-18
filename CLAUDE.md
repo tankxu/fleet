@@ -1,5 +1,14 @@
 # cmux agent notes
 
+## Fleet is never built on this Mac
+
+Tank's rule (2026-12-15): this fork (Fleet) is built only by GitHub Actions, never locally — local builds take too much disk (a single DerivedData folder is ~7 GB). This overrides "Build and reload" below and every other local-build instruction in this file.
+
+- Don't run `scripts/reload*.sh`, `scripts/install-fleet.sh`, `xcodebuild`, or `ios/scripts/reload*.sh` here.
+- Build a branch on CI: push it, then `gh workflow run fleet-macos.yml --ref <branch>` (`.github/workflows/fleet-macos.yml`; iOS uses `fleet-ios.yml`). Pushing a branch does not mean opening a PR or merging to main; both still need Tank's OK.
+- Install the result with `scripts/fleet-ci/install-latest.sh`, or from that run's artifact.
+- If leftover build outputs show up (`/tmp/cmux-*`, `/tmp/fleet-release`, `~/Library/Developer/Xcode/DerivedData/cmux-*`), delete them.
+
 ## Setup
 
 `./scripts/setup.sh` initializes submodules, builds GhosttyKit, and installs the pbxproj normalization pre-commit hook.

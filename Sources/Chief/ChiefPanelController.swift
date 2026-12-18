@@ -1,4 +1,5 @@
 import AppKit
+import CmuxTwins
 import Combine
 import SwiftUI
 
@@ -29,6 +30,8 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
     private var programmaticMove = false
     private var restoreFocusWindow: NSWindow?
     let focusRequests = PassthroughSubject<Void, Never>()
+    /// The Twins page's model, built here (the panel's composition point) on first use.
+    private(set) lazy var twinsModel = TwinsAdminModel(services: Self.makeTwinServices())
 
     var isVisible: Bool { panel?.isVisible == true }
 
@@ -108,7 +111,7 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
         panel.animationBehavior = .utilityWindow
         panel.delegate = self
         panel.onCancel = { [weak self] in self?.hide() }
-        let host = NSHostingView(rootView: ChiefPanelView(service: ChiefService.shared, controller: self))
+        let host = NSHostingView(rootView: ChiefPanelView(service: ChiefService.shared, controller: self, twins: twinsModel))
         host.sizingOptions = []
         panel.contentView = host
         if let saved = UserDefaults.standard.string(forKey: ChiefSettings.frameKey) {
@@ -119,6 +122,40 @@ final class ChiefPanelController: NSObject, NSWindowDelegate {
         }
         self.panel = panel
         return panel
+    }
+
+    /// Twin admin services for this build. Tagged and dev builds get their own registry
+    /// directory and keychain prefix (see `TwinAdminLocation`), never the release Fleet's.
+    private static func makeTwinServices() -> TwinServices {
+        TwinServices(
+            location: TwinAdminLocation(bundleIdentifier: Bundle.main.bundleIdentifier,
+                                        homeDirectory: FileManager.default.homeDirectoryForCurrentUser),
+            tokenStore: KeychainTwinOwnerTokenStore(),
+            runner: TwinProcessRunner(),
+            logger: TwinOSLogger(),
+            transport: TwinURLSessionTransport(),
+            openTerminal: { directory in
+                Task { @MainActor in
+                    let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+                    NSWorkspace.shared.open([directory], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
+                }
+            }
+        )
+    }
+
+    /// Grows the panel (keeping its top-left corner) when a page needs more room than it has.
+    func ensureMinimumContentSize(_ size: NSSize) {
+        guard let panel, panel.frame.width < size.width || panel.frame.height < size.height else { return }
+        var frame = panel.frame
+        let top = frame.maxY
+        frame.size.width = max(frame.width, size.width)
+        frame.size.height = max(frame.height, size.height)
+        frame.origin.y = top - frame.height
+        if let visible = panel.screen?.visibleFrame {
+            frame.origin.x = min(frame.origin.x, visible.maxX - frame.width)
+            frame.origin.y = max(frame.origin.y, visible.minY)
+        }
+        panel.setFrame(frame, display: true, animate: true)
     }
 
     /// The saved frame when it is still on a screen, else the bottom-right

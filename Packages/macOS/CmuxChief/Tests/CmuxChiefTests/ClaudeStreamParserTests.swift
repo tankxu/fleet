@@ -145,11 +145,20 @@ import Testing
         #expect(!resumed.contains("--effort"))
     }
 
-    @Test func dangerousPermissionModeReplacesTheDefaultPermissionMode() {
-        let arguments = ClaudeCodeBrain.arguments(
-            .init(model: "m", dangerouslySkipPermissions: true), session: .new("id"), systemPrompt: "")
-        #expect(arguments.contains("bypassPermissions"))
-        #expect(!arguments.contains("default"))
+    @Test func permissionModeReplacesTheDefaultPermissionMode() {
+        let bypass = ClaudeCodeBrain.arguments(
+            .init(model: "m", permissionMode: .bypass), session: .new("id"), systemPrompt: "")
+        #expect(bypass.contains("bypassPermissions"))
+        #expect(!bypass.contains("default"))
+        let auto = ClaudeCodeBrain.arguments(
+            .init(model: "m", permissionMode: .auto), session: .new("id"), systemPrompt: "")
+        #expect(auto.contains(["--permission-mode", "auto"]))
+        #expect(!auto.contains("default"))
+        #expect(!auto.contains("bypassPermissions"))
+        // The stdio prompt tool stays in auto mode: what the classifier does not approve becomes a card.
+        #expect(auto.contains(["--permission-prompt-tool", "stdio"]))
+        let approve = ClaudeCodeBrain.arguments(.init(model: "m"), session: .new("id"), systemPrompt: "")
+        #expect(approve.contains(["--permission-mode", "default"]))
     }
 }
 

@@ -450,7 +450,7 @@ final class ChiefService: ObservableObject {
         let made = harness.makeBrain(
             model: ChiefSettings.model,
             effort: ChiefSettings.effort,
-            dangerouslySkipPermissions: ChiefSettings.bypassPermissions,
+            permissionMode: ChiefSettings.permissionMode,
             allowRules: allowRules
         )
         brain = made
@@ -459,7 +459,7 @@ final class ChiefService: ObservableObject {
     }
 
     private func brainSettingsSignature() -> String {
-        [ChiefSettings.harness, ChiefSettings.model, ChiefSettings.effort, String(ChiefSettings.bypassPermissions)]
+        [ChiefSettings.harness, ChiefSettings.model, ChiefSettings.effort, ChiefSettings.permissionMode.rawValue]
             .joined(separator: "|")
     }
 
@@ -483,7 +483,7 @@ final class ChiefService: ObservableObject {
             model: ChiefSettings.model.nilIfEmpty ?? harness.defaultModel,
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
             userLanguage: Locale.preferredLanguages.first,
-            bypassPermissions: ChiefSettings.bypassPermissions
+            permissionMode: ChiefSettings.permissionMode
         )
         context.apply(memory.snapshot())
         return FleetChiefPrompt(context: context).build()

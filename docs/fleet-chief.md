@@ -59,9 +59,23 @@ read-only commands (`fleet read-screen`, `fleet tree`, `git status`, `ls`, …)
 run without asking. Anything else — typing into a workspace Chief did not
 start, closing workspaces, other shell commands, file edits — shows an
 approval card with Allow, Deny and, where it is safe, Always Allow for that
-command. Credential files (`~/.ssh`, `.env`, keychains) always ask. The gear
-menu can switch all cards off; that lets Chief run any shell command
-unasked, so leave it off unless you mean it.
+command. Credential files (`~/.ssh`, `.env`, keychains) always ask.
+
+The gear menu's "Chief's commands" picker sets how much of that Chief asks:
+
+- **Ask me each time**: every card above.
+- **Auto (classifier decides)**, the default: Claude Code's auto permission
+  mode (`--permission-mode auto`). A classifier approves commands it judges
+  safe; anything it does not approve, and anything risky, still comes back
+  to Fleet and shows the same approval card, so nothing is let through
+  silently. Codex has no classifier mode; on Codex this picks its nearest
+  match, approval policy `on-request` inside the `workspace-write` sandbox:
+  Codex asks only when a command needs to leave the sandbox, and those
+  requests show an approval card.
+- **Never ask**: no cards at all (`--permission-mode bypassPermissions`,
+  Codex approval policy `never` with full access). Chief can then run any
+  shell command unasked, so leave it off unless you mean it. The old
+  "run all of Chief's commands without asking" switch migrates to this.
 
 Agents Chief starts keep their normal permission prompts.
 
