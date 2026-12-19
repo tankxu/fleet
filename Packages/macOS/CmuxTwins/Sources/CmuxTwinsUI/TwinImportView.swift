@@ -26,15 +26,7 @@ struct TwinImportView: View {
                     TwinSection(title: String(localized: "twins.import.section", defaultValue: "Twin", bundle: .module)) {
                         TwinWizardField(label: String(localized: "twins.wizard.id", defaultValue: "Id", bundle: .module), text: $model.twinID, placeholder: "work-twin", mono: true)
                         TwinWizardField(label: String(localized: "twins.wizard.name", defaultValue: "Name", bundle: .module), text: $model.name, placeholder: "LevelUp 工作分身")
-                        HStack {
-                            TwinWizardField(label: String(localized: "twins.wizard.runtime", defaultValue: "Runtime dir", bundle: .module), text: $model.runtimeDir, placeholder: "/Users/Shared/work-twin", mono: true)
-                            Button(String(localized: "twins.import.readPort", defaultValue: "Read Port", bundle: .module)) { model.readPortFromConfig() }
-                                .controlSize(.small)
-                        }
-                        HStack {
-                            Text(String(localized: "twins.channel.port", defaultValue: "Port", bundle: .module)).font(TwinStyle.meta).frame(width: 90, alignment: .leading)
-                            TextField("8787", value: $model.apiPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90)
-                        }
+                        TwinWizardField(label: String(localized: "twins.wizard.runtime", defaultValue: "Runtime dir", bundle: .module), text: $model.runtimeDir, placeholder: "/Users/Shared/work-twin", mono: true)
                         TwinWizardField(label: "launchd label", text: $model.launchdLabel, placeholder: "land.levelup.work-twin", mono: true)
                         TwinWizardField(label: String(localized: "twins.wizard.code", defaultValue: "work-twin code", bundle: .module), text: $model.codeDir, placeholder: TwinRegistryEntry.defaultCodeDir, mono: true)
                         TwinWizardField(label: "node", text: $model.nodeBin, placeholder: "/opt/homebrew/bin/node", mono: true)

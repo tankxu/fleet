@@ -33,7 +33,8 @@ public final class TwinImportModel {
     public var runtimeDir = "/Users/Shared/work-twin"
     public var codeDir = TwinRegistryEntry.defaultCodeDir
     public var nodeBin = "/opt/homebrew/bin/node"
-    public var apiPort = 8787
+    /// Read from the twin's own config.json by ``check()``; never typed by the user.
+    public private(set) var apiPort = 8787
     public var launchdLabel = "land.levelup.work-twin"
     public private(set) var problems: [Problem] = []
     public private(set) var isImported = false
@@ -63,6 +64,7 @@ public final class TwinImportModel {
 
     /// Validates without writing anything.
     public func check() {
+        readPortFromConfig()
         var found: [Problem] = entry.validate().map(Problem.invalid)
         if existing.contains(where: { $0.id == twinID }) { found.append(.idInRegistry) }
         if let other = existing.first(where: { $0.apiPort == apiPort }) { found.append(.portInRegistry(other.name)) }

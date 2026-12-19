@@ -14,7 +14,7 @@ struct TwinDetailView: View {
                     .help(String(localized: "twins.common.back", defaultValue: "Back", bundle: .module))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(model.entry.name).font(TwinStyle.title).lineLimit(1)
-                    Text(model.entry.id + " · 127.0.0.1:" + String(model.entry.apiPort)).font(TwinStyle.meta).foregroundStyle(.secondary)
+                    Text(model.entry.id).font(TwinStyle.meta).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if model.isBusy { ProgressView().controlSize(.small) }

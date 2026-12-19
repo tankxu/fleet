@@ -82,10 +82,6 @@ struct TwinWizardIdentityStep: View {
             TwinWizardField(label: String(localized: "twins.wizard.id", defaultValue: "Id", bundle: .module), text: $model.twinID, placeholder: "demo", mono: true)
             TwinWizardField(label: String(localized: "twins.wizard.name", defaultValue: "Name", bundle: .module), text: $model.name, placeholder: "LevelUp 工作分身")
             TwinWizardField(label: String(localized: "twins.wizard.runtime", defaultValue: "Runtime dir", bundle: .module), text: $model.runtimeDir, placeholder: "/Users/Shared/work-twin-<id>", mono: true)
-            HStack {
-                Text(String(localized: "twins.channel.port", defaultValue: "Port", bundle: .module)).font(TwinStyle.meta).frame(width: 90, alignment: .leading)
-                TextField("8787", value: $model.apiPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90)
-            }
             TwinWizardField(label: "launchd label", text: $model.launchdLabel, placeholder: "land.levelup.work-twin-<id>", mono: true)
             TwinWizardField(label: String(localized: "twins.wizard.code", defaultValue: "work-twin code", bundle: .module), text: $model.codeDir, placeholder: TwinRegistryEntry.defaultCodeDir, mono: true)
             TwinWizardField(label: "node", text: $model.nodeBin, placeholder: "/opt/homebrew/bin/node", mono: true)
@@ -116,7 +112,7 @@ struct TwinWizardChannelsStep: View {
         VStack(alignment: .leading, spacing: 12) {
             TwinMessageList(lines: model.conflicts.map(TwinIssueText.describe))
             TwinSection(title: TwinWizardView.title(.channels)) {
-                TwinChannelsEditor(draft: $model.draft, showSecretPaths: false, showAPIPort: false)
+                TwinChannelsEditor(draft: $model.draft, showSecretPaths: false)
             }
             TwinSection(title: String(localized: "twins.secrets.channels", defaultValue: "Channel secrets", bundle: .module)) {
                 if neededSecrets.isEmpty {

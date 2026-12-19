@@ -120,4 +120,13 @@ final class MemoryTokenStore: TwinOwnerTokenStoring, @unchecked Sendable {
         #expect(model.problems.contains(.invalid(.codeDirInWorkspace)))
         #expect(model.problems.contains(.noConfig))
     }
+
+    @Test func wizardPicksAFreePortItself() {
+        var a = TwinRegistryEntry.sample(id: "a", runtimeDir: "/tmp/a")
+        a.apiPort = 8787
+        var b = TwinRegistryEntry.sample(id: "b", runtimeDir: "/tmp/b")
+        b.apiPort = 8788
+        #expect(TwinWizardModel.pickPort(existing: [a, b], isFree: { _ in true }) == 8789)
+        #expect(TwinWizardModel.pickPort(existing: [a, b], isFree: { $0 != 8789 }) == 8790)
+    }
 }

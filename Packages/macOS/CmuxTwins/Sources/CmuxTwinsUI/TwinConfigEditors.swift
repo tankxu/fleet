@@ -159,11 +159,10 @@ struct TwinSecretPathField: View {
     }
 }
 
-/// Channel switches, ports, modes and full-text flags (config tab and wizard step 5).
+/// Channel switches, modes and full-text flags (config tab and wizard step 5). The API port is never editable.
 struct TwinChannelsEditor: View {
     @Binding var draft: TwinConfigDraft
     var showSecretPaths = true
-    var showAPIPort = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -176,12 +175,6 @@ struct TwinChannelsEditor: View {
             Toggle("API (127.0.0.1)", isOn: $draft.apiEnabled)
             if draft.apiEnabled {
                 VStack(alignment: .leading, spacing: 6) {
-                    if showAPIPort {
-                        HStack {
-                            Text(String(localized: "twins.channel.port", defaultValue: "Port", bundle: .module)).font(TwinStyle.meta)
-                            TextField("8787", value: $draft.apiPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 80)
-                        }
-                    }
                     Toggle(String(localized: "twins.channel.fullText", defaultValue: "Send full text", bundle: .module), isOn: $draft.apiFullText)
                     if showSecretPaths {
                         Text(String(localized: "twins.channel.tokenFile", defaultValue: "API token file (hashes only)", bundle: .module)).font(TwinStyle.meta).foregroundStyle(.secondary)

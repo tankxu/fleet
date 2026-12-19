@@ -79,7 +79,8 @@ public final class TwinWizardModel {
     public var runtimeDir = ""
     public var codeDir: String
     public var nodeBin: String
-    public var apiPort = 8787
+    /// Picked automatically (first free port from 8787 not used by another twin); never shown for editing.
+    public private(set) var apiPort = 8787
     public var launchdLabel = ""
 
     /// The config being built (steps 2–5).
@@ -119,8 +120,13 @@ public final class TwinWizardModel {
         draft.owner = "tank"
         draft.people = [TwinPersonDraft(key: "tank", name: "Tank", ids: ["api:tank"])]
         self.draft = draft
+        apiPort = Self.pickPort(existing: existing, isFree: { _ in true })
+    }
+
+    /// The first port in 8787...8899 that no registered twin uses and `isFree` accepts.
+    static func pickPort(existing: [TwinRegistryEntry], isFree: (Int) -> Bool) -> Int {
         let usedPorts = Set(existing.map(\.apiPort))
-        apiPort = (8787...8899).first { !usedPorts.contains($0) } ?? 8787
+        return (8787...8899).first { !usedPorts.contains($0) && isFree($0) } ?? 8787
     }
 
     /// The entry step 1 describes.
@@ -197,6 +203,10 @@ public final class TwinWizardModel {
     public func checkConflicts() async {
         isChecking = true
         defer { isChecking = false }
+        // The port is not user-configurable: move to a free one instead of reporting a conflict.
+        if existing.contains(where: { $0.apiPort == apiPort }) || !services.portIsFree(apiPort) {
+            apiPort = Self.pickPort(existing: existing, isFree: services.portIsFree)
+        }
         var found: [Conflict] = entry.validate().map(Conflict.invalid)
         if existing.contains(where: { $0.id == twinID }) { found.append(.idInRegistry) }
         if let other = existing.first(where: { $0.apiPort == apiPort }) { found.append(.portInRegistry(other.name)) }
