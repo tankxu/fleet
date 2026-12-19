@@ -1277,6 +1277,383 @@
         }
       }
     },
+    "twins.guide.create.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six steps: name, people and owner, permissions, GitHub repositories, channels and secrets, then create. Fleet writes the config and secrets, issues the admin token, and can start the twin for you."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前、メンバーとオーナー、権限、GitHub リポジトリ、チャンネルとシークレット、作成の 6 ステップです。Fleet が設定とシークレットを書き込み、管理トークンを発行し、分身を起動することもできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共六步：名称、成员和所有者、权限、GitHub 仓库、渠道和密钥，最后创建。Fleet 会写好配置和密钥、签发管理令牌，也可以帮你启动分身。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共六步：名稱、成員和擁有者、權限、GitHub 儲存庫、頻道和密鑰，最後建立。Fleet 會寫好設定和密鑰、簽發管理權杖，也可以幫你啟動分身。"
+          }
+        }
+      }
+    },
+    "twins.guide.create.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Twin"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい分身"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建分身"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建分身"
+          }
+        }
+      }
+    },
+    "twins.guide.import.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already running a twin? Import registers it here without changing its config, secrets or tokens."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既に分身を動かしている場合は、インポートで登録できます。設定、シークレット、トークンは変更しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有在跑的分身？用导入把它登记到这里，不会改动它的配置、密钥和令牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已經有在跑的分身？用匯入把它登記到這裡，不會改動它的設定、密鑰和權杖。"
+          }
+        }
+      }
+    },
+    "twins.guide.import.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入"
+          }
+        }
+      }
+    },
+    "twins.guide.openRegistry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the registry file"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録ファイルを開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开登记表文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開登記表檔案"
+          }
+        }
+      }
+    },
+    "twins.guide.prepare.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the work-twin code in %@ and install Node. Have the tokens for the channels you want (LevelUp, Telegram, GitHub) ready."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "work-twin のコードを %@ に置き、Node をインストールしてください。使うチャンネル（LevelUp、Telegram、GitHub）のトークンも用意しておきます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 work-twin 代码放到 %@，并安装 Node。准备好要用的渠道（LevelUp、Telegram、GitHub）的令牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 work-twin 程式碼放到 %@，並安裝 Node。準備好要用的頻道（LevelUp、Telegram、GitHub）的權杖。"
+          }
+        }
+      }
+    },
+    "twins.guide.prepare.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before you start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始める前に"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始之前"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始之前"
+          }
+        }
+      }
+    },
+    "twins.guide.registry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registry file"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録ファイル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登记表文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登記表檔案"
+          }
+        }
+      }
+    },
+    "twins.guide.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガイド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指南"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指南"
+          }
+        }
+      }
+    },
+    "twins.guide.use.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a twin to see its status, tasks, slots and audit log, change its config and secrets, or restart it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身を開くと、状態、タスク、スロット、監査ログを確認でき、設定やシークレットの変更、再起動もできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点开一个分身，可以查看状态、任务、槽位和审计日志，修改配置和密钥，或者重启它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點開一個分身，可以查看狀態、任務、槽位和稽核日誌，修改設定和密鑰，或者重新啟動它。"
+          }
+        }
+      }
+    },
+    "twins.guide.use.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day to day"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日々の操作"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常使用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常使用"
+          }
+        }
+      }
+    },
+    "twins.guide.what.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A twin is a work-twin agent that runs on this Mac under launchd. It takes requests from LevelUp, Telegram or the local API and works on them in its own isolated slots."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身は launchd でこの Mac 上に常駐する work-twin エージェントです。LevelUp、Telegram、ローカル API からの依頼を受け、専用の隔離スロットで作業します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身是由 launchd 在这台 Mac 上常驻运行的 work-twin 代理。它从 LevelUp、Telegram 或本机 API 接收请求，在自己的隔离槽位里完成工作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身是由 launchd 在這台 Mac 上常駐執行的 work-twin 代理。它從 LevelUp、Telegram 或本機 API 接收請求，在自己的隔離槽位裡完成工作。"
+          }
+        }
+      }
+    },
+    "twins.guide.what.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What a twin is"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身とは"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身是什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身是什麼"
+          }
+        }
+      }
+    },
     "twins.import.check": {
       "extractionState": "manual",
       "localizations": {
@@ -2872,31 +3249,60 @@
         }
       }
     },
-    "twins.list.empty": {
+    "twins.list.emptyBody": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No twins yet. Create one, or add it to the registry."
+            "value": "Create a new twin, or import one that already runs on this Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "分身はまだありません。作成するか、登録してください。"
+            "value": "新しい分身を作成するか、この Mac で既に動いている分身をインポートしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有分身。新建一个，或者把它加进登记表。"
+            "value": "新建一个分身，或者导入这台 Mac 上已经在运行的分身。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "還沒有分身。新建一個，或者把它加進登記表。"
+            "value": "新建一個分身，或者匯入這台 Mac 上已經在執行的分身。"
+          }
+        }
+      }
+    },
+    "twins.list.emptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No twins yet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分身はまだありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有分身"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有分身"
           }
         }
       }

@@ -1,3 +1,4 @@
+import AppKit
 import CmuxTwins
 import SwiftUI
 
@@ -43,23 +44,130 @@ struct TwinsListView: View {
                         TwinMessageList(lines: [TwinIssueText.describe(registryIssue)])
                     }
                     if rows.isEmpty, registryIssue == nil {
-                        VStack(spacing: 8) {
-                            Image(systemName: "person.2.badge.gearshape").font(.system(size: 28)).foregroundStyle(.secondary)
-                            Text(String(localized: "twins.list.empty", defaultValue: "No twins yet. Create one, or add it to the registry.", bundle: .module))
-                                .font(TwinStyle.meta).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 30)
+                        TwinsEmptyState(create: create, importTwin: importTwin)
                     }
                     LazyVStack(spacing: 8) {
                         ForEach(rows) { row in
                             TwinListRowView(row: row, open: open)
                         }
                     }
-                    Text(registryPath + (isDevLocation ? "  · " + String(localized: "twins.list.devRegistry", defaultValue: "dev build registry", bundle: .module) : ""))
-                        .font(TwinStyle.mono).foregroundStyle(.tertiary).textSelection(.enabled)
+                    TwinsGuide(registryPath: registryPath, isDevLocation: isDevLocation, startExpanded: rows.isEmpty)
+                        .padding(.top, 6)
                 }
                 .padding(14)
+            }
+        }
+    }
+}
+
+/// Shown when no twin is registered: what to do next, with both actions.
+struct TwinsEmptyState: View {
+    let create: () -> Void
+    let importTwin: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "person.2.badge.gearshape").font(.system(size: 30)).foregroundStyle(.secondary)
+            Text(String(localized: "twins.list.emptyTitle", defaultValue: "No twins yet", bundle: .module))
+                .font(TwinStyle.emphasis)
+            Text(String(localized: "twins.list.emptyBody", defaultValue: "Create a new twin, or import one that already runs on this Mac.", bundle: .module))
+                .font(TwinStyle.meta).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                Button(action: create) {
+                    Label(String(localized: "twins.list.new", defaultValue: "New Twin", bundle: .module), systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent)
+                Button(action: importTwin) {
+                    Label(String(localized: "twins.list.import", defaultValue: "Import", bundle: .module), systemImage: "square.and.arrow.down")
+                }
+                .buttonStyle(.bordered)
+            }
+            .controlSize(.small)
+            .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+    }
+}
+
+/// The guide at the bottom of the list: what a twin is and how to set one up.
+struct TwinsGuide: View {
+    let registryPath: String
+    let isDevLocation: Bool
+    @State private var isExpanded: Bool
+
+    init(registryPath: String, isDevLocation: Bool, startExpanded: Bool) {
+        self.registryPath = registryPath
+        self.isDevLocation = isDevLocation
+        _isExpanded = State(initialValue: startExpanded)
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 10) {
+                TwinsGuideItem(number: 1,
+                               title: String(localized: "twins.guide.what.title", defaultValue: "What a twin is", bundle: .module),
+                               text: String(localized: "twins.guide.what.body", defaultValue: "A twin is a work-twin agent that runs on this Mac under launchd. It takes requests from LevelUp, Telegram or the local API and works on them in its own isolated slots.", bundle: .module))
+                TwinsGuideItem(number: 2,
+                               title: String(localized: "twins.guide.prepare.title", defaultValue: "Before you start", bundle: .module),
+                               text: String(format: String(localized: "twins.guide.prepare.body", defaultValue: "Put the work-twin code in %@ and install Node. Have the tokens for the channels you want (LevelUp, Telegram, GitHub) ready.", bundle: .module), TwinRegistryEntry.defaultCodeDir))
+                TwinsGuideItem(number: 3,
+                               title: String(localized: "twins.guide.create.title", defaultValue: "New Twin", bundle: .module),
+                               text: String(localized: "twins.guide.create.body", defaultValue: "Six steps: name, people and owner, permissions, GitHub repositories, channels and secrets, then create. Fleet writes the config and secrets, issues the admin token, and can start the twin for you.", bundle: .module))
+                TwinsGuideItem(number: 4,
+                               title: String(localized: "twins.guide.import.title", defaultValue: "Import", bundle: .module),
+                               text: String(localized: "twins.guide.import.body", defaultValue: "Already running a twin? Import registers it here without changing its config, secrets or tokens.", bundle: .module))
+                TwinsGuideItem(number: 5,
+                               title: String(localized: "twins.guide.use.title", defaultValue: "Day to day", bundle: .module),
+                               text: String(localized: "twins.guide.use.body", defaultValue: "Open a twin to see its status, tasks, slots and audit log, change its config and secrets, or restart it.", bundle: .module))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "twins.guide.registry", defaultValue: "Registry file", bundle: .module) + (isDevLocation ? " · " + String(localized: "twins.list.devRegistry", defaultValue: "dev build registry", bundle: .module) : ""))
+                        .font(TwinStyle.meta).foregroundStyle(.secondary)
+                    Button(action: openRegistry) {
+                        Label(registryPath, systemImage: "doc.text")
+                            .font(TwinStyle.mono)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    .buttonStyle(.link)
+                    .help(String(localized: "twins.guide.openRegistry", defaultValue: "Open the registry file", bundle: .module))
+                }
+            }
+            .padding(.top, 8)
+        } label: {
+            Label(String(localized: "twins.guide.title", defaultValue: "Guide", bundle: .module), systemImage: "book")
+                .font(TwinStyle.section)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.04)))
+    }
+}
+
+extension TwinsGuide {
+    /// Opens the registry file; before the first twin exists, shows its folder instead.
+    private func openRegistry() {
+        let url = URL(fileURLWithPath: registryPath)
+        if FileManager.default.fileExists(atPath: url.path) {
+            NSWorkspace.shared.open(url)
+        } else {
+            NSWorkspace.shared.open(url.deletingLastPathComponent())
+        }
+    }
+}
+
+/// One numbered step of ``TwinsGuide``.
+struct TwinsGuideItem: View {
+    let number: Int
+    let title: String
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(String(number))
+                .font(TwinStyle.section).foregroundStyle(.secondary)
+                .frame(width: 14, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(TwinStyle.emphasis)
+                Text(text).font(TwinStyle.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
