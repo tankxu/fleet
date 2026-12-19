@@ -291,35 +291,6 @@
         }
       }
     },
-    "twins.channel.webhookPort": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Webhook port"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Webhook ポート"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Webhook 端口"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Webhook 端口"
-          }
-        }
-      }
-    },
     "twins.common.add": {
       "extractionState": "manual",
       "localizations": {

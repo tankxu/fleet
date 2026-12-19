@@ -128,5 +128,6 @@ final class MemoryTokenStore: TwinOwnerTokenStoring, @unchecked Sendable {
         b.apiPort = 8788
         #expect(TwinWizardModel.pickPort(existing: [a, b], isFree: { _ in true }) == 8789)
         #expect(TwinWizardModel.pickPort(existing: [a, b], isFree: { $0 != 8789 }) == 8790)
+        #expect(TwinWizardModel.pickPort(existing: [a, b], isFree: { _ in true }, avoiding: [8789]) == 8790)
     }
 }

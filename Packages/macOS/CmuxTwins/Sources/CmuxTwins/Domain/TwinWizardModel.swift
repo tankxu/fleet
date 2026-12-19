@@ -124,8 +124,8 @@ public final class TwinWizardModel {
     }
 
     /// The first port in 8787...8899 that no registered twin uses and `isFree` accepts.
-    static func pickPort(existing: [TwinRegistryEntry], isFree: (Int) -> Bool) -> Int {
-        let usedPorts = Set(existing.map(\.apiPort))
+    static func pickPort(existing: [TwinRegistryEntry], isFree: (Int) -> Bool, avoiding: Set<Int> = []) -> Int {
+        let usedPorts = Set(existing.map(\.apiPort)).union(avoiding)
         return (8787...8899).first { !usedPorts.contains($0) && isFree($0) } ?? 8787
     }
 
@@ -290,6 +290,10 @@ public final class TwinWizardModel {
         var draft = draft
         draft.runtimeDir = runtimeDir
         draft.apiPort = apiPort
+        if draft.telegramEnabled, draft.telegramMode == "webhook" {
+            // Not user-configurable either: a free port that is not this twin's API port.
+            draft.telegramWebhookPort = Self.pickPort(existing: existing, isFree: services.portIsFree, avoiding: [apiPort])
+        }
         let ownerIdentity = "api:" + TwinAdminLocation.ownerTokenName
         if draft.apiEnabled, draft.personOwning(identity: ownerIdentity) == nil,
            let index = draft.people.firstIndex(where: { $0.key == draft.owner }) {

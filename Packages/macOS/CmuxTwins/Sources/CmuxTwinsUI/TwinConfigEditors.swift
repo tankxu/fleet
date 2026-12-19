@@ -159,7 +159,7 @@ struct TwinSecretPathField: View {
     }
 }
 
-/// Channel switches, modes and full-text flags (config tab and wizard step 5). The API port is never editable.
+/// Channel switches, modes and full-text flags (config tab and wizard step 5). Ports are never editable.
 struct TwinChannelsEditor: View {
     @Binding var draft: TwinConfigDraft
     var showSecretPaths = true
@@ -192,12 +192,6 @@ struct TwinChannelsEditor: View {
                         Text("Webhook").tag("webhook")
                     }
                     .pickerStyle(.segmented)
-                    if draft.telegramMode == "webhook" {
-                        HStack {
-                            Text(String(localized: "twins.channel.webhookPort", defaultValue: "Webhook port", bundle: .module)).font(TwinStyle.meta)
-                            TextField("8788", value: $draft.telegramWebhookPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 80)
-                        }
-                    }
                     Toggle(String(localized: "twins.channel.fullText", defaultValue: "Send full text", bundle: .module), isOn: $draft.telegramFullText)
                     if showSecretPaths {
                         TwinSecretPathField(field: .telegramToken, draft: $draft)
